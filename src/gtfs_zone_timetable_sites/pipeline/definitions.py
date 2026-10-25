@@ -66,6 +66,8 @@ VERSION = version("gtfs-zone-timetable-sites")
 WORKERS = int(os.environ.get("TIMETABLE_SITES_WORKERS", "4"))
 # Address space per worker; a feed that needs more fails alone.
 WORKER_MEMORY = int(os.environ.get("TIMETABLE_SITES_WORKER_MEMORY", "2500000000"))
+# Seconds per site; a feed that takes longer is killed and fails alone.
+WORKER_TIMEOUT = float(os.environ.get("TIMETABLE_SITES_WORKER_TIMEOUT", "900"))
 # The share of sites that may be behind today while still pushing the heartbeat.
 BEHIND_RATIO = 0.05
 
@@ -101,7 +103,15 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
 
         publish = functools.partial(publish_one, today=today, version=VERSION)
         results, failures, skipped = run_shard(
-            bucket, shard, mine, publish, today, VERSION, WORKERS, WORKER_MEMORY
+            bucket,
+            shard,
+            mine,
+            publish,
+            today,
+            VERSION,
+            WORKERS,
+            WORKER_MEMORY,
+            WORKER_TIMEOUT,
         )
         for slug, error in sorted(failures.items()):
             context.log.warning("%s: %s", slug, error)

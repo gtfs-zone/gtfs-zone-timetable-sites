@@ -14,8 +14,9 @@ from urllib.parse import urlsplit
 from gtfs_zone_timetable_sites.catalog import shard_of
 from gtfs_zone_timetable_sites.config import RouteFilter, Site
 from gtfs_zone_timetable_sites.facts import feed_facts
-from gtfs_zone_timetable_sites.gtfs.reader import Agency, Feed, Route, read_feed
+from gtfs_zone_timetable_sites.gtfs.reader import Agency, Feed, Route, Trip, read_feed
 from gtfs_zone_timetable_sites.gtfs.service import (
+    ServiceDays,
     day_types,
     first_service_date,
     horizon_start,
@@ -126,18 +127,22 @@ def site_timetables(feed: Feed, site: Site, today: date) -> list[RouteTables]:
     when that ended, or its first when that starts later."""
     start = horizon_start(feed, today)
     days = site.horizon_days
-    trips_by_route: dict[str, list[str]] = {}
+    active = ServiceDays(feed)
+    trips_by_route: dict[str, list[Trip]] = {}
     for trip in feed.trips.values():
-        trips_by_route.setdefault(trip.route_id, []).append(trip.trip_id)
+        trips_by_route.setdefault(trip.route_id, []).append(trip)
     result = []
     for route in sorted(feed.routes.values(), key=route_order):
-        trip_ids = trips_by_route.get(route.route_id, [])
-        types = day_types(feed, trip_ids, start, days, site.locale)
-        tables = route_timetables(feed, route.route_id, types, site.timepoints)
+        trips = trips_by_route.get(route.route_id, [])
+        trip_ids = [trip.trip_id for trip in trips]
+        types = day_types(feed, trip_ids, start, days, site.locale, active)
+        tables = route_timetables(
+            feed, route.route_id, types, site.timepoints, route_trips=trips
+        )
         if tables:
             result.append(RouteTables(route, tables))
             continue
-        services = {feed.trips[t].service_id for t in trip_ids}
+        services = {trip.service_id for trip in trips}
         first = first_service_date(feed, services)
         last = last_service_date(feed, services)
         if first is None or last is None:
@@ -149,8 +154,10 @@ def site_timetables(feed: Feed, site: Site, today: date) -> list[RouteTables]:
             state, state_date, window = "upcoming", first, first
         else:
             continue
-        types = day_types(feed, trip_ids, window, days, site.locale)
-        tables = route_timetables(feed, route.route_id, types, site.timepoints)
+        types = day_types(feed, trip_ids, window, days, site.locale, active)
+        tables = route_timetables(
+            feed, route.route_id, types, site.timepoints, route_trips=trips
+        )
         if tables:
             result.append(RouteTables(route, tables, state, state_date))
     return result

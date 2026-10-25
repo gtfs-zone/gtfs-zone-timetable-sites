@@ -353,6 +353,7 @@ def run_shard(
     version: str,
     workers: int = 1,
     max_bytes: int | None = None,
+    timeout: float | None = None,
 ) -> tuple[dict[str, dict], dict[str, str], list[str]]:
     """Build and publish the shard's sites, largest feed first, skipping feeds
     known to be bad, then write its shard file and content report. A site that
@@ -371,7 +372,7 @@ def run_shard(
         (site for site in sites if site.slug not in skipped),
         key=lambda s: -((s.catalog and s.catalog.static_bytes) or 0),
     )
-    for site, result in run_all(publish, by_size, workers, max_bytes):
+    for site, result in run_all(publish, by_size, workers, max_bytes, timeout):
         if isinstance(result, BaseException):
             failures[site.slug] = str(result)
             log.warning("%s failed: %s", site.slug, failures[site.slug])

@@ -1,5 +1,6 @@
 import os
 import signal
+import time
 
 from gtfs_zone_timetable_sites.pool import WorkerError, run_all
 
@@ -11,6 +12,8 @@ def work(item):
         os.kill(os.getpid(), signal.SIGKILL)
     if item == "bad":
         raise ValueError("bad feed")
+    if item == "slow":
+        time.sleep(60)
     return item.upper()
 
 
@@ -32,3 +35,11 @@ def test_killed_worker_fails_alone():
     results = dict(run_all(work, items, workers=2))
     assert str(results["kill"]) == "BrokenProcessPool: worker died"
     assert all(results[item] == item.upper() for item in "abcdef")
+
+
+def test_slow_worker_is_killed_alone():
+    start = time.monotonic()
+    results = dict(run_all(work, ["slow", "a", "b"], workers=2, timeout=2))
+    assert str(results["slow"]) == "Timeout: no result after 2 s"
+    assert results["a"] == "A" and results["b"] == "B"
+    assert time.monotonic() - start < 30

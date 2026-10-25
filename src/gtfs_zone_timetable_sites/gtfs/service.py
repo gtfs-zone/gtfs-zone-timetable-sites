@@ -1,7 +1,7 @@
 """Service calendars to day types (Weekday / Saturday / Sunday / exceptions)."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence, Set
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -70,6 +70,19 @@ def active_services(feed: Feed, day: date) -> set[str]:
     return services
 
 
+class ServiceDays:
+    """active_services by date for one feed, each date computed once."""
+
+    def __init__(self, feed: Feed) -> None:
+        self.feed = feed
+        self.days: dict[date, frozenset[str]] = {}
+
+    def __call__(self, day: date) -> frozenset[str]:
+        if day not in self.days:
+            self.days[day] = frozenset(active_services(self.feed, day))
+        return self.days[day]
+
+
 def timezone_shift(stop_zone: str, route_zone: str, day: date) -> int:
     """Seconds to add to route-zone times to read them in the stop's zone."""
     noon = datetime.combine(day, time(12), ZoneInfo(route_zone))
@@ -99,15 +112,16 @@ def service_bounds(
 ) -> tuple[list[date], list[date]]:
     """(calendar starts, calendar ends), each plus the added dates, of the
     given services or of all of them."""
-    wanted = None if service_ids is None else set(service_ids)
-    calendars = [
-        c for sid, c in feed.calendars.items() if wanted is None or sid in wanted
-    ]
+    wanted = (
+        feed.calendars.keys() | feed.calendar_dates.keys()
+        if service_ids is None
+        else set(service_ids)
+    )
+    calendars = [feed.calendars[sid] for sid in wanted if sid in feed.calendars]
     added = [
         day
-        for sid, exceptions in feed.calendar_dates.items()
-        if wanted is None or sid in wanted
-        for day, on in exceptions.items()
+        for sid in wanted
+        for day, on in feed.calendar_dates.get(sid, {}).items()
         if on
     ]
     return [c.start for c in calendars] + added, [c.end for c in calendars] + added
@@ -280,6 +294,7 @@ def day_types(
     start: date,
     days: int,
     locale: Locale = "en",
+    services: Callable[[date], Set[str]] | None = None,
 ) -> tuple[DayType, ...]:
     """Group the horizon's dates by the set of trips running on each.
 
@@ -287,8 +302,10 @@ def day_types(
     key. Dates with near-identical sets are clustered (see MERGE_SIMILARITY).
     The most common cluster on each weekday is that weekday's regular
     schedule (ties go to the earliest). Clusters that are regular on no
-    weekday become exceptions named by their dates.
+    weekday become exceptions named by their dates. `services` gives the
+    active service_ids of a date, shared across calls for one feed.
     """
+    active = services or ServiceDays(feed)
     # Trips by service and by the day offset from service to local date.
     trips_by_service: dict[tuple[str, int], set[str]] = defaultdict(set)
     keys: dict[str, TripKey] = {}
@@ -296,7 +313,6 @@ def day_types(
         shift = start_day_offset(feed, trip_id, start)
         trips_by_service[feed.trips[trip_id].service_id, shift].add(trip_id)
         keys[trip_id] = trip_key(feed, trip_id)
-    shifts = sorted({shift for _, shift in trips_by_service})
 
     signatures: dict[date, frozenset[TripKey]] = {}
     chosen: dict[TripKey, str] = {}
@@ -304,9 +320,9 @@ def day_types(
         day = start + timedelta(days=offset)
         running = [
             trip_id
-            for shift in shifts
-            for service_id in active_services(feed, day - timedelta(days=shift))
-            for trip_id in trips_by_service.get((service_id, shift), ())
+            for (service_id, shift), trips in trips_by_service.items()
+            if service_id in active(day - timedelta(days=shift))
+            for trip_id in trips
         ]
         for trip_id in sorted(running):
             chosen.setdefault(keys[trip_id], trip_id)

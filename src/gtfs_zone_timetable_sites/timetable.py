@@ -1,7 +1,7 @@
 """Route + direction + day type to a Timetable: stops down, trips across."""
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import cmp_to_key
 from itertools import pairwise
@@ -391,11 +391,13 @@ def route_timetables(
     day_types: Sequence[DayType],
     timepoints: Timepoints = "auto",
     cap: int = 8,
+    route_trips: Iterable[Trip] | None = None,
 ) -> list[Timetable]:
-    """Timetables per direction, then branch, then day type."""
+    """Timetables per direction, then branch, then day type. `route_trips`
+    narrows the trips searched for the route's, when the caller has them."""
     trips = [
         trip
-        for trip in feed.trips.values()
+        for trip in (feed.trips.values() if route_trips is None else route_trips)
         if trip.route_id == route_id and feed.stop_times.get(trip.trip_id)
     ]
     by_direction: dict[int, list[Trip]] = {}

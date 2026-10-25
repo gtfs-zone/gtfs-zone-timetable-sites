@@ -18,6 +18,7 @@ from gtfs_zone_timetable_sites.build import (
 )
 from gtfs_zone_timetable_sites.catalog import shard_of
 from gtfs_zone_timetable_sites.config import CatalogFeed, Site
+from gtfs_zone_timetable_sites.gtfs import service
 from gtfs_zone_timetable_sites.gtfs.reader import read_feed
 from gtfs_zone_timetable_sites.pages import date_range
 
@@ -668,3 +669,40 @@ def test_upcoming_routes_get_their_first_timetable():
     home = out["index.html"].decode()
     assert 'id="expired"' not in home and "Starts Dec 1, 2026" in home
     assert "service starts on Dec 1, 2026" in out["9/index.html"].decode()
+
+
+def test_many_routes_compute_each_date_once(monkeypatch):
+    """A route and a calendar per train, as some rail feeds publish them."""
+    n = 300
+    files = fixture_files("branching")
+    files["calendar.txt"] = (
+        "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+        + "".join(f"S{i},1,1,1,1,1,0,0,20260101,20261231\n" for i in range(n))
+    )
+    files["routes.txt"] = (
+        "route_id,route_short_name,route_long_name,route_type\n"
+        + "".join(f"R{i},{i},Train {i},2\n" for i in range(n))
+    )
+    files["trips.txt"] = (
+        "route_id,service_id,trip_id,trip_headsign,direction_id\n"
+        + "".join(f"R{i},S{i},T{i},North,0\n" for i in range(n))
+    )
+    files["stop_times.txt"] = (
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+        + "".join(
+            f"T{i},09:00:00,09:00:00,A,1\nT{i},09:10:00,09:10:00,B,2\n"
+            for i in range(n)
+        )
+    )
+    calls = []
+    active = service.active_services
+    monkeypatch.setattr(
+        service,
+        "active_services",
+        lambda feed, day: calls.append(day) or active(feed, day),
+    )
+    feed = read_feed(make_zip(files))
+    site = Site(slug="test", url="https://example.org/g.zip")
+    timetables = site_timetables(feed, site, MONDAY)
+    assert len(timetables) == n
+    assert len(calls) == len(set(calls)) <= site.horizon_days
