@@ -1,19 +1,15 @@
-"""Stage `graph_skel`: the plain skeleton as a graph of
-junctions and stops, straight edges, no hubs.
+"""Stage `graph_skel`: the skeleton as a graph of junctions and stops,
+straight edges.
 
 # Meaning
-The topology of the network from the shapes, without any of the skeleton's
-cleanup geometry: the skeleton graph as it is before hubs (no disks,
-merges, zips, spokes or refit), with every stop on it as a node. Edges are
+The topology of the network from the shapes: the skeleton graph with
+every stop on it as a node. Edges are
 straight between consecutive nodes, at their real positions; nothing is
 moved yet. The same style rules as graph.py's are measured as issues.
 
 # Calculation
-- Skeleton: stage skeleton's functions with its params (raster, thinning,
-  trace, spurs pruned, bridges removed, spurs pruned again), stopping
-  before hubs.
-- Match: every pattern matched onto that graph and stops snapped with
-  stage match's functions and params; a pair group shares one snap.
+- From stage match: every pattern's matched runs on stage skeleton's
+  graph and each stop's snap; a pair group shares one snap.
 - Nodes: the skeleton's junctions and ends (id `j<n>`), and each snap (id
   the first stop id at it).
 - Edges: each skeleton edge cut at the snaps on it; a piece carries the
@@ -34,43 +30,20 @@ of two parallel chains.
 from collections import defaultdict
 from itertools import pairwise
 
-from skimage.morphology import skeletonize
-
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
 from sandbox.maps import graph as plain
 from sandbox.maps.graph import Edge, Graph, Node
-from sandbox.maps.match import Matched, Net, match, snap_stops
-from sandbox.maps.pairs import Pairs
+from sandbox.maps.match import Matched, Net
 from sandbox.maps.raw import Raw
 from sandbox.maps.skeleton import (
     Skeleton,
-    bridges,
-    grid,
-    prune,
-    rasterize,
-    shape_points,
-    trace,
 )
 from sandbox.maps.stages import Key, Result, Stage, dot_swatch, line_swatch
 
 
-def unhubbed(raw: Raw, sp: dict) -> Skeleton:
-    """The skeleton graph before hubs, with stage skeleton's params sp."""
-    g = grid(raw.frame.box(), sp["margin"], sp["res"])
-    graph = trace(skeletonize(rasterize(raw.patterns, g, sp["brush"])), g)
-    spurs = prune(graph, sp["spur"])
-    cut = bridges(
-        graph, shape_points(raw.patterns, g.res), g.res, sp["brush"], sp["bridge"]
-    )
-    spurs += prune(graph, sp["spur"])
-    return Skeleton(g, graph.nodes, graph.edges, spurs, cut, [], {}, {}, [], sp, {}, [])
-
-
-def build(raw: Raw, pairs: Pairs, sk: Skeleton, mp: dict) -> tuple[Graph, int]:
+def build(raw: Raw, m: Matched) -> tuple[Graph, int]:
     """The junction and stop graph, and how many self loops were dropped."""
-    net = Net(sk)
-    matches = {p.id: match(net, p, mp) for p in raw.patterns}
-    snaps, _, _, _ = snap_stops(net, raw, matches, pairs)
+    sk, net, matches, snaps = m.skeleton, m.net, m.matches, m.stops
 
     # Per skeleton edge: each route's covered s intervals, and its trips.
     cover: dict[int, list[tuple[float, float, str, str, int]]] = defaultdict(list)
@@ -164,10 +137,8 @@ def walk(
     return out
 
 
-def run(
-    params: dict, feed: Feed, raw: Raw, pairs: Pairs, skeleton: Skeleton, match: Matched
-) -> Result:
-    g, loops = build(raw, pairs, unhubbed(raw, skeleton.params), match.params)
+def run(params: dict, feed: Feed, raw: Raw, match: Matched) -> Result:
+    g, loops = build(raw, match)
     issues = plain.measure(g, params)
     flagged = {i.target for i in issues if i.target}
     stats = {
@@ -194,7 +165,7 @@ def run(
         Key(
             dot_swatch(plain.NODE, plain.NODE, r=2.5),
             "junction",
-            "a junction or end of the skeleton before hubs",
+            "a junction or end of the skeleton",
         ),
         Key(
             line_swatch(plain.ISSUE, 4),
@@ -215,7 +186,7 @@ def run(
 STAGE = Stage(
     "graph_skel",
     plain.PARAMS,
-    ("feed", "raw", "pairs", "skeleton", "match"),
+    ("feed", "raw", "match"),
     run,
     __doc__,
 )

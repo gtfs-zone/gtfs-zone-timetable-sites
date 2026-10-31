@@ -32,8 +32,8 @@
   box)`), listed under the stage, selecting and zooming to the object.
 - Only cases MBTA bus shows are handled; anything else raises.
 - Style is the human's: the 2a-2c look (concentric bundles, casings, caps,
-  markers, transfers with slot bars and corner arcs, secondary service) and
-  the hub intentions (`hubs/intentions.md`). Ask before any change that
+  markers, transfers with slot bars and corner arcs, secondary service)
+  and the graph decisions (`stages/graph.md`). Ask before any change that
   alters them, even in a new scene or variant.
 - Never print SVG, HTML or GTFS into context. Judging the look is the
   human's job, on desktop, no browser automation.
@@ -42,4 +42,8 @@
 - Code: ruff clean (`uv run ruff check sandbox/maps`, `ruff format`);
   loggers are `log`; comments say what the code does.
 - Never stage or commit `/CURRENT_PLAN.md`. Commit sandbox work only when
-  the human asks.
+  the human asks. Branch `exp/maps-sandbox` and its tags stay local:
+  never push them.
+- Human checks: never a checkbox in a plan. When a step needs the
+  human's eyes, stop and say what to look at (stage, panel, ids); the
+  human answers in chat.

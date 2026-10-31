@@ -56,10 +56,6 @@
     "brush": 24,
     "spur": 30.0,
     "bridge": 1.5,
-    "split": 90.0,
-    "busiest": true,
-    "arm_r": true,
-    "straight": 20.0,
     "line": 3.0,
     "node": 4.0
   },

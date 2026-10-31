@@ -130,8 +130,8 @@ PARAMS = (
         doc="""
         # Meaning
         How much shape without candidates a run may skip and still go on,
-        joined through the graph. Shorter gaps (a shape cutting a zip
-        fork's corner) are bridged; longer ones end the run. 0 ends a run
+        joined through the graph. Shorter gaps (a shape cutting a
+        junction's corner) are bridged; longer ones end the run. 0 ends a run
         at every unmatched sample.
 
         # Calculation
@@ -145,10 +145,9 @@ PARAMS = (
           issues); the run's pieces go along the shortest graph path.
 
         # Example
-        The 16 passes 44 m from hub 1160's zip fork 1423, beyond radius
-        30, for 9 samples (about 100 m). At jump 150 its run goes on
-        from trunk 1426 through 1423 onto 1425; at 0 it ends 64 m short
-        of the fork and restarts 53 m past it.
+        A shape cutting a junction's corner beyond radius for 100 m: at
+        jump 150 its run goes on through the junction; at 0 it ends short
+        of the gap and restarts past it.
         """,
     ),
     Param(
