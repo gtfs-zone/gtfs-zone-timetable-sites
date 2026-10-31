@@ -1,1 +1,1 @@
-"""Map renderer experiments: feed set, variants and a gallery. Not shipped."""
+"""Maps sandbox: pure stages over the MBTA bus feed, served by server.py."""

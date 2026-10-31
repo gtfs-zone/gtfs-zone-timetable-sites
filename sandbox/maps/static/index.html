@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps sandbox</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@protomaps/basemaps@5.7.2/dist/basemaps.js"></script>
+</head>
+<body>
+<div id="down" hidden>Server not running: this page is stale. Start it with
+<code>uv run --group sandbox python -m sandbox.maps.server</code></div>
+<aside id="side">
+  <div id="msg"></div>
+  <div id="groups"></div>
+</aside>
+<main>
+  <div id="bar">
+    <button id="fit" type="button">Fit bbox</button>
+    <div id="hub-search">
+      <input id="hub-q" type="search" placeholder="Find id or text (839, e:j38|j39, Ruggles)" autocomplete="off">
+      <ul id="hub-results" hidden></ul>
+    </div>
+    <span id="zoom"></span>
+    <span id="selected"></span>
+  </div>
+  <div id="maps"></div>
+</main>
+<div id="tip" hidden></div>
+<dialog id="help">
+  <div class="help-head"><strong id="help-title"></strong><button id="help-close" type="button">Close</button></div>
+  <div id="help-body"></div>
+</dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>

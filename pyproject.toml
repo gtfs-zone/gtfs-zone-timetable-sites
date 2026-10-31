@@ -39,6 +39,14 @@ dev = [
     "ruff",
     "vulture>=2.16",
 ]
+# Maps sandbox only (sandbox/maps), not shipped.
+sandbox = [
+    "numpy>=2.3",
+    "pillow>=13.0.0",
+    "pyclothoids>=0.2.0",
+    "scikit-image>=0.26.0",
+    "scipy>=1.18.1",
+]
 
 [build-system]
 requires = ["hatchling"]

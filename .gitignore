@@ -17,5 +17,4 @@ dagster_home/
 node_modules/
 .cache/
 
-sandbox/maps/out/
-sandbox/maps/cache/
+sandbox/cache/
