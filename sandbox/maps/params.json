@@ -3,13 +3,9 @@
     "m_per_px": 2,
     "basemap": true,
     "panels": [
-      "nocut_map/final",
-      "nocut_map/nocut_map",
-      "corridors/corridors",
-      "graph/graph",
       "graph_skel/graph",
-      "graph_preview/preview",
-      "graph_style/style",
+      "graph_corr/corridors",
+      "graph_layout/layout",
       "graph_layout/style"
     ]
   },
@@ -28,9 +24,7 @@
     "straight": 20.0,
     "slide": 30,
     "swap": 45.0,
-    "swap_r": 10.0,
-    "ring_min": 40.0,
-    "ring_run": 20.0
+    "swap_r": 10.0
   },
   "raw": {
     "bbox": [
@@ -55,12 +49,6 @@
     "line": 4.0,
     "dot": 4.0,
     "link": 2.0
-  },
-  "graph": {
-    "min_edge": 30.0,
-    "min_angle": 30.0,
-    "near": 20.0,
-    "w_route": 2.0
   },
   "skeleton": {
     "margin": 1000.0,
@@ -91,19 +79,16 @@
     "near": 20.0,
     "w_route": 2.0
   },
-  "graph_preview": {
+  "graph_contract": {
     "snap": 30.0,
     "walk": 50.0,
-    "station": 1
+    "station": 1.0
   },
   "graph_corr": {
     "min_edge": 30.0,
     "min_angle": 30.0,
     "near": 20.0,
     "w_route": 2.0
-  },
-  "graph_style": {
-    "transfer_r": 30.0
   },
   "graph_layout": {
     "min_edge": 30.0,
@@ -112,36 +97,5 @@
     "w_route": 2.0,
     "transfer_r": 30.0,
     "hold": 0.05
-  },
-  "order": {
-    "reach": 40,
-    "tie": 5.0,
-    "width": 5.0,
-    "gap": 1.0,
-    "mark": 12.0
-  },
-  "corridors": {
-    "tol": 5.0,
-    "mark": 8.0
-  },
-  "hub_arms": {
-    "stub": 60.0
-  },
-  "hub_rings": {
-    "stub": 60.0,
-    "mark": 4.0
-  },
-  "nocut_paths": {
-    "reach": 200.0,
-    "inner": 20.0,
-    "bend_r": 100.0,
-    "pair_run": 5.0,
-    "pair_max": 1000.0,
-    "mark": 4.0
-  },
-  "sketch": {
-    "real": 0.35,
-    "far": 40.0,
-    "loop_r": 24.0
   }
 }

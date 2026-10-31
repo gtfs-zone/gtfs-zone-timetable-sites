@@ -1,31 +1,24 @@
-"""Stage `graph` (branch graph): the network as stops and hops, no shapes.
+"""The graph the graph stages share: nodes, edges and walks, the style rule
+measures on it as issues, and its debug drawing. No stage of its own.
 
 # Meaning
-The bus network as a graph built only from stops and the order patterns
-visit them: a node per stop (a pair group of opposite-side stops is one
-node), an edge per hop between consecutive stops, shared by every route
-making it. Nodes stay at their real positions and edges are straight;
-nothing is moved yet. The style rules a map needs are measured on it as
-issues: how far the plain graph is from a drawable one.
+Nodes at positions (stops, junctions), straight edges between them
+carrying routes, and each pattern's walk as node sequences. The style
+rules a map needs are measured on it as issues: how far a graph is from a
+drawable one.
 
 # Calculation
-- Nodes: pair groups from stage pairs (union of its pairs) are one node at
-  their stops' mean position, id the group's first stop id; every other
-  stop is a node of its own.
-- Edges: each pattern's stop sequence mapped to nodes, consecutive pairs
-  taken; a hop within one node is dropped. A hop is kept when either end is
-  inside raw.bbox. An edge keeps its routes, patterns and summed trips.
-- Issues, from this stage's params: `short` (edge under min_edge), `angle`
-  (two edges at a node under min_angle apart), `cross` (two edges crossing
-  away from any shared node) and `parallel` (two edges sharing no node,
-  over half of the shorter one within near of the other, headings within
-  min_angle).
-- Panel: edges in gray, w_route m wide per route; nodes as white dots of
-  radius 3 m + 0.5 m per route.
+- Issues, from the calling stage's params: `short` (edge under min_edge),
+  `angle` (two edges at a node under min_angle apart), `cross` (two edges
+  crossing away from any shared node) and `parallel` (two edges sharing no
+  node, over half of the shorter one within near of the other, headings
+  within min_angle).
+- `svg`: edges in gray, w_route m wide per route; stop nodes as white
+  dots of radius 3 m + 0.5 m per route, junctions as small dark dots.
 
 # Example
-Two stops facing each other on Washington St are one node; route 1's hop to
-the next pair group and route 47's same hop are one edge with routes 1, 47.
+Two edges leaving a node 10 deg apart, at min_angle 20, are an `angle`
+issue at that node.
 """
 
 import math
@@ -38,10 +31,8 @@ from markupsafe import escape
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
 from sandbox.maps.draw import cross
 from sandbox.maps.geo import Box, Xy, bounds, foot
-from sandbox.maps.pairs import Pairs
 from sandbox.maps.params import Param
-from sandbox.maps.raw import Raw
-from sandbox.maps.stages import Issue, Key, Result, Stage, dot_swatch, line_swatch
+from sandbox.maps.stages import Issue
 
 PARAMS = (
     Param(
@@ -166,63 +157,6 @@ class Graph:
     edges: dict[tuple[str, str], Edge]  # (a, b) with a < b
     # pattern id -> its runs as node sequences along edges
     walks: dict[str, list[list[str]]] = field(default_factory=dict)
-
-
-def groups(raw: Raw, found: Pairs) -> dict[str, str]:
-    """Each stop's node id: its pair group's first stop id, else its own."""
-    root: dict[str, str] = {}
-
-    def find(s: str) -> str:
-        root.setdefault(s, s)
-        while root[s] != s:
-            root[s] = root[root[s]]
-            s = root[s]
-        return s
-
-    for pair in found.pairs:
-        a, b = sorted(pair)
-        root[find(a)] = find(b)
-    members: dict[str, list[str]] = defaultdict(list)
-    for s in raw.stops:
-        members[find(s)].append(s)
-    return {s: min(ids) for ids in members.values() for s in ids}
-
-
-def build(raw: Raw, found: Pairs) -> tuple[Graph, int]:
-    """The graph, and how many nodes merge several stops."""
-    node_of = groups(raw, found)
-    x0, y0, x1, y1 = raw.frame.box()
-
-    def inside(s: str) -> bool:
-        x, y = raw.stops[s]
-        return x0 <= x <= x1 and y0 <= y <= y1
-
-    edges: dict[tuple[str, str], Edge] = {}
-    for p in raw.patterns:
-        for s, t in pairwise(p.stop_ids):
-            a, b = node_of[s], node_of[t]
-            if a == b or not (inside(s) or inside(t)):
-                continue
-            key = (min(a, b), max(a, b))
-            e = edges.setdefault(key, Edge(*key))
-            e.routes.add(p.name)
-            e.patterns.add(p.id)
-            e.trips += p.trips
-    members: dict[str, list[str]] = defaultdict(list)
-    for s, n in node_of.items():
-        members[n].append(s)
-    used = {n for e in edges for n in e}
-    nodes = {}
-    for n in sorted(used):
-        ids = sorted(members[n])
-        pts = [raw.stops[s] for s in ids]
-        p = (sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts))
-        nodes[n] = Node(n, p, tuple(ids))
-    for e in edges.values():
-        nodes[e.a].routes |= e.routes
-        nodes[e.b].routes |= e.routes
-    merged = sum(len(n.stops) > 1 for n in nodes.values())
-    return Graph(nodes, edges), merged
 
 
 def heading(a: Xy, b: Xy) -> float:
@@ -403,45 +337,3 @@ def measure(g: Graph, params: dict) -> list[Issue]:
         + cross_issues(g, found)
         + parallel_issues(g, found, near, params["min_angle"])
     )
-
-
-def run(params: dict, feed: Feed, raw: Raw, pairs: Pairs) -> Result:
-    g, merged = build(raw, pairs)
-    issues = measure(g, params)
-    flagged = {i.target for i in issues if i.target}
-    stats = {
-        "nodes": len(g.nodes),
-        "merged nodes": merged,
-        "edges": len(g.edges),
-        "routes": len({r for e in g.edges.values() for r in e.routes}),
-    } | {k: sum(i.kind == k for i in issues) for k in KINDS}
-    key = [
-        Key(
-            line_swatch(EDGE, 4),
-            "edge",
-            "a hop between consecutive stops of a pattern, shared by every route"
-            " making it; w_route m wide per route",
-        ),
-        Key(
-            dot_swatch("#fff", NODE),
-            "node",
-            "a stop, or a pair group of opposite-side stops at their mean;"
-            " larger with more routes",
-        ),
-        Key(
-            line_swatch(ISSUE, 4),
-            "issue",
-            "an edge or node with a short, angle, cross or parallel issue",
-        ),
-    ]
-    return Result(
-        {"graph": svg(g, feed, params, flagged)},
-        stats,
-        issues,
-        g,
-        raw.frame,
-        key={"graph": key},
-    )
-
-
-STAGE = Stage("graph", PARAMS, ("feed", "raw", "pairs"), run, __doc__, branch="graph")

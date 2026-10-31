@@ -700,14 +700,6 @@ def coverage(raw: Raw, matches: dict[str, Match]) -> dict[int, dict[str, list]]:
     return spans
 
 
-def reaches(ivs: list, length: float, end: int, reach: float) -> bool:
-    """Whether merged intervals come within reach m of the edge's node a
-    (end 0) or b (end 1)."""
-    if not ivs:
-        return False
-    return ivs[-1][1] >= length - reach if end else ivs[0][0] <= reach
-
-
 def skeleton_layer(sk: Skeleton, width: float, opacity: float) -> str:
     parts = [
         f'<g fill="none" stroke="{SKELETON_COLOR}" stroke-width="{width}"'

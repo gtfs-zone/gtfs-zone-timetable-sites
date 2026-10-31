@@ -1,4 +1,4 @@
-"""Stage `graph_skel` (branch graph): the plain skeleton as a graph of
+"""Stage `graph_skel`: the plain skeleton as a graph of
 junctions and stops, straight edges, no hubs.
 
 # Meaning
@@ -6,7 +6,7 @@ The topology of the network from the shapes, without any of the skeleton's
 cleanup geometry: the skeleton graph as it is before hubs (no disks,
 merges, zips, spokes or refit), with every stop on it as a node. Edges are
 straight between consecutive nodes, at their real positions; nothing is
-moved yet. The same style rules as stage graph are measured as issues.
+moved yet. The same style rules as graph.py's are measured as issues.
 
 # Calculation
 - Skeleton: stage skeleton's functions with its params (raster, thinning,
@@ -23,7 +23,7 @@ moved yet. The same style rules as stage graph are measured as issues.
   edge; a piece from a node to itself is dropped (`loops` stat).
 - Walks: each pattern's matched runs as the node sequences they pass,
   split where a step leaves the graph.
-- Issues and panel as stage graph, with junctions as small dark dots.
+- Issues and panel as graph.py's, with junctions as small dark dots.
 
 # Example
 Routes 1 and SL5 share Washington St with different stops: here they share
@@ -218,5 +218,4 @@ STAGE = Stage(
     ("feed", "raw", "pairs", "skeleton", "match"),
     run,
     __doc__,
-    branch="graph",
 )

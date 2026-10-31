@@ -9,21 +9,14 @@ from pathlib import Path
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed, read_feed
 from sandbox.maps import (
-    corridors,
-    graph,
+    graph_contract,
     graph_corr,
     graph_layout,
-    graph_preview,
     graph_skel,
-    graph_style,
     match,
-    nocut,
-    order,
     pairs,
     raw,
-    rings,
     skeleton,
-    sketch,
     style,
 )
 from sandbox.maps.params import Param
@@ -89,10 +82,8 @@ VIEW = (
         "panels",
         "strings",
         (
-            "nocut_map/final",
-            "nocut_map/nocut_map",
-            "corridors/corridors",
-            "skeleton/graph",
+            "graph_layout/style",
+            "graph_corr/corridors",
         ),
         help="map panels shown, as stage/panel keys",
         doc="""
@@ -119,20 +110,12 @@ STAGES = (
     style.STAGE,
     raw.STAGE,
     pairs.STAGE,
-    graph.STAGE,
     skeleton.STAGE,
     match.STAGE,
     graph_skel.STAGE,
-    graph_preview.STAGE,
+    graph_contract.STAGE,
     graph_corr.STAGE,
-    graph_style.STAGE,
     graph_layout.STAGE,
-    order.STAGE,
-    corridors.STAGE,
-    rings.ARMS,
-    rings.RINGS,
-    nocut.PATHS,
-    sketch.STAGE,
 )
 BRANCHES = {s.name: s.branch for s in STAGES}
 SCHEMA = {"view": VIEW} | {s.name: s.params for s in STAGES}

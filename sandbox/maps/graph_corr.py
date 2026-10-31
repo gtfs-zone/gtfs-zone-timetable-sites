@@ -1,4 +1,4 @@
-"""Stage `graph_corr` (branch graph): graph_preview's graph as junctions
+"""Stage `graph_corr`: graph_contract's graph as junctions
 joined by corridors, stops as positions along them.
 
 # Meaning
@@ -22,11 +22,11 @@ corridors are from it.
 - Deviation: each folded node's distance from its corridor's straight
   line; the largest per corridor in its tip, over all as stats.
 - Walks: each pattern's runs with folded nodes left out.
-- Issues: stage graph's `short`, `angle`, `cross` and `parallel` on the
+- Issues: graph.py's `short`, `angle`, `cross` and `parallel` on the
   straight corridors, from this stage's params; `crossing` and `cycle` as
-  graph_preview, with order.py's slots per corridor.
-- Panel: the real path in light gray, the corridors and nodes as stage
-  graph, the stops as small white dots at their fractions.
+  graph_contract, with order.py's slots per corridor.
+- Panel: the real path in light gray, the corridors and nodes as
+  graph.py draws them, the stops as small white dots at their fractions.
 
 # Example
 Washington St between two junctions with five stops on it and the same
@@ -45,7 +45,7 @@ from gtfs_zone_timetable_sites.gtfs.reader import Feed
 from sandbox.maps import graph as plain
 from sandbox.maps.geo import foot
 from sandbox.maps.graph import Edge, Graph, Node
-from sandbox.maps.graph_preview import order_issues, slot_order
+from sandbox.maps.graph_contract import order_issues, slot_order
 from sandbox.maps.order import crossings
 from sandbox.maps.raw import Raw
 from sandbox.maps.stages import Key, Result, Stage, dot_swatch, line_swatch
@@ -66,7 +66,7 @@ class Corridor:
 class Corridors:
     graph: Graph  # kept nodes, one edge per corridor
     corridors: dict[tuple[str, str], Corridor]
-    real: Graph  # graph_preview's graph, for the folded nodes
+    real: Graph  # graph_contract's graph, for the folded nodes
 
 
 def chains(g: Graph, kept: set[str], adj: dict[str, list[str]]) -> list[list[str]]:
@@ -202,8 +202,8 @@ def panel(cs: Corridors, feed: Feed, params: dict, flagged: set[str]) -> str:
     return "".join(parts)
 
 
-def run(params: dict, feed: Feed, raw: Raw, graph_preview: Graph) -> Result:
-    cs, split = corridors(graph_preview)
+def run(params: dict, feed: Feed, raw: Raw, graph_contract: Graph) -> Result:
+    cs, split = corridors(graph_contract)
     g = cs.graph
     issues = plain.measure(g, params)
     edges, eid, ws, slots, cycles = slot_order(g, raw)
@@ -213,7 +213,7 @@ def run(params: dict, feed: Feed, raw: Raw, graph_preview: Graph) -> Result:
     devs = sorted(c.deviation for c in cs.corridors.values())
     stats = {
         "nodes": len(g.nodes),
-        "nodes folded": len(graph_preview.nodes) - len(g.nodes),
+        "nodes folded": len(graph_contract.nodes) - len(g.nodes),
         "folded kept to split": split,
         "corridors": len(cs.corridors),
         "stops along": sum(len(c.stops) for c in cs.corridors.values()),
@@ -268,8 +268,7 @@ def run(params: dict, feed: Feed, raw: Raw, graph_preview: Graph) -> Result:
 STAGE = Stage(
     "graph_corr",
     plain.PARAMS,
-    ("feed", "raw", "graph_preview"),
+    ("feed", "raw", "graph_contract"),
     run,
     __doc__,
-    branch="graph",
 )

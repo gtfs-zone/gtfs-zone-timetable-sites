@@ -1,6 +1,5 @@
 """A scene built for drawing: tracks, junctions, line paths, stops served
-and termini. Hub and transfer methods come from the mixins in hand.py,
-ring_draw.py and transfers.py."""
+and termini. Transfer methods come from the mixin in transfers.py."""
 
 import math
 
@@ -12,7 +11,6 @@ from sandbox.maps.geom import (
     Geo,
     Junction,
     Link,
-    arm_shift,
     bases,
     classify,
     link_segs,
@@ -21,8 +19,6 @@ from sandbox.maps.geom import (
     side,
     slide_out,
 )
-from sandbox.maps.hand import HandMixin
-from sandbox.maps.ring_draw import RingMixin
 from sandbox.maps.scene import (
     Lane,
     Line,
@@ -34,20 +30,16 @@ from sandbox.maps.stages import Issue
 from sandbox.maps.transfers import TransferMixin
 
 
-class Built(HandMixin, RingMixin, TransferMixin):
+class Built(TransferMixin):
     """A scene's tracks, junctions, line paths, stops served and termini."""
 
     def __init__(
         self,
         scene: Scene,
         params: dict,
-        tracks: dict[str, Track] | None = None,
-        paths: bool = True,
         free: bool = False,
     ) -> None:
-        """tracks: given tracks for some corridors, in world m (their pts
-        still name the corridor's ends). paths False stops after a ring
-        hub's layout (Q1-Q6). free: every node of 3 or more ends is a free
+        """free: every node of 3 or more ends is a free
         node (per-line connectors at real angles), corridors crossing away
         from nodes are left to z-order, a corridor too short for its cuts
         gets them shrunk (`room` issue), and a line ending where no stop
@@ -75,7 +67,6 @@ class Built(HandMixin, RingMixin, TransferMixin):
                     )
                 taken[ln.slot] = line.id
         self.corridor = {k.id: k for k in scene.corridors}
-        self.given = set(tracks or ())  # map corridors: they cross elsewhere
         self.radius: dict[str, float] = {}
         self.tracks: dict[str, Track] = {}
         self.pts: dict[str, list[Xy]] = {}
@@ -85,12 +76,8 @@ class Built(HandMixin, RingMixin, TransferMixin):
             if sorted(self.slots[k.id]) != list(range(n)):
                 raise ValueError(f"{scene.id}: slots of {k.id} are not 0..{n - 1}")
             self.radius[k.id] = corner + (n * w + (n - 1) * c) / 2
-            dx, dy = self.arm_shift(k.id)
-            self.pts[k.id] = pts = [(x + ox + dx, y + oy + dy) for x, y in k.pts]
-            if tracks is not None and k.id in tracks:
-                self.tracks[k.id] = tr = tracks[k.id]
-            else:
-                self.tracks[k.id] = tr = draw.track(pts, self.radius[k.id])
+            self.pts[k.id] = pts = [(x + ox, y + oy) for x, y in k.pts]
+            self.tracks[k.id] = tr = draw.track(pts, self.radius[k.id])
             for (x, y), r in tr.capped:
                 self.issues.append(
                     Issue(
@@ -134,20 +121,6 @@ class Built(HandMixin, RingMixin, TransferMixin):
         self.cut: dict[tuple[str, End], float] = {}
         for j in self.junctions.values():
             self.set_cuts(j)
-        # (line id, end, end) -> hand path segs from the first end's lane.
-        self.hand: dict[tuple[str, End, End], list[Seg]] = {}
-        # (line id, end) -> segs from the lane end to where it ends in the hub.
-        self.hand_end: dict[tuple[str, End], list[Seg]] = {}
-        self.hand_caps: list[tuple[str, Xy, Xy]] = []  # line id, point, heading
-        self.runs_on = {k.id for k in scene.corridors if k.runs_on}
-        self.ring_over: list[tuple[str, str]] = []
-        if scene.hub is not None and scene.hub.ring:
-            self.ring_layout(scene.hub)
-            if not paths:
-                return
-            self.ring_paths(scene.hub)
-        elif scene.hub is not None:
-            self.hand_paths(scene.hub)
         # Line id -> [(corridor, offset, s from, s to)] of its lanes.
         self.spans: dict[str, list[tuple[str, float, float, float]]] = {}
         self.short: set[str] = set()  # free: corridors whose cuts were shrunk
@@ -165,32 +138,16 @@ class Built(HandMixin, RingMixin, TransferMixin):
         self.swaps = self.find_swaps()
         self.order = self.z_order()
         self.placed = [self.place(t, params) for t in scene.transfers]
-        if scene.hub is not None and scene.hub.transfer is not None:
-            self.placed.append(self.hand_transfer(scene.hub.transfer))
-        # Lines ending at a core slot: (point, heading past it, (line, offset)).
-        self.slot_caps: list[tuple[Xy, Xy, list[tuple[Line, float]]]] = []
-        self.expressed: set[tuple[float, float, str]] = set()  # (bar x, y, line)
-        if scene.hub is not None:
-            for ct in scene.hub.transfers:
-                self.placed.append(self.core_transfer(ct))
-        if scene.hub is not None and scene.hub.ring:
-            self.placed += self.ring_transfers()
         # Line id -> its primary stop and the stops it serves past it.
         self.secondary: dict[str, tuple[Stop, set[str]]] = {}
         for line in scene.lines:
             if line.primary is not None:
                 self.secondary[line.id] = self.past_primary(line)
 
-    def arm_shift(self, cid: str) -> Xy:
-        return arm_shift(self.scene.hub, cid, self.pitch)
-
     def centered(self, cid: str, slot: int) -> float:
         return ((len(self.slots[cid]) - 1) / 2 - slot) * self.pitch
 
     def offset(self, cid: str, slot: int) -> float:
-        given = self.corridor[cid].offsets
-        if given:
-            return given[slot]
         return self.base[cid] + self.centered(cid, slot)
 
     def off(self, line: Line, cid: str) -> float:
@@ -327,9 +284,7 @@ class Built(HandMixin, RingMixin, TransferMixin):
 
     def link_segs(self, line: Line, e1: End, e2: End) -> list[Seg]:
         """From the line's lane end at e1 across the node to its lane at e2
-        (see `link_segs`), or its hand path."""
-        if (line.id, e1, e2) in self.hand:
-            return self.hand[line.id, e1, e2]
+        (see `link_segs`)."""
         j = self.junctions[self.at_node[e1]]
         parts = link_segs(
             self.geo,
@@ -366,7 +321,7 @@ class Built(HandMixin, RingMixin, TransferMixin):
             nxt.setdefault(x, []).append(y)
             nxt.setdefault(y, []).append(x)
         first = line.lanes[0].corridor
-        # a line with no free end (a ring) starts at its first lane's a end
+        # a line with no free end (a loop) starts at its first lane's a end
         entry = next((k for k in (0, 1) if (first, k) not in nxt), 0)
         out: list[list[Seg]] = []
         travel = self.travel[line.id] = []
@@ -379,15 +334,10 @@ class Built(HandMixin, RingMixin, TransferMixin):
                 raise ValueError(f"{sid}: {line.id} reaches {cid} twice")
             travel.append((cid, entry))
             _, o, sa, sb = spans[cid]
-            # A given corridor's lanes are drawn by the map, not here.
-            part = [] if cid in self.given else lane(self.tracks[cid], o, sa, sb)
-            inward = self.hand_end.get((line.id, (cid, entry)))
-            if inward is not None and not segs:
-                segs = draw.reverse(inward)
+            part = lane(self.tracks[cid], o, sa, sb)
             segs = segs + (draw.reverse(part) if entry else part)
             ahead = nxt.get((cid, 1 - entry), [])
             if not ahead:
-                segs = segs + self.hand_end.get((line.id, (cid, 1 - entry)), [])
                 out.append(segs)
             for i, e in enumerate(ahead):
                 link = self.link_segs(line, (cid, 1 - entry), e)
@@ -552,8 +502,6 @@ class Built(HandMixin, RingMixin, TransferMixin):
             for cid, o, sa, sb in self.spans[line.id]:
                 for end, s in ((0, sa), (1, sb)):
                     if (line.id, (cid, end)) in self.cut:
-                        continue
-                    if end and cid in self.runs_on:
                         continue
                     st = next(
                         (

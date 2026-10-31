@@ -1,4 +1,4 @@
-"""Stage `graph_layout` (branch graph): graph_corr's kept nodes moved so
+"""Stage `graph_layout`: graph_corr's kept nodes moved so
 every corridor has room for the turns its lines make.
 
 # Meaning
@@ -27,7 +27,7 @@ underneath, to see what the moves cost.
     of the other.
 - Rounds: draw, take turns and nearby corridor pairs, solve; again while
   graph_style's `room` count drops.
-- Issues: stage graph's on the moved corridors (`angle` only measured),
+- Issues: graph.py's on the moved corridors (`angle` only measured),
   and graph_style's on its drawing of them.
 - Panels: `layout`, graph_corr's panel on the moved nodes with a thin line
   from each moved node's real position; `style`, graph_style's drawing.
@@ -289,5 +289,4 @@ STAGE = Stage(
     ("feed", "raw", "graph_corr", "style"),
     run,
     __doc__,
-    branch="graph",
 )

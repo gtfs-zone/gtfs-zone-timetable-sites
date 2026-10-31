@@ -1,5 +1,5 @@
-"""Stage `graph_style` (branch graph): graph_corr's corridors drawn in the
-agreed line style.
+"""graph_corr's corridors drawn in the agreed line style; graph_layout
+runs it on each layout. No stage of its own.
 
 # Meaning
 The corridor graph as a map in the style stage's look: lines with white
@@ -67,8 +67,8 @@ from sandbox.maps import draw
 from sandbox.maps.built import Built
 from sandbox.maps.geo import Xy
 from sandbox.maps.geom import End, Placed, Slot, dot, neg, slot_reach
+from sandbox.maps.graph_contract import slot_order
 from sandbox.maps.graph_corr import Corridors
-from sandbox.maps.graph_preview import slot_order
 from sandbox.maps.match import colors
 from sandbox.maps.params import Param
 from sandbox.maps.raw import Raw
@@ -82,7 +82,7 @@ from sandbox.maps.scene import (
     Stop,
     Transfer,
 )
-from sandbox.maps.stages import Issue, Result, Stage
+from sandbox.maps.stages import Issue, Result
 from sandbox.maps.style import Styled
 from sandbox.maps.style_svg import key, svg
 
@@ -598,13 +598,3 @@ def run(
         raw.frame,
         key={"style": key(sp)},
     )
-
-
-STAGE = Stage(
-    "graph_style",
-    PARAMS,
-    ("feed", "raw", "graph_corr", "style"),
-    run,
-    __doc__,
-    branch="graph",
-)

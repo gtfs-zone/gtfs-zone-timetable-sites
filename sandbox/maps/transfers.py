@@ -41,8 +41,6 @@ class TransferMixin:
         ks = self.scene.corridors
         for i, ka in enumerate(ks):
             for kb in ks[i + 1 :]:
-                if {ka.id, kb.id} & self.given:
-                    continue
                 ta, tb = self.tracks[ka.id], self.tracks[kb.id]
                 inner = []
                 for p, sa, sb in draw.cross(self.pts[ka.id], self.pts[kb.id]):
@@ -108,11 +106,6 @@ class TransferMixin:
             for top in tops:
                 below[top] |= {ln.id for ln, _, _ in links} - tops
         for hi, lo, _ in self.swaps:
-            below[hi].add(lo)
-        if self.scene.hub is not None:
-            for hi, lo in self.scene.hub.over:
-                below[hi].add(lo)
-        for hi, lo in self.ring_over:
             below[hi].add(lo)
         out: list[Line] = []
         done: set[str] = set()

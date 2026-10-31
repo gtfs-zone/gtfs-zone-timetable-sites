@@ -1,7 +1,6 @@
 """Serve the maps sandbox page: params, stage outcomes and the basemap.
 
     uv run --group sandbox python -m sandbox.maps.server [port]
-    uv run --group sandbox python -m sandbox.maps.server hub <node> <id> <title> <x> <y>
 
 Holds the MBTA bus feed, reads and writes params.json, reruns stages on each
 param edit, and extracts a pmtiles basemap around the raw bbox with go-pmtiles.
@@ -28,8 +27,8 @@ from dataclasses import asdict
 from pathlib import Path
 from urllib.parse import urlparse
 
-from sandbox.maps import extract, params, pipeline, stages
-from sandbox.maps.geo import Bbox, Frame, Xy
+from sandbox.maps import params, pipeline, stages
+from sandbox.maps.geo import Bbox, Frame
 from sandbox.maps.pipeline import CACHE, HERE, PARAMS_FILE, load_feed, load_values
 
 log = logging.getLogger(__name__)
@@ -367,34 +366,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def hub_scene(node: int, sid: str, title: str, origin: Xy) -> str:
-    """Scene source for skeleton hub node on params.json's values, without
-    writing params.json."""
-    key, feed = load_feed()
-    out = stages.Runner(pipeline.STAGES).run_all({"feed": (key, feed)}, load_values())
-    for name in ("raw", "style", "corridors"):
-        if out[name].result is None:
-            raise SystemExit(f"stage {name} failed: {out[name].error}")
-    return extract.scene_source(
-        node,
-        sid,
-        title,
-        origin,
-        out["raw"].result.data,
-        out["corridors"].result.data,
-        {s.stop_id: s.name for s in feed.stops.values()},
-        {r.route_id: r.name for r in feed.routes.values()},
-        out["style"].result.data.params,
-    )
-
-
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    if sys.argv[1:2] == ["hub"]:
-        # hub <node> <scene id> <title> <origin x> <origin y>
-        node, sid, title, x, y = sys.argv[2:7]
-        print(hub_scene(int(node), sid, title, (float(x), float(y))), end="")
-        return
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     Handler.sandbox = Sandbox()
     print(f"http://localhost:{port}/")

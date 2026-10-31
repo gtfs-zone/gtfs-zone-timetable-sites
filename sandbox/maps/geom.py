@@ -1,4 +1,4 @@
-"""Junction geometry shared by the style scenes and the MBTA stages: node
+"""Junction geometry shared by the style scenes and graph_style: node
 kinds and through pairs, base offsets, cuts and connectors at bends and
 forks, and the drawing constants."""
 
@@ -11,7 +11,6 @@ from sandbox.maps import draw
 from sandbox.maps.draw import Seg, Track, connector, nl
 from sandbox.maps.geo import Xy, foot
 from sandbox.maps.scene import (
-    Hub,
     Line,
     Transfer,
 )
@@ -31,23 +30,7 @@ NODE_R = 4  # m, junction marker
 NODE_W = 1  # m
 REF_W = 3  # m, real street
 REF_DOT = 4  # m, real stop
-REF_DASH = "6 6"  # m, hub disk
 REF_OPACITY = 0.35
-RING_OUT = 100  # m, furthest a ring hub's arm starts bending outside the disk
-
-
-def arm_shift(hub: Hub | None, cid: str, pitch: float) -> Xy:
-    """The hub's sideways move of an arm, across its core axis."""
-    n = dict(hub.shift).get(cid, 0.0) if hub is not None else 0.0
-    if not n:
-        return 0.0, 0.0
-    deg = hub.axis
-    z = next((z for z in hub.zips if cid in z.arms), None)
-    if z is not None:
-        deg += hub.grid * round((z.heading - hub.axis) / hub.grid) % 180
-    a = math.radians(deg)
-    ev = nl((math.cos(a), -math.sin(a)))
-    return ev[0] * n * pitch, ev[1] * n * pitch
 
 
 def darker(color: str, k: float) -> str:
@@ -69,16 +52,6 @@ type End = tuple[str, int]
 
 def neg(d: Xy) -> Xy:
     return -d[0], -d[1]
-
-
-def meet(a: tuple[Xy, Xy], b: tuple[Xy, Xy]) -> Xy:
-    """Where two lines, each a point and a direction, cross."""
-    (p, d), (q, e) = a, b
-    det = d[0] * e[1] - d[1] * e[0]
-    if abs(det) < 1e-9:
-        raise ValueError(f"parallel rails at {p}, {q}")
-    t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / det
-    return p[0] + d[0] * t, p[1] + d[1] * t
 
 
 def by_o(e: tuple[Line, float]) -> float:
@@ -113,7 +86,7 @@ class Slot:
 @dataclass
 class Placed:
     transfer: Transfer
-    crossing: Crossing | None  # None: placed by hand or on a hub ring
+    crossing: Crossing | None  # None: placed at a stop node (graph_style)
     scores: dict[str, tuple[int, float]]  # quadrant -> (stops, line m)
     quadrant: str
     arc: list[Seg]
@@ -329,13 +302,13 @@ def free_cuts(g: Geo, j: Junction, links: list[Link]) -> dict[tuple[str, End], f
 
 def set_cuts(g: Geo, j: Junction, links: list[Link]) -> dict[tuple[str, End], float]:
     """(line id, end) -> m from the node where each line's lane stops at a
-    bend or fork; sets j's slot swaps and trims. T and crossing nodes are
-    drawn only as hubs, so they raise, as does a link not through the
+    bend or fork; sets j's slot swaps and trims. T and crossing nodes
+    outside free mode raise, as does a link not through the
     trunk. A free node cuts by `free_cuts`."""
     if j.kind == "free":
         return free_cuts(g, j, links)
     if j.forced_kind:
-        raise ValueError(f"{g.name}: {j.kind} node {j.node} is drawn only as a hub")
+        raise ValueError(f"{g.name}: {j.kind} node {j.node} needs free mode")
     cut: dict[tuple[str, End], float] = {}
     t = j.trunk
     assert t is not None

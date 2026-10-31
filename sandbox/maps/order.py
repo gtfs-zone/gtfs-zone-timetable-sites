@@ -1,15 +1,15 @@
-"""Stage `order`: the left-to-right order of the routes on each skeleton edge.
+"""The left-to-right order of the routes on each edge (graph_contract's
+`slot_order` runs it on the contracted graph's walks).
 
-Each matched run of a pattern is a walk: its pieces as steps (edge, runs a to
-b), empty pieces dropped and an out-and-back on one edge (a U-turn into a
-stub) removed. For each pair of routes on an edge, every walk of one is
-compared with every walk of the other that also takes the edge, the second
-turned to run with the first (divergence comparator, Pupyrev et al.): from
-the edge, follow the steps both walks share forward, in the first walk's
-direction of travel, until they part; the walk turning more to the left there
-is on the left. If they never part forward, follow them backward; there the
-walk turning more to the left is on the right. Each comparison votes +1
-(first route left facing a to b), -1 or 0 (never part).
+A walk is a pattern's run as steps (edge, runs a to b), an out-and-back on
+one edge (a U-turn into a stub) removed. For each pair of routes on an edge,
+every walk of one is compared with every walk of the other that also takes
+the edge, the second turned to run with the first (divergence comparator,
+Pupyrev et al.): from the edge, follow the steps both walks share forward,
+in the first walk's direction of travel, until they part; the walk turning
+more to the left there is on the left. If they never part forward, follow
+them backward; there the walk turning more to the left is on the right. Each
+comparison votes +1 (first route left facing a to b), -1 or 0 (never part).
 
 Votes of walks running the edge the same way decide; walks running it
 opposite ways (one route's outbound against the other's inbound, which part
@@ -28,146 +28,12 @@ flips at the node between them (a `crossing` issue).
 """
 
 import math
-import time
 from collections import defaultdict
 from dataclasses import dataclass
 from itertools import combinations, pairwise
 
-from markupsafe import escape
-
-from gtfs_zone_timetable_sites.maps.svg import simplify
-from sandbox.maps.geo import Xy, bounds
-from sandbox.maps.match import (
-    Matched,
-    colors,
-    coverage,
-    offset,
-    skeleton_layer,
-    substring,
-)
-from sandbox.maps.params import Param
-from sandbox.maps.raw import Raw, path_d
+from sandbox.maps.geo import Xy
 from sandbox.maps.skeleton import Edge
-from sandbox.maps.stages import Issue, Key, Result, Stage, dot_swatch, line_swatch
-
-PARAMS = (
-    Param(
-        "reach",
-        "float",
-        40.0,
-        1,
-        1000,
-        unit="m",
-        help="how far along an edge its direction at a node is measured",
-        doc="""
-        # Meaning
-        The length of edge that sets which way it leaves a node, when two
-        walks part there. Short follows the first wiggle of the edge, long
-        its general heading.
-
-        # Calculation
-        - An edge's direction leaving a node is the unit vector from the
-          node to the first point of its line at least reach m along it, or
-          its far end when it is shorter.
-        - The arriving direction is the shared edge's own direction at the
-          node, the same way, reversed.
-        - Turn = signed angle from arriving to leaving direction, left
-          positive.
-
-        # Example
-        Two routes part at a junction, one edge bending 10 m out then going
-        north, the other going east: at reach 40 the first counts as north
-        and turns left of the second.
-        """,
-    ),
-    Param(
-        "tie",
-        "float",
-        5.0,
-        0,
-        90,
-        unit="deg",
-        help="turns closer than this are judged again with whole edges",
-        doc="""
-        # Meaning
-        When two walks part at nearly the same angle, their first reach m
-        may not say which is left; their whole edges then decide.
-
-        # Calculation
-        - If the two turns differ by less than tie degrees, both are
-          measured again with the direction to each edge's far end.
-        - Equal turns then vote 0 for that side (forward or backward).
-
-        # Example
-        Turns of 3 and 6 deg at tie 5 are judged again; with far ends at 2
-        and 20 deg, the second walk is on the left.
-        """,
-    ),
-    Param(
-        "width",
-        "float",
-        5.0,
-        0,
-        50,
-        unit="m",
-        help="route stroke width",
-        doc="""
-        # Meaning
-        Drawing only: the stroke width of each route in the lanes panel.
-
-        # Calculation
-        SVG stroke-width in m, scaling with zoom. Neighbors are width + gap
-        apart.
-
-        # Example
-        5 m at 2 m/px is 2.5 px on the phone.
-        """,
-    ),
-    Param(
-        "gap",
-        "float",
-        1.0,
-        0,
-        50,
-        unit="m",
-        help="space between neighboring routes on an edge",
-        doc="""
-        # Meaning
-        Drawing only: the space between the strokes of routes on one edge.
-
-        # Calculation
-        - Pitch = width + gap.
-        - The routes on an edge in order, i = 0 leftmost facing a to b, are
-          offset to the left by ((n - 1) / 2 - i) x pitch along per-vertex
-          normals of the edge simplified to res.
-
-        # Example
-        Three routes at width 5, gap 1 sit at +6, 0 and -6 m, 17 m wide.
-        """,
-    ),
-    Param(
-        "mark",
-        "float",
-        12.0,
-        0,
-        200,
-        unit="m",
-        help="crossing ring radius",
-        doc="""
-        # Meaning
-        Drawing only: the radius of the ring at a node where routes cross.
-
-        # Calculation
-        SVG r in m, stroke mark / 4, scaling with zoom.
-
-        # Example
-        12 m at 2 m/px is a 12 px wide ring on the phone.
-        """,
-    ),
-)
-
-CROSS_COLOR = "#d62728"
-COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 
 type Step = tuple[int, bool]  # edge, runs a to b
 
@@ -186,35 +52,6 @@ class Crossing:
     e2: int
     r1: str
     r2: str
-
-
-@dataclass(frozen=True)
-class Ordered:
-    matched: Matched
-    order: dict[int, list[str]]  # edge -> route ids left to right facing a to b
-    crossings: list[Crossing]
-    cycles: list[int]  # edges where a cycle was broken
-    conflicts: list[tuple[int, str, str]]  # edge, route pair whose votes cancel
-    ties: int  # pairs on an edge whose votes were all 0
-
-
-def walks(raw: Raw, data: Matched) -> list[Walk]:
-    out = []
-    for p in raw.patterns:
-        for run in data.matches[p.id].runs:
-            steps: list[Step] = []
-            for pc in run:
-                if abs(pc.s1 - pc.s0) < 1e-6:
-                    continue
-                st = (pc.edge, pc.s1 > pc.s0)
-                if steps and steps[-1] == (st[0], not st[1]):
-                    # Out and back on one edge: a U-turn into a stub, dropped.
-                    steps.pop()
-                elif not steps or steps[-1] != st:
-                    steps.append(st)
-            if steps:
-                out.append(Walk(p.id, p.route_id, steps))
-    return out
 
 
 def turn(a: Xy, b: Xy) -> float:
@@ -415,156 +252,3 @@ def crossings(
             if (a1 - b1) * (a2 - b2) < 0:
                 out.append(Crossing(node, e1, e2, r1, r2))
     return out
-
-
-def compass(e: Edge) -> str:
-    (ax, ay), (bx, by) = e.line[0], e.line[-1]
-    bearing = math.degrees(math.atan2(bx - ax, ay - by)) % 360
-    return COMPASS[round(bearing / 45) % 8]
-
-
-def lanes_panel(raw: Raw, data: Ordered, params: dict, names: dict[str, str]) -> str:
-    m = data.matched
-    net, sk = m.net, m.skeleton
-    w, pitch = params["width"], params["width"] + params["gap"]
-    color = colors(sorted({p.route_id for p in raw.patterns}))
-    parts = [
-        skeleton_layer(sk, 1.0, 0.5),
-        f'<g fill="none" stroke-width="{w}" stroke-linecap="butt"'
-        ' stroke-linejoin="round">',
-    ]
-    spans = coverage(raw, m.matches)
-    for edge, routes in data.order.items():
-        e = sk.edges[edge]
-        n = len(routes)
-        listed = ", ".join(names[r] for r in routes)
-        for i, r in enumerate(routes):
-            by = ((n - 1) / 2 - i) * pitch
-            tip = (
-                f"{names[r]}: edge {edge} slot {i + 1} of {n};"
-                f" heading {compass(e)}: {listed}"
-            )
-            for lo, hi in spans[edge][r]:
-                if hi - lo < 1e-6:
-                    continue
-                line = offset(simplify(substring(net, edge, lo, hi), sk.grid.res), by)
-                parts.append(
-                    f'<path data-id="r:{escape(r)}" data-tip="{escape(tip)}"'
-                    f' stroke="{color[r]}" d="{path_d(tuple(line))}"/>'
-                )
-    parts.append(
-        f'</g><g fill="none" stroke="{CROSS_COLOR}"'
-        f' stroke-width="{params["mark"] / 4:.2f}">'
-    )
-    at: dict[int, list[Crossing]] = defaultdict(list)
-    for c in data.crossings:
-        at[c.node].append(c)
-    for node, cs in at.items():
-        x, y = sk.nodes[node].xy
-        tip = f"node {node}: " + "; ".join(
-            f"{names[c.r1]} x {names[c.r2]} (edges {c.e1}, {c.e2})" for c in cs
-        )
-        parts.append(
-            f'<circle data-id="x:{node}" data-tip="{escape(tip)}"'
-            f' cx="{x:.1f}" cy="{y:.1f}" r="{params["mark"]}"/>'
-        )
-    parts.append("</g>")
-    return "".join(parts)
-
-
-def keys() -> dict[str, list[Key]]:
-    return {
-        "lanes": [
-            Key(
-                line_swatch("#c0392b", 4),
-                "route",
-                "a route on the edges its patterns are matched onto, in its own"
-                " color; routes on an edge sit side by side in their order",
-            ),
-            Key(
-                dot_swatch("none", CROSS_COLOR, 2),
-                "crossing",
-                "a node where two routes taking the same two edges swap sides",
-            ),
-            Key(line_swatch("#999", 1, opacity=0.5), "skeleton edge"),
-        ]
-    }
-
-
-def issues(raw: Raw, data: Ordered, names: dict[str, str]) -> list[Issue]:
-    sk = data.matched.skeleton
-    out = []
-    for c in data.crossings:
-        x, y = sk.nodes[c.node].xy
-        out.append(
-            Issue(
-                "crossing",
-                f"{names[c.r1]} x {names[c.r2]} at node {c.node}"
-                f" (edges {c.e1}, {c.e2})",
-                f"x:{c.node}",
-                (x - 60, y - 60, x + 60, y + 60),
-            )
-        )
-    for edge in data.cycles:
-        out.append(
-            Issue(
-                "cycle",
-                f"edge {edge}: cycle broken in "
-                + ", ".join(names[r] for r in data.order[edge]),
-                None,
-                bounds(sk.edges[edge].line),
-            )
-        )
-    for edge, ra, rb in data.conflicts:
-        out.append(
-            Issue(
-                "conflict",
-                f"edge {edge}: {names[ra]} and {names[rb]} votes cancel",
-                f"r:{ra}",
-                bounds(sk.edges[edge].line),
-            )
-        )
-    return out
-
-
-def run(params: dict, raw: Raw, match: Matched) -> Result:
-    ms = {}
-    t = time.perf_counter()
-
-    def lap(name: str) -> None:
-        nonlocal t
-        now = time.perf_counter()
-        ms[f"ms {name}"] = round((now - t) * 1000)
-        t = now
-
-    edges = match.skeleton.edges
-    ws = walks(raw, match)
-    order, cycles, conflicts, ties = {}, [], [], 0
-    for edge, on in sorted(on_edges(ws).items()):
-        o, cycle, cs, n = order_edge(edges, on, params["reach"], params["tie"])
-        order[edge] = o
-        if cycle:
-            cycles.append(edge)
-        conflicts += [(edge, ra, rb) for ra, rb in cs]
-        ties += n
-    lap("order")
-    data = Ordered(match, order, crossings(edges, order, ws), cycles, conflicts, ties)
-    lap("crossings")
-    names = {p.route_id: p.name for p in raw.patterns}
-    panels = {"lanes": lanes_panel(raw, data, params, names)}
-    lap("draw")
-    pairs = sum(len(o) * (len(o) - 1) // 2 for o in order.values())
-    stats = {
-        "walks": len(ws),
-        "edges with routes": len(order),
-        "edges with 2+ routes": sum(1 for o in order.values() if len(o) > 1),
-        "route pairs on edges": pairs,
-        "pairs tied": ties,
-        "pairs in conflict": len(conflicts),
-        "cycles": len(cycles),
-        "crossings": len(data.crossings),
-    } | ms
-    return Result(panels, stats, issues(raw, data, names), data, key=keys())
-
-
-STAGE = Stage("order", PARAMS, ("raw", "match"), run, __doc__)

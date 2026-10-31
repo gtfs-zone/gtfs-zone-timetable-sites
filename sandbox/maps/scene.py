@@ -10,14 +10,8 @@ its primary service to that stop and secondary service past it.
 A stop sits on a corridor at s m along it and serves `lines`, or every line
 drawn there; `transfer` marks it as one where lines ending there share a
 cap. A transfer sits where corridors a and b cross, or at a crossing node,
-and serves every line drawn there but `skip`.
-
-A scene's hub is solved by hand: its arms are corridors starting at the disk
-edge, and each line crossing it has a hand path from one arm to another along
-rails in the hub's core frame (u along its axis, v to the left of it), turning
-at radius corner + width / 2 + k x pitch. Its transfer's slots and arc are
-placed by hand too, or its core transfers: two stop bars in the core
-joined by a transfer bar."""
+and serves every line drawn there but `skip`. graph_style builds its
+scenes with these types too."""
 
 import math
 from dataclasses import dataclass
@@ -33,8 +27,6 @@ ORANGE = "#f39200"
 PURPLE = "#7a5ba4"
 RED = "#e2001a"
 YELLOW = "#f5c400"
-TEAL = "#00a19a"
-PINK = "#e5007d"
 
 
 @dataclass(frozen=True)
@@ -49,8 +41,6 @@ class Corridor:
     pts: tuple[Xy, ...]
     a: str | None = None  # node at pts[0]
     b: str | None = None  # node at pts[-1]
-    runs_on: bool = False  # lines go on past pts[-1]: flat ends, no stop there
-    offsets: tuple[float, ...] = ()  # per slot, left of a to b; () centered
 
 
 @dataclass(frozen=True)
@@ -110,142 +100,8 @@ class Scene:
     stops: tuple[Stop, ...]
     transfers: tuple[Transfer, ...] = ()
     nodes: tuple[Node, ...] = ()
-    hub: "Hub | None" = None
     refs: tuple[tuple[Xy, ...], ...] = ()  # real street centerlines, faint
     ref_stops: tuple[Xy, ...] = ()  # real stop positions, faint
-
-
-@dataclass(frozen=True)
-class Len:
-    """A length of m + p x pitch + c x corner."""
-
-    m: float = 0.0
-    p: float = 0.0
-    c: float = 0.0
-
-
-@dataclass(frozen=True)
-class Along:
-    """The rail v = n x pitch, parallel to the core axis."""
-
-    n: float
-
-
-@dataclass(frozen=True)
-class Across:
-    """The rail u = n x pitch, across the core axis."""
-
-    n: float
-
-
-@dataclass(frozen=True)
-class Diag:
-    """The rail at o x 45 deg left of the core axis (o 1 or 3), n x pitch
-    left of the core center."""
-
-    o: int
-    n: float
-
-
-@dataclass(frozen=True)
-class Slant:
-    """The rail through (u, n x pitch) at turn x style.swap deg left of the
-    core axis; with o, in the frame turned o x 45 deg left (u along it, n
-    left of it)."""
-
-    u: Len
-    n: float
-    turn: int
-    o: int = 0
-
-
-type Rail = Along | Across | Diag | Slant
-
-
-@dataclass(frozen=True)
-class HandPath:
-    """A line from its lane on arm a across the hub to its lane on arm b,
-    along rails; per joint (arm a to the first rail, ..., the last rail to arm
-    b) k for radius corner + width / 2 + k x pitch, or "swap" for swap_r.
-    With b None the line ends in the hub, where its last rail passes nearest
-    the core center, with an end cap (no joint there), or end m from that
-    point along the last rail's direction."""
-
-    line: str
-    a: str
-    b: str | None
-    rails: tuple[Rail, ...]
-    ks: tuple[float | str, ...]
-    end: Len | None = None
-
-
-@dataclass(frozen=True)
-class HandTransfer:
-    """Slots on an across bundle and an along bundle, t = corner + width / 2 +
-    marker + border / 2 + casing from where their near rails cross (at
-    (u, v) x pitch) toward the quadrant (su, sv), joined by a quarter arc."""
-
-    id: str
-    name: str
-    u: float
-    v: float
-    su: int
-    sv: int
-    across: tuple[tuple[str, float], ...]  # (line, n of its Across rail)
-    along: tuple[tuple[str, float], ...]  # (line, n of its Along rail)
-
-
-@dataclass(frozen=True)
-class CoreSlot:
-    """A stop bar in a hub's core across lines on rails of one orientation
-    (o x 45 deg left of the core axis: 0 Along, 2 Across, 1 / 3 Diag), at
-    m from the core center along that direction. Lines ending in the hub
-    there share one cap."""
-
-    o: int
-    at: Len
-    lines: tuple[tuple[str, float], ...]  # (line, n of its rail)
-
-
-@dataclass(frozen=True)
-class CoreTransfer:
-    """Two core slots joined by a transfer bar between their lines nearest
-    each other, leaving and entering each bar along it."""
-
-    id: str
-    name: str
-    a: CoreSlot
-    b: CoreSlot
-
-
-@dataclass(frozen=True)
-class Zip:
-    """Arms joined at r into one trunk, left to right facing out."""
-
-    arms: tuple[str, ...]
-    heading: float  # trunk direction out of the hub, deg left of east
-
-
-@dataclass(frozen=True)
-class Hub:
-    id: str
-    p: Xy  # disk center
-    r: float
-    core: Xy  # core center
-    axis: float  # core u direction, deg left of east
-    paths: tuple[HandPath, ...]
-    over: tuple[tuple[str, str], ...]  # (line drawn later, line under it)
-    split: tuple[str, ...]  # lines drawn chain by chain, casing then color
-    transfer: HandTransfer | None = None
-    # (arm, n x pitch left of its zip's core direction, or of the axis)
-    shift: tuple[tuple[str, float], ...] = ()
-    zips: tuple[Zip, ...] = ()
-    serving: tuple[str, ...] = ()  # lines stopping inside the disk
-    grid: int = 90  # deg between core directions: 90, or 45 with Diag rails
-    transfers: tuple[CoreTransfer, ...] = ()  # core transfers, by hand
-    # Laid out by the ring rules (ring.py): paths give only line, a, b.
-    ring: bool = False
-    stop_at: tuple[tuple[str, int], ...] = ()  # (line, entry k) for ring stops
 
 
 SPLIT = Scene(

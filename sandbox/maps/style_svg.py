@@ -13,7 +13,6 @@ from sandbox.maps.geom import (
     LABEL_SIZE,
     NODE_R,
     NODE_W,
-    REF_DASH,
     REF_DOT,
     REF_OPACITY,
     REF_W,
@@ -43,25 +42,6 @@ def svg(built: list[Built], params: dict) -> str:
     for b in built:
         sc = b.scene
         ox, oy = sc.origin
-        if sc.hub is not None:
-            h = sc.hub
-            tip = escape(
-                f"hub {h.id}: r {h.r:g} m, core axis {h.axis:g} deg, center"
-                f" {h.core[0]:g}, {h.core[1]:g} m from the disk's; paths by hand"
-            )
-            refs.append(
-                f'<circle data-id="h:{sc.id}:{h.id}" data-tip="{tip}"'
-                f' cx="{h.p[0] + ox:.2f}" cy="{h.p[1] + oy:.2f}" r="{h.r:g}"'
-                f' stroke-dasharray="{REF_DASH}"/>'
-            )
-            if h.ring:
-                (cx, cy), _, _ = b.frame
-                tip = escape(f"hub {h.id}: stop circle r {b.ring.r:g} m")
-                refs.append(
-                    f'<circle data-id="h:{sc.id}:{h.id}:ring" data-tip="{tip}"'
-                    f' cx="{cx:.2f}" cy="{cy:.2f}" r="{b.ring.r:g}"'
-                    f' stroke-dasharray="{REF_DASH}"/>'
-                )
         for pts in sc.refs:
             d = "M" + "L".join(f"{x + ox:.2f} {y + oy:.2f}" for x, y in pts)
             refs.append(f'<path d="{d}" stroke-width="{REF_W}"/>')
@@ -72,21 +52,18 @@ def svg(built: list[Built], params: dict) -> str:
         labels.append(f'<text x="{x0:.0f}" y="{y0 - 60:.0f}">{escape(sc.title)}</text>')
         for pl in b.placed:
             placed_svg(b, pl, params, defs, casings, arcs, slots)
-        split = sc.hub.split if sc.hub is not None else ()
         for line in b.order:
             ds = [path_d(segs) for segs in b.paths[line.id]]
             tip = escape(line_tip(b, line))
-            # A split line's chains each cover the ones before, casing too.
-            for group in [[d] for d in ds] if line.id in split else [ds]:
-                for d in group:
-                    lines.append(
-                        f'<path d="{d}" stroke="#fff" stroke-width="{w + 2 * c}"/>'
-                    )
-                for d in group:
-                    lines.append(
-                        f'<path data-id="{b.line_id(line)}" data-tip="{tip}" d="{d}"'
-                        f' stroke="{line.color}" stroke-width="{w}"/>'
-                    )
+            for d in ds:
+                lines.append(
+                    f'<path d="{d}" stroke="#fff" stroke-width="{w + 2 * c}"/>'
+                )
+            for d in ds:
+                lines.append(
+                    f'<path data-id="{b.line_id(line)}" data-tip="{tip}" d="{d}"'
+                    f' stroke="{line.color}" stroke-width="{w}"/>'
+                )
         for j in b.junctions.values():
             nodes.append(
                 f'<circle data-id="n:{sc.id}:{j.node}"'
@@ -107,7 +84,6 @@ def svg(built: list[Built], params: dict) -> str:
             ):
                 cap = end_cap(p, d, o - v, o + v, reach, True, True)
                 caps.append(f'<path d="{path_d(cap, True)}" fill="{fill}"/>')
-        caps += hub_caps_svg(b, params)
         for st in sc.stops:
             s = b.stop_s(st)
             served = b.served(st)
@@ -189,20 +165,6 @@ def placed_svg(
         defs += slot_clips(sl, f"{gid}-{i}", b.pitch, params)
 
 
-def hub_caps_svg(b: Built, params: dict) -> list[str]:
-    """Caps of lines ending in the hub: one each, or shared at a slot."""
-    w, c = params["width"], params["casing"]
-    out = []
-    color = {line.id: line.color for line in b.scene.lines}
-    for lid, p, d in b.hand_caps:
-        for v, fill in ((w / 2 + c, "#fff"), (w / 2, color[lid])):
-            cap = end_cap(p, d, -v, v, v, True, True)
-            out.append(f'<path d="{path_d(cap, True)}" fill="{fill}"/>')
-    for p, d, ending in b.slot_caps:
-        out += caps_svg(p, d, ending, True, b.pitch, params)
-    return out
-
-
 def caps_svg(
     p: Xy,
     d: Xy,
@@ -261,10 +223,8 @@ def junction_tip(j: Junction) -> str:
 
 
 def transfer_tip(pl: Placed) -> str:
-    if pl.quadrant == "ring":
-        return f"{pl.transfer.name}: arc on the stop circle between its bars"
     if pl.crossing is None:
-        return f"{pl.transfer.name}: placed by hand"
+        return f"{pl.transfer.name}: bars and curves at a stop node"
     scores = ", ".join(f"{q} {n} stops {m:.0f} m" for q, (n, m) in pl.scores.items())
     return (
         f"{pl.transfer.name}: {pl.crossing.top} on top of {pl.crossing.under};"
@@ -413,21 +373,15 @@ def key(params: dict) -> list[Key]:
             " crossing), through pairs, headings and trims",
         ),
         Key(
-            f'<circle cx="14" cy="7" r="6" fill="none" stroke="{LABEL}"'
-            f' stroke-opacity="{REF_OPACITY}" stroke-dasharray="2 2"/>',
-            "hub disk",
-            "a hand-solved hub's disk; its tip gives the core axis and center",
-        ),
-        Key(
             line_swatch(LABEL, 2, opacity=REF_OPACITY),
             "real street",
-            "the real street centerlines around a hand-solved hub, simplified",
+            "the real street path under a drawn corridor, simplified",
         ),
         Key(
             f'<circle cx="14" cy="7" r="3" fill="none" stroke="{LABEL}"'
             f' stroke-opacity="{REF_OPACITY}"/>',
             "real stop",
-            "where the stops inside a hand-solved hub's disk really are",
+            "where a drawn stop really is",
         ),
         Key(
             f'<text x="2" y="11" font-size="10" fill="{LABEL}">Ab</text>',
