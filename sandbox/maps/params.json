@@ -78,7 +78,7 @@
   "graph_contract": {
     "snap": 30.0,
     "walk": 50.0,
-    "station": 1.0
+    "cluster": 1.0
   },
   "graph_corr": {
     "min_edge": 30.0,

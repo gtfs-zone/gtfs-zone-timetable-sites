@@ -18,18 +18,18 @@ line to Rejected. Entries before the graph-only cleanup name old stages
   graph_layout/style only a transfer tip text. match without disks: far
   1205 to 124, unmatched 53.7 to 0.6 km. Baselines reset to `main`.
 
-## 2026-10-31 graph: big stops as one station node
+## 2026-10-31 graph: big stops as one cluster node
 
 - Why: Ruggles and Nubian were clusters of stop nodes and loop junctions
   40 to 150 m apart, closer than their 10 to 13 line bundles are wide:
   corridors shorter than their turns (room), cubic connectors, and at
   Ruggles the arrival / departure platforms (76 m apart) split the
   terminating lines into 16 open ends.
-- Change: graph_preview `station` (1.0): after snap and walk, each stop
-  node, busiest first, takes the nodes within station x routes x pitch,
+- Change: graph_preview `cluster` (1.0): after snap and walk, each stop
+  node, busiest first, takes the nodes within cluster x routes x pitch,
   plus the far node of any edge from one of them shorter than that (at
   1.0 the disk edge fell between j382 / j388, 48 m apart, leaving an
-  out-and-back spur); only nodes whose routes all touch the station's
+  out-and-back spur); only nodes whose routes all touch the cluster's
   stops stay in (without it South Station took 501 / 504 / 505 passing
   by). Node at the mean of its stops. graph_style: a stop node where no
   cover's bars fit gets a stop on its busiest end and a `transfer` issue

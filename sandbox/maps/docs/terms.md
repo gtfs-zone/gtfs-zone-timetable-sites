@@ -22,7 +22,7 @@ Graph
   in the graph stages a node sequence.
 - **graph** (graph.py): nodes (junctions `j<n>`, stop nodes named by their
   first stop id) and straight edges carrying routes. **contract**: merge
-  nodes too close to draw apart; **station**: a big stop's nodes as one.
+  nodes too close to draw apart; **cluster**: a big stop's nodes as one.
 - **kept node**: a node where routes meet, part or end; the others are
   **folded** into corridors (graph_corr). **deviation**: a folded node's
   distance from its corridor's straight line.

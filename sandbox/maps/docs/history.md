@@ -54,5 +54,5 @@ Built as a branch next to the main line, the only line since 2026-10-31.
   style, T / crossing / 5+ ends by per-line connectors. Now drawn only
   inside `graph_layout`.
 - `graph_layout`: least_squares layout for room at turns; then lines as
-  the union of corridors, transfers at stop nodes, stations, the wide
+  the union of corridors, transfers at stop nodes, clusters, the wide
   bbox (see `experiments.md`).

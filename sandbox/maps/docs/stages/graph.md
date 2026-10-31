@@ -14,8 +14,8 @@ close) -> `graph_corr` (fold pass-through nodes into corridors) ->
   nodes, straight edges cut at the snaps, walks per pattern. Cross 2
   (2026-10-30).
 - `graph_contract` (no panel): edges under `snap` and stop nodes under
-  `walk` apart merged; then `station`: each stop node, busiest first,
-  takes the nodes within station x its bundle width whose routes all
+  `walk` apart merged; then `cluster`: each stop node, busiest first,
+  takes the nodes within cluster x its bundle width whose routes all
   touch its stops. Ruggles 10 nodes to 1, Nubian 12 to 1 (2026-10-31).
   Also `slot_order`: order.py's rule on the contracted walks.
 - `graph_corr`: a node of two edges with the same routes is folded; a
@@ -54,7 +54,7 @@ close) -> `graph_corr` (fold pass-through nodes into corridors) ->
   after, then the human picks.
 - Big junctions (Nubian, Haymarket, South Station): options measured on
   2026-10-31 (global or route-scaled snap, room clusters, hold, raster
-  regions); `station` took Ruggles and Nubian; the rest not picked.
+  regions); `cluster` took Ruggles and Nubian; the rest not picked.
 - Lines ending past their last stop: map edge (26), room-shrunk
   corridors at big junctions (20), past the last stop to a junction (15)
-  (2026-10-31, before `station`).
+  (2026-10-31, before `cluster`).

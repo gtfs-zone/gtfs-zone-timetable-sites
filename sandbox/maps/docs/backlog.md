@@ -17,11 +17,11 @@ what to measure first.
 - Server caches 4 outcomes per stage (`stages.KEEP`); at a large bbox
   that multiplies memory.
 
-## Station labels
+## Stop labels
 
 - Nothing is labeled on the graph map yet. Stops have names
   (`graph_style.name`), transfers a label.
-- Needs: which stops get a label (stations, transfers, termini first),
+- Needs: which stops get a label (clusters, transfers, termini first),
   placement off the lines, collisions; text in m so it scales (rules.md).
 
 ## Transfers

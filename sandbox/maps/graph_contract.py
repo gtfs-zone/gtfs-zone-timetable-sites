@@ -1,10 +1,10 @@
 """Stage `graph_contract`: graph_skel's graph with short edges and close
-stops contracted, and big stops taken as one station node. No panel.
+stops contracted, and big stops taken as one cluster node. No panel.
 
 # Meaning
 The graph the corridors are built from: no edge too short to draw, stops
 a walk apart as one node, and a big stop's platforms and loop junctions
-as one station.
+as one cluster.
 
 # Calculation
 - Contract: edges under `snap` m and stop nodes under `walk` m apart,
@@ -13,10 +13,10 @@ as one station.
   junctions, or of its stops when it has none. Edges are remapped onto
   merged nodes; self loops are dropped, edges joining the same two nodes
   are one.
-- Stations: then each stop node, busiest first, takes the nodes within
-  `station` x its bundle width (routes x pitch, pitch = style.width +
+- Clusters: then each stop node, busiest first, takes the nodes within
+  `cluster` x its bundle width (routes x pitch, pitch = style.width +
   style.casing), and the far ends of edges from them shorter than that,
-  keeping only nodes whose routes all touch the station's stops; one node
+  keeping only nodes whose routes all touch the cluster's stops; one node
   at the mean of its stops.
 - `slot_order` (used by graph_corr, graph_style): on each edge, routes
   left to right facing a to b by order.py's rule on the graph's walks,
@@ -90,7 +90,7 @@ PARAMS = (
         """,
     ),
     Param(
-        "station",
+        "cluster",
         "float",
         1.0,
         0,
@@ -98,18 +98,18 @@ PARAMS = (
         help="a stop node takes in nodes within this x its bundle width",
         doc="""
         # Meaning
-        A big stop is one station node: its bays, platforms and the
+        A big stop is one cluster node: its bays, platforms and the
         junctions of the loops between them merge, so the map shows which
         lines stop there and where they come from, not the streets inside.
 
         # Calculation
         - After snap and walk, stop nodes busiest first (most routes):
-          each takes every node not yet taken within r = station x routes
+          each takes every node not yet taken within r = cluster x routes
           x pitch (its bundle's width), and the far node of any edge from
           one of them shorter than r.
         - A node stays in only when every route through it is on one of
-          the station's stop nodes, so a line passing by is not pulled in.
-        - The station node sits at the mean of its stops. 0 turns it off.
+          the cluster's stop nodes, so a line passing by is not pulled in.
+        - The cluster node sits at the mean of its stops. 0 turns it off.
 
         # Example
         Ruggles (13 routes, r 143 m): the arrival and departure platforms
@@ -202,8 +202,8 @@ def merged(
     return Graph(nodes, edges, walks), new
 
 
-def stations(g: Graph, k: float, pitch: float) -> Graph:
-    """g with each stop node and the nodes around it one station node."""
+def clusters(g: Graph, k: float, pitch: float) -> Graph:
+    """g with each stop node and the nodes around it one cluster node."""
     if not k:
         return g
     order = sorted(
@@ -228,7 +228,7 @@ def stations(g: Graph, k: float, pitch: float) -> Graph:
                 if y in ids and x not in ids and x not in taken and d < r:
                     near[x] = min(near.get(x, (d, x)), (d, x))
         ids += sorted(near)
-        # only nodes whose routes all touch one of the station's stops
+        # only nodes whose routes all touch one of the cluster's stops
         stopping = set().union(*(g.nodes[n].routes for n in ids if g.nodes[n].stops))
         ids = [n for n in ids if g.nodes[n].routes <= stopping]
         groups[s] = ids
@@ -333,7 +333,7 @@ def order_issues(
 def run(params: dict, graph_skel: Graph, style: Styled) -> Result:
     sp = style.params
     g, _ = contract(graph_skel, params["snap"], params["walk"])
-    g = stations(g, params["station"], sp["width"] + sp["casing"])
+    g = clusters(g, params["cluster"], sp["width"] + sp["casing"])
     stats = {
         "nodes": len(g.nodes),
         "nodes merged away": len(graph_skel.nodes) - len(g.nodes),

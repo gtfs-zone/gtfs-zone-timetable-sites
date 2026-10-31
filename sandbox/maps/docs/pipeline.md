@@ -43,7 +43,7 @@ match 4 s, the rest under 1 s each. Peak memory: see `backlog.md` (bbox).
 | order.py | 2.2k | `decide`, `order_edge`, `crossings` |
 | graph.py | 2.7k | `Graph`, `Node`, `Edge`, `measure` (short, angle, cross, parallel), `svg` |
 | graph_skel.py | 1.7k | stage graph_skel |
-| graph_contract.py | 3.1k | stage graph_contract (`contract`, `stations`), `slot_order` |
+| graph_contract.py | 3.1k | stage graph_contract (`contract`, `clusters`), `slot_order` |
 | graph_corr.py | 2.5k | stage graph_corr (`corridors`, `panel`) |
 | graph_style.py | 5.8k | `scene`, transfer covers and bars, `terminate`, `run` (the drawing) |
 | graph_layout.py | 2.7k | stage graph_layout (`ends`, `solve`, `moved`) |
