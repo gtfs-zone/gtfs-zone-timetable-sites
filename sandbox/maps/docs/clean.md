@@ -1,0 +1,97 @@
+# Clean: rules and methods
+
+What "clean" means as geometry, and the methods that could guarantee it.
+From chat, 2026-11-03. GOALS.md defines clean; this says how to prove it.
+
+## Rules
+
+Fat shapes (a centerline with a half-width) are disjoint iff
+`dist(A, B) >= a + b` for centerlines A, B and half-widths a, b. So clean
+needs no stroke intersection, only centerline distances.
+
+1. Topology: every real crossing of two corridors is a node, so the graph
+   is planar with the geographic embedding (cyclic edge order per node).
+2. Fat corridors: n lines have half-width `h = (n * pitch + casing) / 2`.
+3. Node disks: every connector, swap and transfer at v is drawn inside
+   radius R_v. Two corridors of half-width h at angle alpha clear outside
+   it if `R_v >= h / sin(alpha / 2)`.
+4. Separation: non-adjacent corridors `>= h_i + h_j`; disk to a corridor
+   not at it `>= R_v + h_j`; disk to disk `>= R_u + R_v`; a corridor at
+   least `R_u + R_v` plus its room long.
+5. Inside a disk two lines meet only if their ends interleave around the
+   node: a known crossing.
+
+Reach (Federer): if the union of the centerlines has reach r outside the
+node disks, every stroke of half-width under r is clean (tube theorem).
+A curve's reach is at most 1 / curvature; sharp turns and near misses are
+what lower it. Every method below raises the reach to h without changing
+the topology. The reach check is the independent test of any of them.
+
+## Methods
+
+1. Topological (rubber-band) routing, VLSI. Chosen to try first.
+   Wires with width and spacing on one layer, their topology fixed (which
+   side of each feature they pass), then pulled tight. Theorem (Leiserson
+   and Maley 1985; Gao, Jerrum, Kaufmann, Mehlhorn, Rulling 1988): a
+   topological routing is drawable with its widths iff every cut (segment
+   between two features) is at least as long as the widths of the wires
+   that must cross it. Linear inequalities on a triangulation; a failing
+   cut names where to contract. The drawing: tight bands, concentric arcs
+   around features with radii the widths stacked inside. Related: river
+   routing (bundles, exact), thick non-crossing paths (Polishchuk and
+   Mitchell 2007), SURF (Dai, Dayan, Staepelaere 1991).
+2. Incremental Potential Contact, physics (Li et al. 2020; codimensional
+   IPC 2021 for thick rods). A barrier energy unbounded as distance nears
+   the thickness, plus continuous collision checks on every step: clean
+   at the start stays clean. For us: the noded real geometry is clean at
+   width near 0; grow widths to target (zooming out is more growth) with
+   springs to the real positions; merge where the push gets too big.
+   Library `ipctk`. Numerical, conservative guarantee.
+3. Homotopic thickening and filters, digital topology (Couprie and
+   Bertrand). Grow each corridor's pixels, adding only simple points (a
+   change that cannot alter the topology). Clean to one pixel, then
+   vectorize. The closest to image processing; resolution against cost.
+4. Curve-shortening flow, differential geometry (Grayson 1987; network
+   flow, Mantegazza and others). Embedded curves stay embedded and round
+   out; an edge shrinking to nothing maps to a contraction, flow time to
+   zoom. No target reach, shrinks loops: inspiration only.
+5. Stream function, fluids. Level sets never cross: lines as consecutive
+   level values, pitch guaranteed by bounding the gradient; a fork is a
+   saddle; a true crossing needs a second layer (the known crossing).
+   Speculative, no known transit map built this way.
+
+Not a guarantee: image-based edge bundling (KDEEB, Hurter 2012) blurs a
+density map and follows its gradient, free to change topology.
+
+## LOOM (ad-freiburg), 2026-11-03
+
+Run on the sandbox bbox, all four route types, from raw's patterns
+(`sandbox/cache/loom/sandbox-bbox/`, docker image `loom:latest`): topo
+5.7 s, loom 0.7 s (512 crossings), octi 3.4 s (cells about 168 m, 5
+topo-violations). Neither `geo.svg` nor `octi.svg` is clean: transitmap
+picks widths without the grid size, so 10 to 13 line bundles collide.
+Worth taking: planarize first, line order as its own stage (order.py),
+a layout whose spacing comes from the bundle width.
+
+## Cut test, 2026-11-03
+
+All four route types, default params, straight corridors between kept
+nodes; widths scaled x1, x2, x4 as zooming out. Strict: lines crossing
+segment uv need `N * pitch + casing <= |uv|`, necessary for any drawing at
+these positions with this topology. Disk: plus a disk at u and v of half
+the widest bundle there (also rule 4's disk to disk). 305 nodes, 464
+corridors, 46360 cuts, max 9 lines on a corridor.
+
+| | rule 1 | x1 strict | x1 disk | x2 strict | x2 disk | x4 strict | x4 disk |
+|---|---|---|---|---|---|---|---|
+| graph_corr (real) | 2 | 0 | 24 | 3 | 137 | 153 | 1044 |
+| graph_layout (moved) | 21 | 0 | 13 | 2 | 69 | 223 | 1132 |
+
+- At x1 every strict cut passes: the real topology at the real positions
+  leaves room for a clean drawing; what fails is nodes closer than their
+  disks (e.g. j417-j426, 43 m apart, disks 100 m).
+- Zooming out, strict cuts fail where many lines pass between two close
+  nodes (x2 worst: j193-j206, 328 m, 21 lines, short 136 m): there the
+  map must contract or move, by the cut that fails.
+- graph_layout makes rule 1 worse (2 to 21 crossings away from nodes)
+  and x4 strict cuts worse (153 to 223): its soft solve trades clean.
