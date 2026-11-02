@@ -69,6 +69,7 @@ def parse_set(items: list[str], values: dict[str, dict]) -> None:
             value = text
         values[group][name] = value
     resolve(SCHEMA["view"], values["view"])
+    resolve(SCHEMA["feed"], values["feed"])
 
 
 def print_full(name: str, s: dict) -> None:
@@ -126,7 +127,7 @@ def main() -> None:
     stages = STAGES[: names.index(args.until) + 1] if args.until else STAGES
     values = load_values()
     parse_set(args.set, values)
-    key, feed = load_feed()
+    key, feed = load_feed(values["feed"])
     outcomes = Runner(stages).run_all({"feed": (key, feed)}, values)
     summaries = {name: summary(o) for name, o in outcomes.items()}
 

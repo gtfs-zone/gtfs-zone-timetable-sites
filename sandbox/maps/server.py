@@ -103,9 +103,10 @@ class Sandbox:
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
-        self.feed_key, self.feed = load_feed()
         self.runner = stages.Runner(pipeline.STAGES)
         self.values = load_values()
+        self.feed_types: tuple[int, ...] = ()
+        self.ensure_feed()
         self.write()
         # Bumped on a code or params.json reload, and on a static/ change.
         self.version = 0
@@ -186,12 +187,23 @@ class Sandbox:
         schema = pipeline.SCHEMA
         if group not in schema or name not in {p.name for p in schema[group]}:
             raise ValueError(f"unknown param {group}.{name}")
-        if group == "view":
-            params.resolve(pipeline.VIEW, self.values["view"] | {name: value})
+        if group in ("view", "feed"):
+            checked = self.values[group] | {name: value}
+            params.resolve(schema[group], checked)
+            if group == "feed":
+                pipeline.route_types(checked)
         self.values[group][name] = value
         self.write()
 
+    def ensure_feed(self) -> None:
+        """Load the feed again when the feed group's types changed."""
+        types = pipeline.route_types(self.values["feed"])
+        if types != self.feed_types:
+            self.feed_key, self.feed = load_feed(self.values["feed"])
+            self.feed_types = types
+
     def state(self) -> dict:
+        self.ensure_feed()
         outcomes = self.runner.run_all(
             {"feed": (self.feed_key, self.feed)}, self.values
         )

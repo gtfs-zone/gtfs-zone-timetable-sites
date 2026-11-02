@@ -9,6 +9,12 @@
       "style/style"
     ]
   },
+  "feed": {
+    "tram": true,
+    "subway": true,
+    "rail": true,
+    "bus": true
+  },
   "style": {
     "width": 10,
     "casing": 1,

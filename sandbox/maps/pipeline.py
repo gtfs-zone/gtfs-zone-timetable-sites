@@ -3,7 +3,6 @@ Shared by server.py and check.py."""
 
 import json
 import logging
-import os
 import pickle
 from inspect import cleandoc
 from pathlib import Path
@@ -28,8 +27,8 @@ HERE = Path(__file__).parent
 CACHE = HERE.parent / "cache"
 PARAMS_FILE = HERE / "params.json"
 FEED_ID = "f-1f748c5476"  # MBTA
-# MAPS_RAIL=1 also keeps tram, subway and commuter rail
-ROUTE_TYPES = (0, 1, 2, 3) if os.environ.get("MAPS_RAIL") else (3,)
+# feed param -> GTFS route_type
+ROUTE_TYPE = {"tram": 0, "subway": 1, "rail": 2, "bus": 3}
 
 VIEW = (
     Param(
@@ -109,6 +108,33 @@ Page settings: the target zoom, the basemap and the panels shown. Not inputs
 to any stage, so an edit recomputes nothing; an invalid value is refused
 instead of stored.
 """
+FEED = tuple(
+    Param(
+        name,
+        "bool",
+        True,
+        help=f"keep the feed's {name} routes (route_type {t})",
+        doc=f"""
+        # Meaning
+        Whether the feed's {name} routes (GTFS route_type {t}) are read. Every
+        stage sees only the routes of the checked types.
+
+        # Calculation
+        - The zip is read once per set of types and pickled in
+          sandbox/cache/; a change rereads it (or loads that pickle) and
+          reruns every stage.
+
+        # Example
+        Only bus checked keeps the MBTA bus routes; all four checked keeps
+        bus, tram, subway and commuter rail.
+        """,
+    )
+    for name, t in ROUTE_TYPE.items()
+)
+FEED_DOC = """
+Which routes of the MBTA feed the stages see, by GTFS route_type. At least
+one type stays checked.
+"""
 STAGES = (
     style.STAGE,
     raw.STAGE,
@@ -121,8 +147,10 @@ STAGES = (
     graph_layout.STAGE,
 )
 BRANCHES = {s.name: s.branch for s in STAGES}
-SCHEMA = {"view": VIEW} | {s.name: s.params for s in STAGES}
-DOCS = {"view": cleandoc(VIEW_DOC)} | {s.name: cleandoc(s.doc) for s in STAGES}
+SCHEMA = {"view": VIEW, "feed": FEED} | {s.name: s.params for s in STAGES}
+DOCS = {"view": cleandoc(VIEW_DOC), "feed": cleandoc(FEED_DOC)} | {
+    s.name: cleandoc(s.doc) for s in STAGES
+}
 
 
 def check_docs() -> None:
@@ -138,20 +166,27 @@ def check_docs() -> None:
         raise ValueError(f"missing help or doc: {', '.join(missing)}")
 
 
-def load_feed() -> tuple[str, Feed]:
-    """The MBTA feed's ROUTE_TYPES routes and its cache key, parsed once per
-    zip and pickled next to it."""
+def route_types(feed: dict) -> tuple[int, ...]:
+    """The route_types the feed group keeps, or ValueError when none."""
+    types = tuple(t for name, t in ROUTE_TYPE.items() if feed[name])
+    if not types:
+        raise ValueError("feed: check at least one route type")
+    return types
+
+
+def load_feed(feed: dict) -> tuple[str, Feed]:
+    """The MBTA feed's routes of the feed group's types and its cache key,
+    parsed once per zip and set of types and pickled next to it."""
+    types = route_types(feed)
     path = CACHE / f"{FEED_ID}.zip"
     mtime = path.stat().st_mtime_ns
-    kind = "bus" if ROUTE_TYPES == (3,) else "rail"
+    kind = "t" + "".join(map(str, types))
     key = f"{FEED_ID}:{kind}:{mtime}"
     pkl = CACHE / f"{FEED_ID}.{kind}.{mtime}.pickle"
     if pkl.exists():
         return key, pickle.loads(pkl.read_bytes())
     log.info("reading %s", path)
-    feed = read_feed(
-        path.read_bytes(), keep_route=lambda r: r.route_type in ROUTE_TYPES
-    )
+    feed = read_feed(path.read_bytes(), keep_route=lambda r: r.route_type in types)
     for old in CACHE.glob(f"{FEED_ID}.{kind}.*.pickle"):
         old.unlink()
     pkl.write_bytes(pickle.dumps(feed, protocol=pickle.HIGHEST_PROTOCOL))
