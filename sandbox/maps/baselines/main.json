@@ -5,11 +5,17 @@
    "m_per_px": 2,
    "basemap": true,
    "panels": [
-    "graph_skel/graph",
-    "graph_corr/corridors",
-    "graph_layout/layout",
-    "graph_layout/style"
+    "graph",
+    "corridors",
+    "map",
+    "scenes"
    ]
+  },
+  "feed": {
+   "tram": true,
+   "subway": true,
+   "rail": true,
+   "bus": true
   },
   "style": {
    "width": 10,
@@ -99,7 +105,7 @@
  },
  "stages": {
   "style": {
-   "ms": 10,
+   "ms": 11,
    "issues": {},
    "stats": {
     "scenes": 5,
@@ -123,221 +129,221 @@
     "slide issues": 0
    },
    "panels": {
-    "style": "108d9c1d63"
+    "scenes": "108d9c1d63"
    }
   },
   "raw": {
-   "ms": 466,
+   "ms": 551,
    "issues": {
-    "share": 23
+    "share": 38
    },
    "stats": {
-    "routes": 59,
-    "patterns": 162,
-    "stops": 2020,
-    "trips": 6445,
-    "dropped trips": 107
+    "routes": 78,
+    "patterns": 245,
+    "stops": 2492,
+    "trips": 9388,
+    "dropped trips": 211
    },
    "panels": {
-    "raw": "11dec13b88"
+    "shapes": "f88c4d6b2c"
    }
   },
   "pairs": {
-   "ms": 262,
+   "ms": 346,
    "issues": {
-    "across": 23,
+    "across": 24,
     "conflict": 3,
     "gap": 5,
-    "pair": 18,
+    "pair": 19,
     "skipped": 2
    },
    "stats": {
-    "paired routes": 57,
+    "paired routes": 76,
     "skipped routes": 2,
-    "pairs": 609,
-    "stops paired": "1216 of 2020",
-    "anchors": 123,
-    "shared stops": 2,
-    "rejects across": 23,
+    "pairs": 773,
+    "stops paired": "1540 of 2492",
+    "anchors": 185,
+    "shared stops": 4,
+    "rejects across": 24,
     "rejects gap": 5,
-    "rejects pair": 18,
+    "rejects pair": 19,
     "rejects order": 0,
     "rejects conflict": 11
    },
    "panels": {
-    "pairs": "a7d4d37d4a"
+    "pairs": "72f2aca8f6"
    }
   },
   "skeleton": {
-   "ms": 5248,
+   "ms": 5805,
    "issues": {
-    "loop": 2
+    "loop": 6
    },
    "stats": {
     "raster px": "3881 x 4897",
-    "mask px": 1310597,
-    "skeleton px": 85270,
-    "traced nodes, edges": "502, 716",
-    "spurs pruned": 23,
-    "bridges removed": 25,
-    "ends": 37,
-    "junctions": 388,
-    "edges": 614,
-    "edge km": 200.3,
-    "ms raster": 952,
-    "ms thin": 526,
-    "ms trace": 831,
-    "ms prune, bridges": 1056,
-    "ms draw": 1854
+    "mask px": 1653769,
+    "skeleton px": 103520,
+    "traced nodes, edges": "696, 993",
+    "spurs pruned": 42,
+    "bridges removed": 42,
+    "ends": 48,
+    "junctions": 518,
+    "edges": 822,
+    "edge km": 242.0,
+    "ms raster": 940,
+    "ms thin": 587,
+    "ms trace": 818,
+    "ms prune, bridges": 1704,
+    "ms draw": 1727
    },
    "panels": {
-    "mask": "68de9f33af",
-    "skeleton": "dc8cb55dca",
-    "graph": "1c4fea6ef6"
+    "mask": "a66e816e7e",
+    "centerlines": "0ec264bedb",
+    "skeleton": "a1519187b2"
    }
   },
   "match": {
-   "ms": 4036,
+   "ms": 6216,
    "issues": {
-    "far": 124,
-    "pair": 23,
-    "stop": 112,
-    "unmatched": 15
+    "far": 587,
+    "pair": 27,
+    "stop": 152,
+    "unmatched": 56
    },
    "stats": {
-    "patterns": 162,
-    "patterns with a gap": 15,
-    "samples": 79791,
-    "unmatched km": 0.61,
-    "mean error m": 2.9,
-    "max error m": 30.0,
-    "bridged gaps": 15,
-    "longest bridged m": 60.0,
-    "stops snapped": 990,
-    "pair groups merged": 266,
-    "pair groups split": 23,
-    "ms net": 103,
-    "ms match": 3185,
-    "ms snap": 379,
-    "ms draw": 348
+    "patterns": 245,
+    "patterns with a gap": 47,
+    "samples": 131669,
+    "unmatched km": 1.93,
+    "mean error m": 4.4,
+    "max error m": 29.9,
+    "bridged gaps": 53,
+    "longest bridged m": 110.0,
+    "stops snapped": 1141,
+    "pair groups merged": 323,
+    "pair groups split": 27,
+    "ms net": 124,
+    "ms match": 5168,
+    "ms snap": 414,
+    "ms draw": 471
    },
    "panels": {
-    "routes": "bb0a9fdc0e",
-    "error": "c172f5f038"
+    "matched": "913686c9b9",
+    "match-error": "8f7b7bd1f2"
    }
   },
   "graph_skel": {
-   "ms": 38,
+   "ms": 43,
    "issues": {
-    "angle": 16,
-    "cross": 6,
-    "parallel": 43,
-    "short": 192
+    "angle": 28,
+    "cross": 13,
+    "parallel": 75,
+    "short": 258
    },
    "stats": {
-    "nodes": 831,
-    "junctions": 300,
-    "stop nodes": 531,
-    "edges": 963,
+    "nodes": 989,
+    "junctions": 398,
+    "stop nodes": 591,
+    "edges": 1166,
     "loops": 0,
-    "routes": 59,
-    "short": 192,
-    "angle": 16,
-    "cross": 6,
-    "parallel": 43
+    "routes": 78,
+    "short": 258,
+    "angle": 28,
+    "cross": 13,
+    "parallel": 75
    },
    "panels": {
-    "graph": "964289cd97"
+    "graph": "72daff196b"
    }
   },
   "graph_contract": {
-   "ms": 167,
+   "ms": 186,
    "issues": {},
    "stats": {
-    "nodes": 579,
-    "nodes merged away": 252,
-    "edges": 694,
+    "nodes": 644,
+    "nodes merged away": 345,
+    "edges": 803,
     "widest edge": 9
    },
    "panels": {}
   },
   "graph_corr": {
-   "ms": 30,
+   "ms": 84,
    "issues": {
-    "angle": 39,
-    "cross": 4,
-    "crossing": 89,
-    "cycle": 14,
-    "parallel": 3
+    "angle": 56,
+    "cross": 2,
+    "crossing": 107,
+    "cycle": 20,
+    "parallel": 2
    },
    "stats": {
-    "nodes": 237,
-    "nodes folded": 342,
-    "folded kept to split": 11,
-    "corridors": 352,
-    "stops along": 339,
+    "nodes": 305,
+    "nodes folded": 339,
+    "folded kept to split": 13,
+    "corridors": 464,
+    "stops along": 335,
     "deviation max": 450.7,
     "deviation median": 0.0,
     "corridors over 30 m off": 59,
-    "cycles": 14,
-    "crossings": 89,
+    "cycles": 20,
+    "crossings": 107,
     "short": 0,
-    "angle": 39,
-    "cross": 4,
-    "parallel": 3
+    "angle": 56,
+    "cross": 2,
+    "parallel": 2
    },
    "panels": {
-    "corridors": "f2dcae9c2d"
+    "corridors": "f92e9f1fa8"
    }
   },
   "graph_layout": {
-   "ms": 108839,
+   "ms": 4089,
    "issues": {
-    "angle": 35,
-    "connector": 94,
-    "cross": 4,
-    "open": 42,
+    "angle": 67,
+    "connector": 150,
+    "cross": 21,
+    "open": 51,
     "parallel": 1,
-    "room": 7,
-    "slide": 78,
-    "transfer": 9
+    "room": 33,
+    "slide": 77,
+    "transfer": 10
    },
    "stats": {
-    "rounds": 2,
-    "room before": 94,
-    "nodes moved over 1 m": 165,
-    "move max": 266.6,
-    "move median": 11.9,
+    "rounds": 6,
+    "room before": 127,
+    "nodes moved over 1 m": 225,
+    "move max": 2810.7,
+    "move median": 20.4,
     "deviation max": 450.7,
     "corridors over 30 m off": 74,
     "short": 0,
-    "angle": 35,
-    "cross": 4,
+    "angle": 67,
+    "cross": 21,
     "parallel": 1,
-    "style corridors": 348,
-    "style corridors without lanes": 4,
-    "style lines": 59,
-    "style stops": 440,
-    "style node stops unmarked": 1,
-    "style junction transfers": 24,
-    "style stops dropped for transfers": 6,
-    "style transfer radius median": 62.6,
-    "style transfer radius max": 225.8,
-    "style transfer curves": 27,
-    "style curve apex to node median": 70.1,
-    "style curve apex to node max": 235.8,
-    "style bend nodes": 16,
-    "style free nodes": 183,
-    "style cubic connectors": 94,
-    "style slid stops": 124,
-    "style slide issues": 78,
+    "style corridors": 461,
+    "style corridors without lanes": 3,
+    "style lines": 75,
+    "style stops": 444,
+    "style node stops unmarked": 0,
+    "style junction transfers": 30,
+    "style stops dropped for transfers": 13,
+    "style transfer radius median": 66.9,
+    "style transfer radius max": 206.5,
+    "style transfer curves": 38,
+    "style curve apex to node median": 64.7,
+    "style curve apex to node max": 195.6,
+    "style bend nodes": 19,
+    "style free nodes": 244,
+    "style cubic connectors": 150,
+    "style slid stops": 139,
+    "style slide issues": 77,
     "style corner issues": 0,
-    "style open ends": 42,
-    "style room issues": 7
+    "style open ends": 51,
+    "style room issues": 33
    },
    "panels": {
-    "layout": "f22537776f",
-    "style": "d43117c7ca"
+    "layout": "dc41a2d328",
+    "map": "461fb20ff4"
    }
   }
  }

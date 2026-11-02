@@ -6,8 +6,7 @@ calculations: each module's docstring.
 
 Chain: `graph_skel` (topology) -> `graph_contract` (merge what is too
 close) -> `graph_corr` (fold pass-through nodes into corridors) ->
-`graph_layout` (move kept nodes, draw with graph_style) -> `graph_levels`
-(zoomed out, `levels.md`).
+`graph_layout` (move kept nodes, draw with graph_style).
 
 ## Stages
 
@@ -28,9 +27,8 @@ close) -> `graph_corr` (fold pass-through nodes into corridors) ->
   turn needs more), near parallels apart; rounds while `room` drops.
   Residuals and an analytic sparse Jacobian in numpy (`system`). The
   solve is sensitive: rounding-level differences move nodes by metres
-  and can change the round count. `laid_out` (the rounds) is reused by
-  graph_levels. Panels `layout` (moves over real paths) and `style` (the
-  map); its data `Layout` carries the params for graph_levels.
+  and can change the round count. Panels `layout` (moves over real
+  paths) and `map`.
 - graph_style.py (inside graph_layout): the corridors as a `scene.Scene`
   drawn by `Built(free=True)`: nodes of 3+ ends are free (per-line
   arc-line-arc connectors at real angles), lines z-ordered by trips,
@@ -38,8 +36,7 @@ close) -> `graph_corr` (fold pass-through nodes into corridors) ->
   stop is ends flat (`open`). Transfers at kept stop nodes: the fewest
   ends whose bars cross every route; curves are arcs of at least
   `transfer_r` tangent to both bars. A line ending at a stop node ends at
-  its marker there. `local` routes merge into one grey line, one lane per
-  corridor, left out of transfers (graph_levels).
+  its marker there.
 
 ## Decisions (agreed with the human)
 
@@ -54,13 +51,8 @@ close) -> `graph_corr` (fold pass-through nodes into corridors) ->
 - Simplify the graph until robust before accuracy: fewer rules, params
   and stages over stop positions (2026-10-30).
 
-## Open (from the old plan, not decided)
+## Rejected
 
-- Brush by lines on a path (j235, j166): measure each rule before and
-  after, then the human picks.
-- Big junctions (Nubian, Haymarket, South Station): options measured on
-  2026-10-31 (global or route-scaled snap, room clusters, hold, raster
-  regions); `cluster` took Ruggles and Nubian; the rest not picked.
-- Lines ending past their last stop: map edge (26), room-shrunk
-  corridors at big junctions (20), past the last stop to a junction (15)
-  (2026-10-31, before `cluster`).
+- graph_contract `clusters` keeping out a non-stop node with 2+ edges
+  leaving the cluster (2026-11-02): fixed South Station at region, but
+  room issues rose (33 to 150, rail + bus). A fix for one place.

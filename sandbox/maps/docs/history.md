@@ -5,6 +5,12 @@ still in force are in the stage docs.
 
 ## Archive
 
+Zoom levels and everything up to the 2026-11-02 reset (stages `levels`
+and `graph_levels`, `MAPS_RAIL`, the old plan, `backlog.md`,
+`experiments.md`, `rules.md`, `terms.md`, every baseline then) are in the
+local tag `maps-archive-2026-11-02`. The old plan's copy is also at
+`sandbox/cache/plans/2026-11-02.md` (untracked).
+
 Everything removed on 2026-10-31 is in the local tag
 `maps-archive-2026-10-31` (`git show maps-archive-2026-10-31:<path>`):
 the main-line stages and their docs (`docs/hubs/`, `docs/stages/nocut.md`,
@@ -61,3 +67,17 @@ Built as a branch next to the main line, the only line since 2026-10-31.
   fewest ends crossing every route, then on a circle (minimal covers
   ranked, arcs of at least `transfer_r` tangent to both bars), clusters, the wide
   bbox (later ones in `experiments.md`).
+
+## Zoom levels (2026-10-31 to 2026-11-02, parked)
+
+Long-distance vs local services by stop spacing, full and thin lines per
+level (region, metro), region laid out on its own graph past the bbox,
+and a faster graph_layout solve (vectorized residuals, analytic
+Jacobian; kept). Parked at the reset: per-place fixes (South Station)
+were growing the system before the base map was clean. Tag
+`maps-archive-2026-11-02`.
+
+## Reset (2026-11-02)
+
+GOALS.md written; one command (`pnpm run maps`), feed types as a param,
+unique panel keys, a pipeline DAG, before panels from the accepted line.

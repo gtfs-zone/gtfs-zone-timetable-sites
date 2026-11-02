@@ -1,7 +1,7 @@
 # Stage style
 
 Hand-written scenes (`scene.py`) drawn in the final look, all in one
-panel in the bbox frame. No feed. Its resolved params are shared by the
+panel (`scenes`) in the bbox frame. No feed. Its resolved params are shared by the
 graph stages (width, casing, corner, fork, straight, swap, swap_r...).
 Full calculation: the `style.py` docstring.
 

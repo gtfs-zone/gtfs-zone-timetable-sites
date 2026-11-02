@@ -5,8 +5,7 @@ brush, spur, bridge (+ drawing line, node). Input raw.
 
 ## Steps
 
-1. `grid`: raster = raw.box (raw.bbox in m; graph_levels' region: its
-   lines' bounds) + `margin` (1000 m) at `res` m/px; shapes cut
+1. `grid`: raster = raw.box (raw.bbox in m) + `margin` (1000 m) at `res` m/px; shapes cut
    at its edge (whole routes reach ~29 x 27 km, too big at 2 m/px).
 2. `rasterize`: brush = EDT of the 1 px drawn shapes <= brush / 2.
 3. skimage `skeletonize`, `trace`: node = 8-connected group of non-2-

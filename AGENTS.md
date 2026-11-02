@@ -55,6 +55,8 @@ pnpm run build:css            # rebuild templates/style.css (committed) after te
 - **Logging**: module loggers are named `log`, never `logger`.
 - **Cross-repo work**: sibling gtfs.zone repos live under the same parent
   directory and may be read and edited when a change spans repos.
+- **Maps sandbox** (`sandbox/maps/`, branch `exp/maps-sandbox`): start
+  from `sandbox/maps/GOALS.md`, then `sandbox/maps/docs/README.md`.
 - **Plans**: write plans to `CURRENT_PLAN.md` at the repo root as a
   checklist (`- [ ]`), ticked off as work lands. It is neither tracked nor
   gitignored: never stage or commit it.
