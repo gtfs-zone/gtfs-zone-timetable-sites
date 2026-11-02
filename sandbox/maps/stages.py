@@ -1,6 +1,7 @@
 """Stages and their runner: each stage takes its params and named inputs
-(roots or earlier stages' data) and returns a Result. Outcomes are cached
-by the stage's raw params and its inputs' keys."""
+(roots or earlier stages' data) and returns a Result. A stage can also read
+other stages' resolved params (`reads`). Outcomes are cached by the stage's
+raw params, the raw params it reads and its inputs' keys."""
 
 import hashlib
 import json
@@ -76,6 +77,7 @@ class Stage:
     run: Callable[..., Result]
     doc: str = ""  # overview, in Param.doc's format
     branch: str = ""  # branch name, empty on the main line
+    reads: tuple[str, ...] = ()  # stages whose resolved params run gets as `reads`
 
 
 @dataclass
@@ -96,6 +98,7 @@ class Runner:
         self, roots: dict[str, tuple[str, object]], values: dict[str, dict]
     ) -> dict[str, Outcome]:
         """Each stage's outcome; a stage after a failed or stale input is stale."""
+        schemas = {s.name: s.params for s in self.stages}
         keys = {name: key for name, (key, _) in roots.items()}
         data = {name: value for name, (_, value) in roots.items()}
         out: dict[str, Outcome] = {}
@@ -104,13 +107,20 @@ class Runner:
                 out[stage.name] = Outcome(stale=True)
                 continue
             raw = values.get(stage.name, {})
+            reads = {r: (schemas[r], values.get(r, {})) for r in stage.reads}
             key = hashlib.sha256(
                 json.dumps(
-                    [stage.name, raw, [keys[i] for i in stage.inputs]], sort_keys=True
+                    [
+                        stage.name,
+                        raw,
+                        [keys[i] for i in stage.inputs],
+                        {r: v for r, (_, v) in reads.items()},
+                    ],
+                    sort_keys=True,
                 ).encode()
             ).hexdigest()[:16]
             cached = self.cache.setdefault(stage.name, OrderedDict())
-            outcome = cached.get(key) or self.run_one(stage, raw, data, key)
+            outcome = cached.get(key) or self.run_one(stage, raw, data, key, reads)
             cached[key] = outcome
             cached.move_to_end(key)
             while len(cached) > KEEP:
@@ -122,11 +132,20 @@ class Runner:
         return out
 
     @staticmethod
-    def run_one(stage: Stage, raw: dict, data: dict, key: str) -> Outcome:
+    def run_one(
+        stage: Stage,
+        raw: dict,
+        data: dict,
+        key: str,
+        reads: dict[str, tuple[tuple[Param, ...], dict]],
+    ) -> Outcome:
         t0 = time.perf_counter()
         try:
             params = resolve(stage.params, raw)
-            result = stage.run(params, **{i: data[i] for i in stage.inputs})
+            inputs = {i: data[i] for i in stage.inputs}
+            if stage.reads:
+                inputs["reads"] = {r: resolve(s, v) for r, (s, v) in reads.items()}
+            result = stage.run(params, **inputs)
             if unkeyed := [p for p in result.panels if not result.key.get(p)]:
                 raise ValueError(f"panels without a map key: {unkeyed}")
         except Exception as e:

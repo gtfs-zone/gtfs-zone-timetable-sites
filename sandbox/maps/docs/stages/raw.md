@@ -8,8 +8,9 @@
   direction_id. Patterns under `share` of their direction's trips are
   dropped (`share` issue).
 - Routes touching `bbox` are kept whole; the frame is the bbox center.
-- The feed (bus only, `route_type == 3`) is parsed once per zip and
-  pickled in `sandbox/cache/`.
+- The feed's `pipeline.ROUTE_TYPES` routes (bus, `3`; with `MAPS_RAIL=1`
+  also `0`, `1`, `2`) are parsed once per zip and pickled in
+  `sandbox/cache/`, one pickle per setting.
 
 ## pairs
 

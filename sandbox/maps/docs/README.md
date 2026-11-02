@@ -1,11 +1,13 @@
 # Maps sandbox
 
-Goal: one small, robust set of rules that turns a GTFS bus feed into a
+Goal: one small, robust set of rules that turns a GTFS feed into a
 CPH-style line map (corridors of parallel lines, stops, transfers),
-readable on a phone. The way there: the network as a graph of stops and
-junctions, simplified, laid out so the style rules hold, then drawn
-(`stages/graph.md`). Today: MBTA bus in a 5.8 x 7.8 km bbox around
-Downtown and Nubian Sq. Branch `exp/maps-sandbox` (local only), code in
+readable on a phone, at several zoom levels. The way there: the network
+as a graph of stops and junctions, simplified, laid out so the style
+rules hold, then drawn (`stages/graph.md`); zoomed out, long-distance
+services lead and local ones thin out (`stages/levels.md`). Today: MBTA
+in a 5.8 x 7.8 km bbox around Downtown and Nubian Sq, bus only by
+default, `MAPS_RAIL=1` adds tram, subway and commuter rail. Branch `exp/maps-sandbox` (local only), code in
 `sandbox/maps/`, `src/` untouched.
 
 ## Read first, every agent
@@ -27,6 +29,7 @@ Context budget: stay under 20% of the window.
 ```bash
 uv run --group sandbox python -m sandbox.maps.server [port]   # page on :8000
 uv run --group sandbox python -m sandbox.maps.check --diff main
+MAPS_RAIL=1 uv run --group sandbox python -m sandbox.maps.check   # rail + bus
 uv run --group sandbox python -m sandbox.maps.check --set graph_contract.snap=40 --diff main
 uv run --group sandbox python -m sandbox.maps.check --until graph_corr --issues graph_corr:crossing
 ```
@@ -37,8 +40,12 @@ uv run --group sandbox python -m sandbox.maps.check --until graph_corr --issues 
   prints per stage ms, issue counts by kind, stats and a 10-char hash per
   panel. `--diff NAME` prints only what differs from `baselines/NAME.json`
   (same hash = byte-identical panel), `--save NAME` writes one. `main` is
-  the accepted state. ~2 min for all stages, most of it graph_layout;
-  `--until` stops earlier (feed pickled in `sandbox/cache/`).
+  the accepted state. ~20 s for all stages (2026-11-02), most of it
+  skeleton and match; `--until` stops earlier (feed pickled in
+  `sandbox/cache/`, one pickle per `MAPS_RAIL` setting). A baseline is
+  only comparable to a run with the same `MAPS_RAIL`.
+- `MAPS_RAIL` is read when the server or check starts; the human starts
+  the server with it when working on rail.
 - The server hot reloads: a `.py` change reloads the changed modules and
   their importers and reruns only stages whose code or inputs changed; a
   `params.json` written by someone else is reread; a `static/` change
@@ -64,8 +71,8 @@ general rules.
 
 Principles (from the human): a fix is a general rule measured bbox-wide,
 never a one-off case; fewer rules, params and stages beat stop accuracy;
-find root causes; ask before changing the agreed style; only cases MBTA
-bus shows are handled, anything else raises.
+find root causes; ask before changing the agreed style; only cases the
+MBTA feed shows are handled, anything else raises.
 
 ## Doc map
 
@@ -75,6 +82,7 @@ bus shows are handled, anything else raises.
 | `terms.md` | always: vocabulary |
 | `pipeline.md` | touching more than one stage; stage table, module sizes, cost |
 | `stages/graph.md` | any graph work: graph_skel to graph_layout, decisions, open items |
+| `stages/levels.md` | zoom levels: the agreed look, levels and graph_levels, open items |
 | `stages/style.md` | the look: style scenes and the drawing rules graph_style reuses |
 | `stages/raw.md`, `skeleton.md`, `match.md` | that stage (`raw.md` also pairs, `match.md` also the slot order rule) |
 | `backlog.md` | picking the next task: themes (bbox, labels, transfers, zoom) |

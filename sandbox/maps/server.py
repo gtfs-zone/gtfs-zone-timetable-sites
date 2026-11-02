@@ -2,7 +2,7 @@
 
     uv run --group sandbox python -m sandbox.maps.server [port]
 
-Holds the MBTA bus feed, reads and writes params.json, reruns stages on each
+Holds the MBTA feed, reads and writes params.json, reruns stages on each
 param edit, and extracts a pmtiles basemap around the raw bbox with go-pmtiles.
 
 Hot reload: a watcher reloads every sandbox.maps module but this one when a

@@ -1,1 +1,1 @@
-"""Maps sandbox: pure stages over the MBTA bus feed, served by server.py."""
+"""Maps sandbox: pure stages over the MBTA feed, served by server.py."""

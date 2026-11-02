@@ -15,10 +15,11 @@ moved yet. The same style rules as graph.py's are measured as issues.
 - Edges: each skeleton edge cut at the snaps on it; a piece carries the
   routes whose matched runs cover its middle. Pieces with no route are
   dropped, and so are nodes left without an edge. A piece is kept when
-  either end is inside raw.bbox. Pieces joining the same two nodes are one
+  either end is inside raw.box. Pieces joining the same two nodes are one
   edge; a piece from a node to itself is dropped (`loops` stat).
 - Walks: each pattern's matched runs as the node sequences they pass,
-  split where a step leaves the graph.
+  split where a step leaves the graph. A run passes a piece when it
+  covers the piece's middle, the same test as the edges' routes.
 - Issues and panel as graph.py's, with junctions as small dark dots.
 
 # Example
@@ -62,9 +63,10 @@ def build(raw: Raw, m: Matched) -> tuple[Graph, int]:
     for (edge, s), stops in at.items():
         nid = min(stops)
         nodes[nid] = Node(nid, snaps[nid].xy, tuple(sorted(stops)))
-        on_edge[edge].append((s, nid))
+        # rounding can put a snap at an edge end just past it
+        on_edge[edge].append((min(max(s, 0.0), net.length[edge]), nid))
 
-    x0, y0, x1, y1 = raw.frame.box()
+    x0, y0, x1, y1 = raw.box
 
     def inside(n: str) -> bool:
         x, y = nodes[n].p
@@ -114,14 +116,20 @@ def walk(
             e = sk.edges[pc.edge]
             cuts = [
                 (0.0, f"j{e.a}"),
-                *on_edge[pc.edge],
+                *sorted(on_edge[pc.edge]),
                 (net.length[pc.edge], f"j{e.b}"),
             ]
             lo, hi = sorted((pc.s0, pc.s1))
-            hit = sorted(c for c in cuts if lo - 1 <= c[0] <= hi + 1)
+            # the pieces whose middle the run covers, as build's edges
+            hit: list[str] = []
+            for (s0, a), (s1, b) in pairwise(cuts):
+                if lo <= (s0 + s1) / 2 <= hi:
+                    if not hit or hit[-1] != a:
+                        hit.append(a)
+                    hit.append(b)
             if pc.s1 < pc.s0:
                 hit.reverse()
-            for _, n in hit:
+            for n in hit:
                 if not seq or seq[-1] != n:
                     seq.append(n)
         part: list[str] = []

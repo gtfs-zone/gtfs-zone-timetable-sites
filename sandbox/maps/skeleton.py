@@ -757,7 +757,7 @@ def run(params: dict, raw: Raw) -> Result:
         ms[f"ms {name}"] = round((now - t) * 1000)
         t = now
 
-    g = grid(raw.frame.box(), params["margin"], params["res"])
+    g = grid(raw.box, params["margin"], params["res"])
     mask = rasterize(raw.patterns, g, params["brush"])
     lap("raster")
     skel = skeletonize(mask)

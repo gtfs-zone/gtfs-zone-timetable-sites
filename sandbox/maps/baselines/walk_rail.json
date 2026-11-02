@@ -1,0 +1,414 @@
+{
+ "set": [],
+ "values": {
+  "view": {
+   "m_per_px": 2,
+   "basemap": true,
+   "panels": [
+    "graph_skel/graph",
+    "graph_corr/corridors",
+    "graph_layout/style",
+    "graph_levels/metro",
+    "graph_levels/region",
+    "style/style"
+   ]
+  },
+  "style": {
+   "width": 10,
+   "casing": 1,
+   "marker": 4,
+   "border": 1,
+   "darken": 0.1,
+   "corner": 45,
+   "shift": 15,
+   "density_r": 150.0,
+   "arc": 3,
+   "dot": 1.5,
+   "fork": 60,
+   "straight": 20.0,
+   "slide": 30,
+   "swap": 45.0,
+   "swap_r": 10.0
+  },
+  "levels": {
+   "scale": 2.0,
+   "thin": 3,
+   "thin_gap": 6,
+   "thin_border": 2.0
+  },
+  "raw": {
+   "bbox": [
+    42.3,
+    -71.1,
+    42.37,
+    -71.03
+   ],
+   "date": "2026-10-21",
+   "share": 0.1,
+   "line": 6.0,
+   "dot": 4,
+   "dot_border": 1.5
+  },
+  "pairs": {
+   "pair": 60,
+   "across": 42,
+   "k": 0.75,
+   "skip": 0.5,
+   "slack": 10.0,
+   "twin": 20.0,
+   "line": 4.0,
+   "dot": 4.0,
+   "link": 2.0
+  },
+  "skeleton": {
+   "margin": 1000.0,
+   "res": 2.0,
+   "brush": 24,
+   "spur": 30.0,
+   "bridge": 1.5,
+   "line": 3.0,
+   "node": 4.0
+  },
+  "match": {
+   "step": 10.0,
+   "radius": 30.0,
+   "detour": 2.0,
+   "jump": 250.0,
+   "tol": 20.0,
+   "width": 5.0,
+   "gap": 1.0,
+   "dot": 4.0
+  },
+  "graph_skel": {
+   "min_edge": 30.0,
+   "min_angle": 30.0,
+   "near": 20.0,
+   "w_route": 2.0
+  },
+  "graph_contract": {
+   "snap": 30.0,
+   "walk": 50.0,
+   "cluster": 1.0
+  },
+  "graph_corr": {
+   "min_edge": 30.0,
+   "min_angle": 30.0,
+   "near": 20.0,
+   "w_route": 2.0
+  },
+  "graph_layout": {
+   "min_edge": 30.0,
+   "min_angle": 30.0,
+   "near": 20.0,
+   "w_route": 2.0,
+   "transfer_r": 30.0,
+   "hold": 0.05
+  },
+  "graph_levels": {
+   "long": 5.0,
+   "metro": 2.4
+  }
+ },
+ "stages": {
+  "style": {
+   "ms": 11,
+   "issues": {},
+   "stats": {
+    "scenes": 5,
+    "lines": 23,
+    "stops": 51,
+    "pitch m": 11.0,
+    "corner issues": 0,
+    "cubic connectors": 0,
+    "crossings": 2,
+    "transfers": 1,
+    "express issues": 0,
+    "slot issues": 0,
+    "secondary lines": 1,
+    "bend nodes": 0,
+    "fork nodes": 1,
+    "T nodes": 0,
+    "crossing nodes": 0,
+    "branched lines": 0,
+    "slot swaps": 0,
+    "slid stops": 0,
+    "slide issues": 0
+   },
+   "panels": {
+    "style": "108d9c1d63"
+   }
+  },
+  "levels": {
+   "ms": 37,
+   "issues": {},
+   "stats": {
+    "region thin lines": 3,
+    "metro thin lines": 3,
+    "city thin lines": 0
+   },
+   "panels": {
+    "region": "c931c58136",
+    "metro": "038b6debde",
+    "city": "6f41f33aaf"
+   }
+  },
+  "raw": {
+   "ms": 554,
+   "issues": {
+    "share": 38
+   },
+   "stats": {
+    "routes": 78,
+    "patterns": 245,
+    "stops": 2492,
+    "trips": 9388,
+    "dropped trips": 211
+   },
+   "panels": {
+    "raw": "f88c4d6b2c"
+   }
+  },
+  "pairs": {
+   "ms": 347,
+   "issues": {
+    "across": 24,
+    "conflict": 3,
+    "gap": 5,
+    "pair": 19,
+    "skipped": 2
+   },
+   "stats": {
+    "paired routes": 76,
+    "skipped routes": 2,
+    "pairs": 773,
+    "stops paired": "1540 of 2492",
+    "anchors": 185,
+    "shared stops": 4,
+    "rejects across": 24,
+    "rejects gap": 5,
+    "rejects pair": 19,
+    "rejects order": 0,
+    "rejects conflict": 11
+   },
+   "panels": {
+    "pairs": "72f2aca8f6"
+   }
+  },
+  "skeleton": {
+   "ms": 8859,
+   "issues": {
+    "loop": 6
+   },
+   "stats": {
+    "raster px": "3881 x 4897",
+    "mask px": 1653769,
+    "skeleton px": 103520,
+    "traced nodes, edges": "696, 993",
+    "spurs pruned": 42,
+    "bridges removed": 42,
+    "ends": 48,
+    "junctions": 518,
+    "edges": 822,
+    "edge km": 242.0,
+    "ms raster": 2432,
+    "ms thin": 603,
+    "ms trace": 2100,
+    "ms prune, bridges": 1870,
+    "ms draw": 1823
+   },
+   "panels": {
+    "mask": "a66e816e7e",
+    "skeleton": "0ec264bedb",
+    "graph": "a1519187b2"
+   }
+  },
+  "match": {
+   "ms": 6174,
+   "issues": {
+    "far": 587,
+    "pair": 27,
+    "stop": 152,
+    "unmatched": 56
+   },
+   "stats": {
+    "patterns": 245,
+    "patterns with a gap": 47,
+    "samples": 131669,
+    "unmatched km": 1.93,
+    "mean error m": 4.4,
+    "max error m": 29.9,
+    "bridged gaps": 53,
+    "longest bridged m": 110.0,
+    "stops snapped": 1141,
+    "pair groups merged": 323,
+    "pair groups split": 27,
+    "ms net": 125,
+    "ms match": 5155,
+    "ms snap": 404,
+    "ms draw": 456
+   },
+   "panels": {
+    "routes": "913686c9b9",
+    "error": "8f7b7bd1f2"
+   }
+  },
+  "graph_skel": {
+   "ms": 47,
+   "issues": {
+    "angle": 28,
+    "cross": 13,
+    "parallel": 75,
+    "short": 258
+   },
+   "stats": {
+    "nodes": 989,
+    "junctions": 398,
+    "stop nodes": 591,
+    "edges": 1166,
+    "loops": 0,
+    "routes": 78,
+    "short": 258,
+    "angle": 28,
+    "cross": 13,
+    "parallel": 75
+   },
+   "panels": {
+    "graph": "72daff196b"
+   }
+  },
+  "graph_contract": {
+   "ms": 183,
+   "issues": {},
+   "stats": {
+    "nodes": 644,
+    "nodes merged away": 345,
+    "edges": 803,
+    "widest edge": 9
+   },
+   "panels": {}
+  },
+  "graph_corr": {
+   "ms": 86,
+   "issues": {
+    "angle": 56,
+    "cross": 2,
+    "crossing": 107,
+    "cycle": 20,
+    "parallel": 2
+   },
+   "stats": {
+    "nodes": 305,
+    "nodes folded": 339,
+    "folded kept to split": 13,
+    "corridors": 464,
+    "stops along": 335,
+    "deviation max": 450.7,
+    "deviation median": 0.0,
+    "corridors over 30 m off": 59,
+    "cycles": 20,
+    "crossings": 107,
+    "short": 0,
+    "angle": 56,
+    "cross": 2,
+    "parallel": 2
+   },
+   "panels": {
+    "corridors": "f92e9f1fa8"
+   }
+  },
+  "graph_layout": {
+   "ms": 4199,
+   "issues": {
+    "angle": 67,
+    "connector": 150,
+    "cross": 21,
+    "open": 51,
+    "parallel": 1,
+    "room": 33,
+    "slide": 77,
+    "transfer": 10
+   },
+   "stats": {
+    "rounds": 6,
+    "room before": 127,
+    "nodes moved over 1 m": 225,
+    "move max": 2810.7,
+    "move median": 20.4,
+    "deviation max": 450.7,
+    "corridors over 30 m off": 74,
+    "short": 0,
+    "angle": 67,
+    "cross": 21,
+    "parallel": 1,
+    "style corridors": 461,
+    "style corridors without lanes": 3,
+    "style lines": 75,
+    "style stops": 444,
+    "style node stops unmarked": 0,
+    "style junction transfers": 30,
+    "style stops dropped for transfers": 13,
+    "style transfer radius median": 66.9,
+    "style transfer radius max": 206.5,
+    "style transfer curves": 38,
+    "style curve apex to node median": 64.7,
+    "style curve apex to node max": 195.6,
+    "style bend nodes": 19,
+    "style free nodes": 244,
+    "style cubic connectors": 150,
+    "style slid stops": 139,
+    "style slide issues": 77,
+    "style corner issues": 0,
+    "style open ends": 51,
+    "style room issues": 33
+   },
+   "panels": {
+    "layout": "dc41a2d328",
+    "style": "461fb20ff4"
+   }
+  },
+  "graph_levels": {
+   "ms": 7602,
+   "issues": {},
+   "stats": {
+    "median spacing": 338,
+    "region cut": 1688,
+    "metro cut": 810,
+    "region ms pairs": 74,
+    "region issues pairs": "none",
+    "region ms skeleton": 5654,
+    "region issues skeleton": "component 1",
+    "region raster px": "4201 x 5305",
+    "region ms match": 985,
+    "region issues match": "none",
+    "region ms graph_skel": 8,
+    "region issues graph_skel": "parallel 4, short 24",
+    "region ms graph_contract": 10,
+    "region issues graph_contract": "none",
+    "region ms graph_corr": 24,
+    "region issues graph_corr": "angle 1",
+    "region k": 15.71,
+    "region full lines": 12,
+    "region layout ms": 116,
+    "region rounds": 2,
+    "region move max": 1225.6,
+    "region room issues": 2,
+    "region corridors": 30,
+    "region full": "Fall River/New Bedford Line 27.44 km, Providence/Stoughton Line 6.82 km, Kingston Line 6.67 km, Fitchburg Line 6.03 km, Lowell Line 5.82 km, Greenbush Line 5.31 km, Framingham/Worcester Line 5.30 km, Newburyport/Rockport Line 5.23 km, Haverhill Line 4.98 km, Franklin/Foxboro Line 3.36 km, Needham Line 2.04 km, Fairmount Line 1.90 km",
+    "region next thin": "Red Line 1.44 km, 504 1.44 km, SL1 1.39 km, SL3 1.28 km, D 0.97 km",
+    "metro k": 2.87,
+    "metro full lines": 21,
+    "metro layout ms": 354,
+    "metro rounds": 2,
+    "metro move max": 77.8,
+    "metro room issues": 50,
+    "metro corridors": 100,
+    "metro full": "Red Line 1.44 km, 504 1.44 km, SL1 1.39 km, SL3 1.28 km, D 0.97 km, Orange Line 0.94 km, 171 0.93 km, 505 0.91 km, Blue Line 0.88 km",
+    "metro next thin": "501 0.76 km, 354 0.75 km, CT3 0.73 km, SLW 0.61 km, E 0.60 km"
+   },
+   "panels": {
+    "region": "f4068cc8f0",
+    "metro": "71e2b6e5ab"
+   }
+  }
+ }
+}

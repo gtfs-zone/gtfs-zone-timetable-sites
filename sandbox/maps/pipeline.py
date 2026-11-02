@@ -3,6 +3,7 @@ Shared by server.py and check.py."""
 
 import json
 import logging
+import os
 import pickle
 from inspect import cleandoc
 from pathlib import Path
@@ -12,7 +13,9 @@ from sandbox.maps import (
     graph_contract,
     graph_corr,
     graph_layout,
+    graph_levels,
     graph_skel,
+    levels,
     match,
     pairs,
     raw,
@@ -27,6 +30,8 @@ HERE = Path(__file__).parent
 CACHE = HERE.parent / "cache"
 PARAMS_FILE = HERE / "params.json"
 FEED_ID = "f-1f748c5476"  # MBTA
+# MAPS_RAIL=1 also keeps tram, subway and commuter rail
+ROUTE_TYPES = (0, 1, 2, 3) if os.environ.get("MAPS_RAIL") else (3,)
 
 VIEW = (
     Param(
@@ -108,6 +113,7 @@ instead of stored.
 """
 STAGES = (
     style.STAGE,
+    levels.STAGE,
     raw.STAGE,
     pairs.STAGE,
     skeleton.STAGE,
@@ -116,6 +122,7 @@ STAGES = (
     graph_contract.STAGE,
     graph_corr.STAGE,
     graph_layout.STAGE,
+    graph_levels.STAGE,
 )
 BRANCHES = {s.name: s.branch for s in STAGES}
 SCHEMA = {"view": VIEW} | {s.name: s.params for s in STAGES}
@@ -136,17 +143,20 @@ def check_docs() -> None:
 
 
 def load_feed() -> tuple[str, Feed]:
-    """The MBTA bus feed and its cache key, parsed once per zip and pickled
-    next to it."""
+    """The MBTA feed's ROUTE_TYPES routes and its cache key, parsed once per
+    zip and pickled next to it."""
     path = CACHE / f"{FEED_ID}.zip"
     mtime = path.stat().st_mtime_ns
-    key = f"{FEED_ID}:{mtime}"
-    pkl = CACHE / f"{FEED_ID}.bus.{mtime}.pickle"
+    kind = "bus" if ROUTE_TYPES == (3,) else "rail"
+    key = f"{FEED_ID}:{kind}:{mtime}"
+    pkl = CACHE / f"{FEED_ID}.{kind}.{mtime}.pickle"
     if pkl.exists():
         return key, pickle.loads(pkl.read_bytes())
     log.info("reading %s", path)
-    feed = read_feed(path.read_bytes(), keep_route=lambda r: r.route_type == 3)
-    for old in CACHE.glob(f"{FEED_ID}.bus.*.pickle"):
+    feed = read_feed(
+        path.read_bytes(), keep_route=lambda r: r.route_type in ROUTE_TYPES
+    )
+    for old in CACHE.glob(f"{FEED_ID}.{kind}.*.pickle"):
         old.unlink()
     pkl.write_bytes(pickle.dumps(feed, protocol=pickle.HIGHEST_PROTOCOL))
     return key, feed

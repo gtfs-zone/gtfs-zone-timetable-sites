@@ -14,7 +14,7 @@ from markupsafe import escape
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
 from gtfs_zone_timetable_sites.gtfs.service import active_services
-from sandbox.maps.geo import Bbox, Frame, Xy, bounds
+from sandbox.maps.geo import Bbox, Box, Frame, Xy, bounds
 from sandbox.maps.params import Param
 from sandbox.maps.stages import Issue, Key, Result, Stage, dot_swatch, line_swatch
 
@@ -67,7 +67,7 @@ PARAMS = (
         - The stage fails when the date is a Saturday or Sunday, outside the
           feed_info start..end range, or has no active service.
         - A trip with no direction_id, or one listed in frequencies.txt,
-          makes the stage fail (MBTA bus has neither).
+          makes the stage fail (MBTA, bus and rail, has neither).
 
         # Example
         2026-10-21 is a Wednesday: 3277 trips on the routes touching the
@@ -187,6 +187,7 @@ class Raw:
     frame: Frame
     patterns: tuple[Pattern, ...]
     stops: dict[str, Xy]  # m
+    box: Box  # m, the area the graph covers
 
 
 def km(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -344,7 +345,7 @@ def run(params: dict, feed: Feed) -> Result:
         for p in kept
         for s in p.stop_ids
     }
-    data = Raw(frame, tuple(kept), stops)
+    data = Raw(frame, tuple(kept), stops, frame.box())
     by_id = {p.id: p for p in kept}
     issues = [
         Issue(

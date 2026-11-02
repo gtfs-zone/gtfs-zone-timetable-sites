@@ -1,10 +1,12 @@
 # Rules
 
-- Scope: MBTA bus only (`f-1f748c5476`, cached in `sandbox/cache/`), inside
-  `raw.bbox`. Routes touching the bbox are processed whole, shapes cut at
-  the skeleton raster's edge. One service date (`raw.date`, a weekday);
-  patterns under `raw.share` of their direction's trips dropped. No zoom
-  levels yet. Own colors, never `route_color`.
+- Scope: MBTA (`f-1f748c5476`, cached in `sandbox/cache/`), inside
+  `raw.bbox`; bus only, or with `MAPS_RAIL=1` also tram, subway and
+  commuter rail (`pipeline.ROUTE_TYPES`). Routes touching the bbox are
+  processed whole, shapes cut at the skeleton raster's edge. One service
+  date (`raw.date`, a weekday); patterns under `raw.share` of their
+  direction's trips dropped. Zoom levels are separate panels (`levels`,
+  `graph_levels`), not one zoomable map. Own colors, never `route_color`.
 - Units: every distance and width is in m (ground m at the bbox center,
   Web Mercator scaled so 1 unit = 1 m there, y down). `view.m_per_px` is
   the target phone zoom; the page shows each m param as CSS px at it.
@@ -30,7 +32,7 @@
 - Failure: a raising stage shows its exception, traceback and params; later
   stages show stale. Soft problems are issues (`Issue(kind, text, target,
   box)`), listed under the stage, selecting and zooming to the object.
-- Only cases MBTA bus shows are handled; anything else raises.
+- Only cases the MBTA feed shows are handled; anything else raises.
 - Style is the human's: the 2a-2c look (concentric bundles, casings, caps,
   markers, transfers with slot bars and corner arcs, secondary service)
   and the graph decisions (`stages/graph.md`). Ask before any change that

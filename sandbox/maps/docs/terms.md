@@ -60,3 +60,18 @@ Drawing
   **curves** (arcs of at least `transfer_r`).
 - **secondary service**: a line past its primary stop, marked by a white
   cap across its end and colored dots in the markers past it.
+
+Levels
+- **level**: one zoom panel, **region**, **metro** or **city** (today's
+  bbox map); **scale**: how much bigger every m param draws per step out
+  from city.
+- **long-distance** / **local**: a route's class by its stop spacing
+  against the feed's median (`graph_levels.long`), never by route_type.
+  **full** / **thin** per level: full at region from `long`, at metro
+  from `metro` x the median; a level's **k** is its own band's median
+  spacing / the median.
+- **thin line**: a local line zoomed out, `thin` wide; on the feed all
+  local routes merge into one grey **LOCAL** line. **thin_gap**: a thin
+  line's extra gap to its neighbors (hand scene). **transfer link**: at
+  metro, a straight gradient line from a thin marker to the nearest
+  long-distance marker or slot end (hand scene).

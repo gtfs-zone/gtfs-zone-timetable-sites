@@ -25,6 +25,9 @@ underneath, to see what the moves cost.
   - each two corridors sharing no node within min_angle of the same
     heading: at 11 points along the shorter, how far each is inside near
     of the other.
+  Residuals and their sparse Jacobian are computed in numpy, the
+  Jacobian analytically (at a max, the derivative of the larger side;
+  0 where a shortfall is 0).
 - Rounds: draw, take turns and nearby corridor pairs, solve; again while
   graph_style's `room` count drops.
 - Issues: graph.py's on the moved corridors (`angle` only measured),
@@ -40,11 +43,12 @@ until both are long enough for their now gentler turn.
 
 import math
 from collections import defaultdict
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.sparse import lil_matrix
+from scipy.sparse import coo_matrix, csr_matrix
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
 from sandbox.maps import draw, graph_style
@@ -56,6 +60,13 @@ from sandbox.maps.params import Param
 from sandbox.maps.raw import Raw
 from sandbox.maps.stages import Key, Result, Stage, line_swatch
 from sandbox.maps.style import Styled
+
+
+@dataclass(frozen=True)
+class Layout:
+    corridors: Corridors  # graph_corr's, kept nodes moved
+    params: dict  # this stage's, graph_style's among them
+
 
 PARAMS = (
     *plain.PARAMS,
@@ -138,6 +149,165 @@ def ends(
     return fixed, turns
 
 
+def system(
+    cs: Corridors,
+    real: dict[str, tuple[float, float]],
+    fixed: dict[End, float],
+    turns: dict[End, list[Turn]],
+    params: dict,
+) -> tuple[list[str], np.ndarray, Callable, Callable]:
+    """The kept node ids, their start positions, and the solve's residuals
+    and sparse Jacobian as functions of the flat positions."""
+    g = cs.graph
+    ids = sorted(g.nodes)
+    ix = {n: i for i, n in enumerate(ids)}
+    x0 = np.array([c for n in ids for c in g.nodes[n].p])
+    r0 = np.array([c for n in ids for c in real[n]])
+    hold, near, min_edge = params["hold"], params["near"], params["min_edge"]
+    min_angle = params["min_angle"]
+    keys = sorted(cs.corridors)
+    cids = [graph_style.cid(k) for k in keys]
+    pairs = sorted(plain.candidates(g, max(near, 100.0)))
+    nn, nc, npr = len(ids), len(keys), len(pairs)
+
+    # corridor ends: index 2 x corridor + side
+    ka = np.array([ix[k[0]] for k in keys], dtype=int)
+    kb = np.array([ix[k[1]] for k in keys], dtype=int)
+    fix = np.array([fixed.get((c, side), 0.0) for c in cids for side in (0, 1)])
+    flat = [
+        (2 * i + side, ix[n], ix[u], ix[v], r, s)
+        for i, c in enumerate(cids)
+        for side in (0, 1)
+        for n, u, v, r, s in turns.get((c, side), ())
+    ]
+    t_end, t_n, t_u, t_v = (np.array([t[j] for t in flat], dtype=int) for j in range(4))
+    t_r, t_s = (np.array([t[j] for t in flat], dtype=float) for j in (4, 5))
+    # pairs' nodes, sample fractions
+    pa, pb, pc, pd = (
+        np.array([ix[p[i][j]] for p in pairs], dtype=int).reshape(npr)
+        for i, j in ((0, 0), (0, 1), (1, 0), (1, 1))
+    )
+    ts = np.linspace(0.0, 1.0, SAMPLES)
+    row_c = 2 * nn
+    row_p = row_c + nc
+
+    def turn_parts(pts: np.ndarray) -> tuple:
+        d1, d2 = pts[t_u] - pts[t_n], pts[t_v] - pts[t_n]
+        cr = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
+        dt = (d1 * d2).sum(axis=1)
+        ang = np.arctan2(np.abs(cr), dt)
+        # Turn = 180 deg - ang; its tangent length is r x tan(turn / 2).
+        val = t_r / np.tan(np.maximum(ang, MIN_RAD) / 2) + t_s
+        return d1, d2, cr, dt, ang, val
+
+    def cuts(val: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Per end the cut, and per end the winning turn (-1: fixed)."""
+        out = fix.copy()
+        np.maximum.at(out, t_end, val)
+        win = np.full(2 * nc, -1)
+        hit = np.flatnonzero((val >= out[t_end]) & (val > fix[t_end]))
+        # first turn in order wins a tie, as a running max does
+        for i in hit[::-1]:
+            win[t_end[i]] = i
+        return out, win
+
+    def pair_parts(pts: np.ndarray) -> tuple:
+        a, b, c, d = pts[pa], pts[pb], pts[pc], pts[pd]
+        h1 = np.degrees(np.arctan2(b[:, 1] - a[:, 1], b[:, 0] - a[:, 0])) % 360
+        h2 = np.degrees(np.arctan2(d[:, 1] - c[:, 1], d[:, 0] - c[:, 0])) % 360
+        turn = np.abs((h1 - h2 + 90) % 180 - 90)
+        swap = np.linalg.norm(b - a, axis=1) > np.linalg.norm(d - c, axis=1)
+        s = swap[:, None]
+        ia = np.where(swap, pc, pa)
+        ib = np.where(swap, pd, pb)
+        ic = np.where(swap, pa, pc)
+        id_ = np.where(swap, pb, pd)
+        a, b, c, d = (np.where(s, y, x) for x, y in ((a, c), (b, d), (c, a), (d, b)))
+        q = a[:, None, :] + (b - a)[:, None, :] * ts[None, :, None]
+        e = d - c
+        n = (e * e).sum(axis=1)
+        safe = np.where(n > 0, n, 1.0)
+        tau = ((q - c[:, None, :]) * e[:, None, :]).sum(axis=2) / safe[:, None]
+        tau = np.where(n[:, None] > 0, np.clip(tau, 0.0, 1.0), 0.0)
+        f = c[:, None, :] + tau[:, :, None] * e[:, None, :]
+        gap = q - f
+        dist = np.sqrt((gap * gap).sum(axis=2))
+        live = (turn <= min_angle)[:, None]
+        res = np.where(live, np.maximum(0.0, near - dist), 0.0)
+        return res, live, gap, dist, tau, (ia, ib, ic, id_)
+
+    def residuals(x: np.ndarray) -> np.ndarray:
+        pts = x.reshape(-1, 2)
+        out = [hold * (x - r0)]
+        val = turn_parts(pts)[5]
+        cut = cuts(val)[0]
+        need = np.maximum(min_edge, cut[0::2] + cut[1::2] + 1.0)
+        length = np.linalg.norm(pts[kb] - pts[ka], axis=1)
+        out.append(np.maximum(0.0, need - length))
+        out.append(pair_parts(pts)[0].reshape(-1))
+        return np.concatenate(out)
+
+    def jacobian(x: np.ndarray) -> csr_matrix:
+        pts = x.reshape(-1, 2)
+        rows = [np.arange(2 * nn)]
+        cols = [np.arange(2 * nn)]
+        vals = [np.full(2 * nn, hold)]
+
+        def add(r: np.ndarray, node: np.ndarray, g: np.ndarray) -> None:
+            for axis in (0, 1):
+                rows.append(r)
+                cols.append(2 * node + axis)
+                vals.append(g[:, axis])
+
+        d1, d2, cr, dt, ang, val = turn_parts(pts)
+        cut, win = cuts(val)
+        need_cut = cut[0::2] + cut[1::2] + 1.0
+        diff = pts[kb] - pts[ka]
+        length = np.linalg.norm(diff, axis=1)
+        active = np.maximum(min_edge, need_cut) - length > 0
+        ci = np.flatnonzero(active)
+        w = diff[ci] / np.where(length[ci] > 0, length[ci], 1.0)[:, None]
+        add(row_c + ci, ka[ci], w)
+        add(row_c + ci, kb[ci], -w)
+        # turns that set an active corridor's cut, when the cuts beat min_edge
+        ends = np.flatnonzero(win >= 0)
+        ends = ends[active[ends // 2] & (need_cut[ends // 2] > min_edge)]
+        ti = win[ends]
+        if len(ti):
+            a = ang[ti]
+            dv = np.where(a > MIN_RAD, -t_r[ti] / (2 * np.sin(a / 2) ** 2), 0.0)
+            sg = np.sign(cr[ti])
+            y, z = np.abs(cr[ti]), dt[ti]
+            den = y * y + z * z
+            den = np.where(den > 0, den, 1.0)
+            e1, e2 = d1[ti], d2[ti]
+            dy1 = sg[:, None] * np.stack([e2[:, 1], -e2[:, 0]], axis=1)
+            dy2 = sg[:, None] * np.stack([-e1[:, 1], e1[:, 0]], axis=1)
+            g1 = (z[:, None] * dy1 - y[:, None] * e2) / den[:, None] * dv[:, None]
+            g2 = (z[:, None] * dy2 - y[:, None] * e1) / den[:, None] * dv[:, None]
+            r = row_c + ends // 2
+            add(r, t_u[ti], g1)
+            add(r, t_v[ti], g2)
+            add(r, t_n[ti], -(g1 + g2))
+        res, _, gap, dist, tau, (ia, ib, ic, id_) = pair_parts(pts)
+        pi, si = np.nonzero((res > 0) & (dist > 0))
+        if len(pi):
+            gd = -gap[pi, si] / dist[pi, si][:, None]  # d res / d q
+            t, u = ts[si][:, None], tau[pi, si][:, None]
+            r = row_p + pi * SAMPLES + si
+            add(r, ia[pi], gd * (1 - t))
+            add(r, ib[pi], gd * t)
+            add(r, ic[pi], -gd * (1 - u))
+            add(r, id_[pi], -gd * u)
+        shape = (2 * nn + nc + SAMPLES * npr, 2 * nn)
+        return coo_matrix(
+            (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+            shape=shape,
+        ).tocsr()
+
+    return ids, x0, residuals, jacobian
+
+
 def solve(
     cs: Corridors,
     real: dict[str, tuple[float, float]],
@@ -146,85 +316,19 @@ def solve(
     params: dict,
 ) -> dict[str, tuple[float, float]]:
     """The kept nodes' positions after one least_squares solve from cs."""
-    g = cs.graph
-    ids = sorted(g.nodes)
-    ix = {n: i for i, n in enumerate(ids)}
-    x0 = np.array([c for n in ids for c in g.nodes[n].p])
-    r0 = np.array([c for n in ids for c in real[n]])
-    hold, near, min_edge = params["hold"], params["near"], params["min_edge"]
-    keys = sorted(cs.corridors)
-    cids = [graph_style.cid(k) for k in keys]
-    pairs = sorted(plain.candidates(g, max(near, 100.0)))
-
-    def p(x: np.ndarray, n: str) -> np.ndarray:
-        i = 2 * ix[n]
-        return x[i : i + 2]
-
-    def cut(x: np.ndarray, e: End) -> float:
-        out = fixed.get(e, 0.0)
-        for n, u, v, r, s in turns.get(e, ()):
-            d1, d2 = p(x, u) - p(x, n), p(x, v) - p(x, n)
-            ang = math.atan2(abs(d1[0] * d2[1] - d1[1] * d2[0]), float(d1 @ d2))
-            # Turn = 180 deg - ang; its tangent length is r x tan(turn / 2).
-            ang = max(ang, MIN_RAD)
-            out = max(out, r / math.tan(ang / 2) + s)
-        return out
-
-    def residuals(x: np.ndarray) -> np.ndarray:
-        out = list(hold * (x - r0))
-        for k, c in zip(keys, cids, strict=True):
-            need = max(min_edge, cut(x, (c, 0)) + cut(x, (c, 1)) + 1.0)
-            length = float(np.linalg.norm(p(x, k[1]) - p(x, k[0])))
-            out.append(max(0.0, need - length))
-        for k1, k2 in pairs:
-            a, b = tuple(p(x, k1[0])), tuple(p(x, k1[1]))
-            c, d = tuple(p(x, k2[0])), tuple(p(x, k2[1]))
-            turn = abs((plain.heading(a, b) - plain.heading(c, d) + 90) % 180 - 90)
-            if math.dist(a, b) > math.dist(c, d):
-                a, b, c, d = c, d, a, b
-            for i in range(SAMPLES):
-                if turn > params["min_angle"]:
-                    out.append(0.0)
-                    continue
-                t = i / (SAMPLES - 1)
-                q = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-                out.append(max(0.0, near - foot(q, c, d)[0]))
-        return np.array(out)
-
-    rows = 2 * len(ids) + len(keys) + SAMPLES * len(pairs)
-    sparsity = lil_matrix((rows, len(x0)), dtype=int)
-    row = 0
-
-    def mark(nodes: set[str], n_rows: int = 1) -> None:
-        nonlocal row
-        for r in range(row, row + n_rows):
-            for n in nodes:
-                sparsity[r, 2 * ix[n]] = sparsity[r, 2 * ix[n] + 1] = 1
-        row += n_rows
-
-    for n in ids:
-        sparsity[row, 2 * ix[n]] = 1
-        sparsity[row + 1, 2 * ix[n] + 1] = 1
-        row += 2
-    for k, c in zip(keys, cids, strict=True):
-        mark(
-            {*k}
-            | {n for e in ((c, 0), (c, 1)) for t in turns.get(e, ()) for n in t[:3]}
-        )
-    for k1, k2 in pairs:
-        mark({*k1, *k2}, SAMPLES)
-
-    fit = least_squares(residuals, x0, jac_sparsity=sparsity, method="trf")
+    ids, x0, fun, jac = system(cs, real, fixed, turns, params)
+    fit = least_squares(fun, x0, jac=jac, method="trf")
     return {
         n: (float(fit.x[2 * i]), float(fit.x[2 * i + 1])) for i, n in enumerate(ids)
     }
 
 
-def run(
-    params: dict, feed: Feed, raw: Raw, graph_corr: Corridors, style: Styled
-) -> Result:
-    real = {n: v.p for n, v in graph_corr.graph.nodes.items()}
-    cs = graph_corr
+def laid_out(
+    params: dict, feed: Feed, raw: Raw, cs: Corridors, style: Styled
+) -> tuple[Corridors, Result, int, int]:
+    """cs after the solve rounds, graph_style's drawing of it, the rounds
+    and the room issues before the first."""
+    real = {n: v.p for n, v in cs.graph.nodes.items()}
     drawn = graph_style.run(params, feed, raw, cs, style)
     room0 = drawn.stats["room issues"]
     rounds = 0
@@ -238,7 +342,14 @@ def run(
         cs, drawn = nxt, nxt_drawn
         if not drawn.stats["room issues"]:
             break
+    return cs, drawn, rounds, room0
 
+
+def run(
+    params: dict, feed: Feed, raw: Raw, graph_corr: Corridors, style: Styled
+) -> Result:
+    real = {n: v.p for n, v in graph_corr.graph.nodes.items()}
+    cs, drawn, rounds, room0 = laid_out(params, feed, raw, graph_corr, style)
     g = cs.graph
     issues = plain.measure(g, params) + drawn.issues
     flagged = {i.target for i in issues if i.target}
@@ -277,7 +388,7 @@ def run(
         },
         stats,
         issues,
-        cs,
+        Layout(cs, params),
         raw.frame,
         key={"layout": key, "style": drawn.key["style"]},
     )

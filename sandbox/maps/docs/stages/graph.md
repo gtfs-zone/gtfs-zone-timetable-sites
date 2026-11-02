@@ -6,7 +6,8 @@ calculations: each module's docstring.
 
 Chain: `graph_skel` (topology) -> `graph_contract` (merge what is too
 close) -> `graph_corr` (fold pass-through nodes into corridors) ->
-`graph_layout` (move kept nodes, draw with graph_style).
+`graph_layout` (move kept nodes, draw with graph_style) -> `graph_levels`
+(zoomed out, `levels.md`).
 
 ## Stages
 
@@ -25,7 +26,11 @@ close) -> `graph_corr` (fold pass-through nodes into corridors) ->
 - `graph_layout`: scipy `least_squares` over kept node positions: hold x
   move, each corridor's shortfall from the cuts at its ends (a sharper
   turn needs more), near parallels apart; rounds while `room` drops.
-  Panels `layout` (moves over real paths) and `style` (the map).
+  Residuals and an analytic sparse Jacobian in numpy (`system`). The
+  solve is sensitive: rounding-level differences move nodes by metres
+  and can change the round count. `laid_out` (the rounds) is reused by
+  graph_levels. Panels `layout` (moves over real paths) and `style` (the
+  map); its data `Layout` carries the params for graph_levels.
 - graph_style.py (inside graph_layout): the corridors as a `scene.Scene`
   drawn by `Built(free=True)`: nodes of 3+ ends are free (per-line
   arc-line-arc connectors at real angles), lines z-ordered by trips,
@@ -33,7 +38,8 @@ close) -> `graph_corr` (fold pass-through nodes into corridors) ->
   stop is ends flat (`open`). Transfers at kept stop nodes: the fewest
   ends whose bars cross every route; curves are arcs of at least
   `transfer_r` tangent to both bars. A line ending at a stop node ends at
-  its marker there.
+  its marker there. `local` routes merge into one grey line, one lane per
+  corridor, left out of transfers (graph_levels).
 
 ## Decisions (agreed with the human)
 

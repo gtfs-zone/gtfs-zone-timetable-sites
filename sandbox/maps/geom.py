@@ -196,18 +196,15 @@ class Conflict:
 def bases(
     through: list[tuple[End, End, list[str]]],
     count: dict[str, int],
-    slot: dict[tuple[str, str], int],
-    pitch: float,
+    centered: Callable[[str, str], float],
     trips: Callable[[str, End, End], int],
 ) -> tuple[dict[str, float], list[Conflict]]:
     """Base offsets so lines going through a through pair (a, b, line ids)
     keep their offset: chains of corridors through pairs join, each chain's
-    corridor with most lines (count) centered. Where the lines want
-    different bases, the line with most trips wins; a chain reaching a
-    corridor already set keeps its base. Both are conflicts."""
-
-    def centered(cid: str, line: str) -> float:
-        return ((count[cid] - 1) / 2 - slot[line, cid]) * pitch
+    corridor with most lines (count) centered. centered(corridor, line) is
+    the line's offset there with no base. Where the lines want different
+    bases, the line with most trips wins; a chain reaching a corridor
+    already set keeps its base. Both are conflicts."""
 
     adj: dict[str, list[tuple[End, End, list[str]]]] = {}
     for a, b, on in through:

@@ -5,8 +5,10 @@
     "panels": [
       "graph_skel/graph",
       "graph_corr/corridors",
-      "graph_layout/layout",
-      "graph_layout/style"
+      "graph_layout/style",
+      "graph_levels/metro",
+      "graph_levels/region",
+      "style/style"
     ]
   },
   "style": {
@@ -25,6 +27,12 @@
     "slide": 30,
     "swap": 45.0,
     "swap_r": 10.0
+  },
+  "levels": {
+    "scale": 2.0,
+    "thin": 3,
+    "thin_gap": 6,
+    "thin_border": 2.0
   },
   "raw": {
     "bbox": [
@@ -93,5 +101,9 @@
     "w_route": 2.0,
     "transfer_r": 30.0,
     "hold": 0.05
+  },
+  "graph_levels": {
+    "long": 5.0,
+    "metro": 2.4
   }
 }

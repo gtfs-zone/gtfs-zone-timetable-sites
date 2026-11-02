@@ -53,6 +53,11 @@ Built as a branch next to the main line, the only line since 2026-10-31.
 - `graph_style`: the corridors drawn by `Built(free=True)` in the agreed
   style, T / crossing / 5+ ends by per-line connectors. Now drawn only
   inside `graph_layout`.
-- `graph_layout`: least_squares layout for room at turns; then lines as
-  the union of corridors, transfers at stop nodes, clusters, the wide
-  bbox (see `experiments.md`).
+- `graph_layout` (2026-10-30): scipy least_squares over kept nodes, the
+  cuts computed inside the residual from the positions (fixed needs per
+  round could not open hairpins); hold 0.05 took room 53 to 3. Then
+  lines as the union of their corridors (a line ends only where it has
+  no other corridor at a node), transfers at junctions as bars on the
+  fewest ends crossing every route, then on a circle (minimal covers
+  ranked, arcs of at least `transfer_r` tangent to both bars), clusters, the wide
+  bbox (later ones in `experiments.md`).

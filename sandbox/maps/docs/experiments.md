@@ -6,6 +6,59 @@ line to Rejected. Entries before the graph-only cleanup name old stages
 (`graph_preview` is now `graph_contract`, `graph_style` is drawn inside
 `graph_layout`); their baselines are gone.
 
+## 2026-11-02 graph_skel: snaps at an edge end
+
+- Why: Herald St @ Tremont St broke every line through it (rail + bus):
+  stop node 147 sat on junction j389 with no edge between them.
+- Change: a snap's s (rounded to 3 decimals) is clamped to its edge's
+  length, so the zero-length piece to the junction keeps its routes.
+- Result: rail + bus 3 edges added (147-j389, 10101-j558, 74611-j279),
+  bus 1; Herald's 7 open ends at j388-j398 gone. Verdict: pending.
+
+## 2026-11-02 levels: long-distance laid out on its own
+
+- Change: graph_levels lays out graph_contract's graph with only the
+  long-distance routes (`graph.only`, then graph_corr's folding and
+  graph_layout's `laid_out`) at each level's scaled params; the local
+  routes draw as one thin grey line on graph_layout's corridors under it,
+  no markers or transfer links. graph_style.run lost `gaps`. Built: a
+  line's lane chain that is a loop no link reaches is walked from its a
+  end (bus only raised "local has lanes no link reaches").
+- Result (rail + bus): 10 long-distance corridors, 1 round, room 0 at
+  metro and region (was 126 / 238 on graph_layout's corridors), about
+  50 ms per level. Bus only: no long-distance route, thin line only.
+  Other stages byte-identical. Verdict: pending, human looks.
+
+## 2026-11-02 graph_layout: vectorized residuals, analytic Jacobian
+
+- Why: perf step: 94% of graph_layout was the Python `residuals`, about
+  25 calls per finite-difference Jacobian (rail + bus 1x 25.7 s, 4x
+  427 s on a 2.7 x 5.6 km base bbox).
+- Change: `system` builds numpy residuals and a sparse analytic Jacobian
+  (`jac=`, no `jac_sparsity`). Residuals equal the old ones to 1e-13;
+  the Jacobian matches 3-point differences to 1e-6 relative.
+- Result: graph_layout bus 100.9 s to 4.6 s, rail + bus 234 s to 3.0 s.
+  Not the same map: one solve on the same input lands up to 3 m from the
+  old one even with finite differences over the new residuals (the
+  problem is sensitive to rounding), so the rounds differ. Bus: rounds
+  2 to 4, room 7 to 4, cross 4 to 8, parallel 1 to 0, move max 267 to
+  417 m. Rail + bus: rounds 8 to 4, room 23 to 41, cross 23 to 17,
+  angle 68 to 65, move max 1254 to 1077 m. Verdict: pending, human looks.
+
+## 2026-11-01 levels: hand scene, rail feed, graph_levels
+
+- levels (hand scene `scene.LEVELS`, region / metro / city): thin local
+  lines in their own slot, `thin_gap`, heavier thin markers
+  (`thin_border`), gradient transfer links under the markers, caps split
+  by width. Verdicts: close; then wanted the larger gap, links tucked
+  under markers, separate caps (all done; last verdict pending).
+- Feed: `MAPS_RAIL=1` keeps MBTA tram, subway and commuter rail too.
+- graph_levels v1 (graph_layout's corridors at metro and region,
+  long-distance by stop spacing >= 5 x median): commuter rail long.
+  Verdict: one thin line per corridor, every param scaled evenly. v2:
+  local routes merged into one grey line, `levels.scale` per step out.
+  Verdict: lay out the long-distance lines on their own (above).
+
 ## 2026-10-31 cleanup: graph only
 
 - Change: main line archived (tag `maps-archive-2026-10-31`): stages
@@ -73,75 +126,6 @@ line to Rejected. Entries before the graph-only cleanup name old stages
   to 199 (corner pairs, Ruggles, Dudley). graph_style room 138, cubic
   410; graph_layout rounds 2, room 144. walk 55+: j429 (Nubian) no
   cover's bars fit. Baseline `graph_wide`.
-
-## 2026-10-31 graph: transfers on a circle
-
-- Why: j160 paired 11 with itself (11 on both bars); j153's bars sat 5 m
-  from the node; curves did not follow a circle.
-- Change: graph_style ranks every minimal cover of ends by lines on two
-  bars, ends inside the curve's turn, then the farthest bar (smallest
-  circle). Each curve is an arc about where the two near lanes cross,
-  radius at least `transfer_r` (30 m), bars that far along the lanes, so
-  it is tangent to both bars; bars where every lane of the end runs.
-  No such spot: bars mid-lane, `connector` curve, `transfer` issue. Stops
-  on the node's ends up to the farthest bar are dropped (the transfer
-  stands for them). graph_preview: runs with an out-and-back on one edge
-  are drawn without it instead of skipped (8 and 41 lost 13 edges).
-- Result: main line unchanged vs q6_facing. graph_layout: 13 transfers,
-  radius median 36.8 m, max 191 m (j213); `transfer` 4 (j116, j68 no
-  clean spot; j213, j74 a line on two bars); 9 stops dropped. j160:
-  11 / SL4 / SL5 to 9. Verdict: pending, human looks.
-
-## 2026-10-30 graph: transfers at junctions
-
-- Why: a junction with a stop never drew a transfer; 41 node stops had
-  no marker at all.
-- Change: graph_style picks, per kept stop node, the fewest ends whose
-  bars cross every route there (two: closest to 90 deg apart, then most
-  trips). One: a stop on that end. More: a bar on each where all its
-  lanes run, a curve from the busiest bar to each other along the bar
-  centerlines (`connector`, as core transfers).
-- Result: main line unchanged vs q6_facing (PYTHONHASHSEED=0). 13
-  transfers, unmarked 41 to 0, slide 24 to 52 (graph_layout), curve apex
-  to node median 31 m, max 141 m (j50); far apexes follow long free cuts
-  (bars 92 to 230 m apart). Verdict: pending, human looks.
-
-## 2026-10-30 graph: lines as the union of their corridors
-
-- Why: j59 (SL4), j235 (CT3, 17, 18), j166 / j170 (47) drew lines
-  ending mid-network. Links came only from walks, and a terminus loop
-  has no walk through it.
-- Change: graph_corr keeps the corridor a walk starts or ends inside
-  (its far end), instead of cutting the walk to the nearest kept node.
-  graph_style links every unlinked end of a route at a node where the
-  route has other corridors to its straightest one there.
-- Result: main line unchanged vs q6_facing (PYTHONHASHSEED=0). open 57
-  to 31 (all left are a route's only corridor at the node), crossings
-  35 to 42, graph_layout room 3 to 1, cubic connectors 67 to 66, node
-  stops unmarked 41 to 48. Verdict: pending, human looks.
-
-## 2026-10-30 graph: layout solver
-
-- Why: the human picked a layout solver after graph_style: free angles,
-  scipy least_squares, min length from graph_style's cuts.
-- Change: stage `graph_layout` moves graph_corr's kept nodes. Residuals:
-  hold x move; each corridor's shortfall from its two end cuts plus 1 m
-  (at least min_edge), the cuts computed inside the residual from the
-  positions as Built's free cuts (r x tan(turn / 2), plus the S on the
-  branch end); near parallels as stage graph measures them. Rounds while
-  room drops. Built: on a corridor with shrunk cuts, stops stay inside
-  the lane left (a stop slid outside it raised "no line drawn").
-- First try, fixed needs per round from the drawing plus a pairwise
-  min_angle term: room only 57 to 41 over 5 rounds, needs up to 1488 m.
-  The cuts come from near hairpins (j262: corridors 17 deg apart, a
-  163 deg turn, 6.7 r), which stretching cannot meet; dropped for cuts
-  from geometry.
-- Result: main line unchanged vs q6_facing (PYTHONHASHSEED=0);
-  graph_style slide 21 to 16 from the Built change. hold 1 / 0.2 / 0.05
-  / 0.01: room 53 / 41 / 3 / 3, move max 121 / 239 / 367 / 363 m. At
-  0.05: move median 9.6 m, 97 of 153 nodes over 1 m, cubic connectors
-  154 to 67, cross 0, parallel 0, angle 17 (measured only), corridors
-  over 30 m off 27 to 38. Verdict: pending, human looks.
 
 ## Rejected, do not retry without a new reason
 
