@@ -2,7 +2,6 @@
 and termini. Transfer methods come from the mixin in transfers.py."""
 
 import math
-from itertools import pairwise
 
 from sandbox.maps import draw
 from sandbox.maps.draw import Seg, Track, lane
@@ -39,10 +38,8 @@ class Built(TransferMixin):
         scene: Scene,
         params: dict,
         free: bool = False,
-        gaps: dict[str, float] | None = None,
     ) -> None:
-        """gaps: extra m between a line (by id) and each neighbor in its
-        corridors, on top of the pitch. free: every node of 3 or more ends is a free
+        """free: every node of 3 or more ends is a free
         node (per-line connectors at real angles), corridors crossing away
         from nodes are left to z-order, a corridor too short for its cuts
         gets them shrunk (`room` issue), and a line ending where no stop
@@ -69,14 +66,6 @@ class Built(TransferMixin):
                         f" {ln.corridor} slot {ln.slot}"
                     )
                 taken[ln.slot] = line.id
-        # Corridor -> per slot, the gaps before it, summed from slot 0.
-        self.gap_sum: dict[str, list[float]] = {}
-        for cid, taken in self.slots.items():
-            g = [(gaps or {}).get(taken[i], 0.0) for i in sorted(taken)]
-            acc = [0.0]
-            for x, y in pairwise(g):
-                acc.append(acc[-1] + x + y)
-            self.gap_sum[cid] = acc
         self.corridor = {k.id: k for k in scene.corridors}
         self.radius: dict[str, float] = {}
         self.tracks: dict[str, Track] = {}
@@ -86,8 +75,7 @@ class Built(TransferMixin):
             n = len(self.slots[k.id])
             if sorted(self.slots[k.id]) != list(range(n)):
                 raise ValueError(f"{scene.id}: slots of {k.id} are not 0..{n - 1}")
-            spread = self.gap_sum[k.id][-1] if n else 0.0
-            self.radius[k.id] = corner + (n * w + (n - 1) * c) / 2 + spread / 2
+            self.radius[k.id] = corner + (n * w + (n - 1) * c) / 2
             self.pts[k.id] = pts = [(x + ox, y + oy) for x, y in k.pts]
             self.tracks[k.id] = tr = draw.track(pts, self.radius[k.id])
             for (x, y), r in tr.capped:
@@ -157,10 +145,7 @@ class Built(TransferMixin):
                 self.secondary[line.id] = self.past_primary(line)
 
     def centered(self, cid: str, slot: int) -> float:
-        acc = self.gap_sum[cid]
-        return ((len(self.slots[cid]) - 1) / 2 - slot) * self.pitch + (
-            acc[-1] / 2 - acc[slot]
-        )
+        return ((len(self.slots[cid]) - 1) / 2 - slot) * self.pitch
 
     def offset(self, cid: str, slot: int) -> float:
         return self.base[cid] + self.centered(cid, slot)
@@ -240,7 +225,8 @@ class Built(TransferMixin):
         base, conflicts = bases(
             through,
             {k: len(v) for k, v in self.slots.items()},
-            lambda cid, line: self.centered(cid, self.lane[line, cid].slot),
+            {key: ln.slot for key, ln in self.lane.items()},
+            self.pitch,
             lambda line, a, b: trips[line],
         )
         self.base.update(base)
@@ -384,13 +370,9 @@ class Built(TransferMixin):
                 ),
                 (None, None),
             )
-            if x is not None and y is not None:
-                walk(y[0], y[1], self.link_segs(line, x, y))
-                continue
-            # Else a loop of its own: from a lane not drawn yet, at its a end.
-            walk(
-                next(ln.corridor for ln in line.lanes if ln.corridor not in done), 0, []
-            )
+            if x is None or y is None:
+                raise ValueError(f"{sid}: {line.id} has lanes no link reaches")
+            walk(y[0], y[1], self.link_segs(line, x, y))
         return out
 
     def slide_stops(self) -> dict[str, float]:

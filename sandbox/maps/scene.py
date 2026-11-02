@@ -253,38 +253,3 @@ SECONDARY = Scene(
         Stop("k", "Koge", "main", END),
     ),
 )
-
-LEVELS = Scene(
-    "levels",
-    "Long-distance (R, P) and local (A, B, H)",
-    (0, 0),
-    (
-        Corridor("trunk", ((-600, 0), (0, 0)), b="n"),
-        Corridor("east", ((0, 0), (600, 0)), a="n"),
-        Corridor("ne", ((0, 0), (400, -400)), a="n"),
-        Corridor("cross", ((300, -220), (300, 350))),
-    ),
-    (
-        Line("b", "B", GREEN, (("trunk", 0), ("ne", 0)), 90),
-        Line("r", "R", RED, (("trunk", 1), ("east", 0)), 30),
-        Line("a", "A", BLUE, (("trunk", 2), ("east", 1)), 120),
-        Line("p", "P", PURPLE, (("cross", 0),), 20),
-        Line("h", "H", ORANGE, (("cross", 1),), 80),
-    ),
-    (
-        Stop("t0", "Trunk west", "trunk", 0, transfer=True),
-        Stop("t1", "Trunk 200", "trunk", 200, ("b", "a")),
-        Stop("t2", "Trunk 420", "trunk", 420),
-        Stop("e1", "East 150", "east", 150, ("a",)),
-        Stop("e2", "East 450", "east", 450, ("a",)),
-        Stop("e3", "East end", "east", END, transfer=True),
-        Stop("n1", "NE 250", "ne", 250, ("b",)),
-        Stop("n2", "NE end", "ne", END),
-        Stop("x0", "Cross north", "cross", 0, transfer=True),
-        Stop("x1", "Cross 100", "cross", 100, ("h",)),
-        Stop("x2", "Cross 400", "cross", 400, ("h",)),
-        Stop("x3", "Cross south", "cross", END, transfer=True),
-    ),
-    (Transfer("t", "East x Cross", "east", "cross"),),
-    nodes=(Node("n", (0, 0)),),
-)

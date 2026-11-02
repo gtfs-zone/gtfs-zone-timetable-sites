@@ -13,9 +13,7 @@ from sandbox.maps import (
     graph_contract,
     graph_corr,
     graph_layout,
-    graph_levels,
     graph_skel,
-    levels,
     match,
     pairs,
     raw,
@@ -113,7 +111,6 @@ instead of stored.
 """
 STAGES = (
     style.STAGE,
-    levels.STAGE,
     raw.STAGE,
     pairs.STAGE,
     skeleton.STAGE,
@@ -122,7 +119,6 @@ STAGES = (
     graph_contract.STAGE,
     graph_corr.STAGE,
     graph_layout.STAGE,
-    graph_levels.STAGE,
 )
 BRANCHES = {s.name: s.branch for s in STAGES}
 SCHEMA = {"view": VIEW} | {s.name: s.params for s in STAGES}

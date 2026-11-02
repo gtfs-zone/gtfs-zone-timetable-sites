@@ -13,7 +13,6 @@ drawable one.
   crossing away from any shared node) and `parallel` (two edges sharing no
   node, over half of the shorter one within near of the other, headings
   within min_angle).
-- `only`: the graph of some routes, for one class of service.
 - `svg`: edges in gray, w_route m wide per route; stop nodes as white
   dots of radius 3 m + 0.5 m per route, junctions as small dark dots.
 
@@ -326,27 +325,6 @@ def svg(g: Graph, feed: Feed, params: dict, flagged: set[str]) -> str:
 
 
 KINDS = ("short", "angle", "cross", "parallel")
-
-
-def only(
-    g: Graph, routes: set[str], patterns: dict[str, int], stops: set[str]
-) -> Graph:
-    """g with only the edges carrying any of routes, each edge's routes,
-    patterns and trips restricted to them; patterns: the kept pattern ids
-    and their trips; stops: the stop ids kept on nodes."""
-    edges: dict[tuple[str, str], Edge] = {}
-    for k, e in g.edges.items():
-        if rs := e.routes & routes:
-            ps = e.patterns & patterns.keys()
-            edges[k] = Edge(e.a, e.b, rs, ps, sum(patterns[p] for p in ps))
-    nodes: dict[str, Node] = {}
-    for e in edges.values():
-        for n in (e.a, e.b):
-            v = g.nodes[n]
-            kept = tuple(s for s in v.stops if s in stops)
-            nodes.setdefault(n, Node(n, v.p, kept)).routes |= e.routes
-    walks = {p: w for p, w in g.walks.items() if p in patterns}
-    return Graph(nodes, edges, walks)
 
 
 def measure(g: Graph, params: dict) -> list[Issue]:

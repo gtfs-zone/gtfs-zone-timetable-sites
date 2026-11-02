@@ -112,26 +112,16 @@ PARAMS = (
 )
 
 
-LOCAL = "local"  # the line the local routes merge into
-LOCAL_COLOR = "#8c8c8c"
-
-
 def cid(key: tuple[str, str]) -> str:
     return f"{key[0]}-{key[1]}"
 
 
 def scene(
-    cs: Corridors, feed: Feed, raw: Raw, local: frozenset[str] = frozenset()
+    cs: Corridors, feed: Feed, raw: Raw
 ) -> tuple[Scene, int, dict[str, list[list[End]]]]:
     """graph_corr's corridors with lanes as a scene, how many kept stop
     nodes have no line ending there, and per node needing a transfer the
-    minimal sets of ends whose bars cross every route there. The local
-    routes merge into one LOCAL line, one lane per corridor at the first
-    local route's slot, left out of the covers."""
-
-    def as_line(r: str) -> str:
-        return LOCAL if r in local else r
-
+    minimal sets of ends whose bars cross every route there."""
     g, real = cs.graph, cs.real
     by_id = {p.id: p for p in raw.patterns}
     _, eid, ws, slots, _ = slot_order(g, raw)
@@ -153,21 +143,19 @@ def scene(
     nodes = tuple(Node(n, g.nodes[n].p) for n in sorted(g.nodes) if deg[n] > 1)
     lanes: dict[str, list[Lane]] = defaultdict(list)
     for k, order in sorted(slots.items()):
-        merged = list(dict.fromkeys(as_line(r) for r in order))
-        for slot, route in enumerate(merged):
+        for slot, route in enumerate(order):
             lanes[route].append(Lane(cid(by_eid[k]), slot))
 
     trips: dict[str, int] = defaultdict(int)
     links: dict[str, set[tuple[str, str]]] = defaultdict(set)
     for pid, runs in g.walks.items():
         if runs:
-            trips[as_line(by_id[pid].name)] += by_id[pid].trips
+            trips[by_id[pid].name] += by_id[pid].trips
     for w in ws:
         for (e1, _), (e2, _) in pairwise(w.steps):
             x, y = cid(by_eid[e1]), cid(by_eid[e2])
-            r = as_line(w.route_id)
-            if x != y and (y, x) not in links[r]:
-                links[r].add((x, y))
+            if x != y and (y, x) not in links[w.route_id]:
+                links[w.route_id].add((x, y))
     ends = {cid(k): k for k in used}
 
     # a route's line is the union of its corridors: it ends only where it
@@ -212,7 +200,7 @@ def scene(
             key=lambda ln: r not in ending[(ln.corridor, 0)] | ending[(ln.corridor, 1)]
         )
     color_of = colors(sorted({p.route_id for p in raw.patterns}))
-    color = {p.name: color_of[p.route_id] for p in raw.patterns} | {LOCAL: LOCAL_COLOR}
+    color = {p.name: color_of[p.route_id] for p in raw.patterns}
     lines = tuple(
         Line(r, r, color[r], tuple(lanes[r]), trips[r], tuple(sorted(links[r])))
         for r in sorted(lanes, key=lambda r: (trips[r], r))
@@ -228,7 +216,6 @@ def scene(
     for r, ls in lanes.items():
         for ln in ls:
             on[ln.corridor].add(r)
-    need = {c: rs - {LOCAL} for c, rs in on.items()}
     unmarked = 0
     options: dict[str, list[list[End]]] = {}
     for n in sorted(g.nodes):
@@ -241,7 +228,7 @@ def scene(
         if not here:
             unmarked += 1
             continue
-        found = minimal_covers(here, need)
+        found = minimal_covers(here, on)
         marked = [e for e in here if ending[e]]
         if len(found[0]) == 1:
             one = max(found, key=lambda es: sum(trips[r] for r in on[es[0][0]]))
@@ -301,9 +288,7 @@ class Bars:
     key: tuple[bool, int, int, float, float]
 
 
-def bars(
-    b: Built, n: str, cover: list[End], r_min: float, local: frozenset[str]
-) -> Bars | None:
+def bars(b: Built, n: str, cover: list[End], r_min: float) -> Bars | None:
     """The cover's bars at the smallest circle that fits: each curve an arc
     about where its two near lanes cross, of radius at least r_min, its
     ends on bars that far along the lanes, so it leaves and enters each bar
@@ -312,8 +297,7 @@ def bars(
     the farthest bar, then two ends closest to 90 deg apart. None when two
     near lanes are within 5 deg of parallel, or an end's lanes share no
     point. A cover with no such spot
-    (lanes too short, after `room`) does not fit. Local lines are left
-    out of the bars."""
+    (lanes too short, after `room`) does not fit."""
     prm = b.params
     reach = slot_reach(prm)
     lanes: dict[End, list[tuple[Line, float]]] = {}
@@ -324,10 +308,8 @@ def bars(
             (line, o, sa, sb)
             for line in b.scene.lines
             for cid, o, sa, sb in b.spans[line.id]
-            if cid == c and line.id not in local
+            if cid == c
         ]
-        if not here:
-            return None
         lo, hi = max(h[2] for h in here), min(h[3] for h in here)
         if lo > hi:
             return None  # no point where every lane of the end runs
@@ -398,18 +380,16 @@ def bars(
     )
 
 
-def junction_transfer(
-    b: Built, n: str, plan: Bars, label: str, local: frozenset[str]
-) -> list[Placed]:
-    """A bar across each cover end's lines but the local ones at its
-    distance from the node, and from the hub bar an arc to each other bar
-    about where their near lanes cross."""
+def junction_transfer(b: Built, n: str, plan: Bars, label: str) -> list[Placed]:
+    """A bar across each cover end's lines at its distance from the node,
+    and from the hub bar an arc to each other bar about where their near
+    lanes cross."""
     slots = {}
     for (c, k), d in plan.at.items():
         tr = b.tracks[c]
         s = tr.length - d if k else d
         p, dd = tr.frame(s)
-        lines = [e for e in b.through(c, s) if e[0].id not in local]
+        lines = b.through(c, s)
         if not lines:
             raise ValueError(f"graph/{n}: no lane on {c} at {s:.1f} m for a bar")
         slots[c, k] = Slot(c, p, dd, lines)
@@ -498,17 +478,10 @@ def name(feed: Feed, stops: tuple[str, ...]) -> str:
 
 
 def run(
-    params: dict,
-    feed: Feed,
-    raw: Raw,
-    graph_corr: Corridors,
-    style: Styled,
-    local: frozenset[str] = frozenset(),
+    params: dict, feed: Feed, raw: Raw, graph_corr: Corridors, style: Styled
 ) -> Result:
-    """local: routes merged into one LOCAL line, left out of transfers."""
     sp = style.params
-    sc, unmarked, options = scene(graph_corr, feed, raw, local)
-    local = frozenset({LOCAL}) if local else frozenset()
+    sc, unmarked, options = scene(graph_corr, feed, raw)
     b = Built(sc, sp, free=True)
     g = graph_corr.graph
     gap = 2 * sp["marker"] + sp["border"]
@@ -516,9 +489,7 @@ def run(
     nofit: list[Issue] = []
     extra: list[Stop] = []
     for n, found in sorted(options.items()):
-        fits = [
-            p for p in (bars(b, n, c, params["transfer_r"], local) for c in found) if p
-        ]
+        fits = [p for p in (bars(b, n, c, params["transfer_r"]) for c in found) if p]
         if fits:
             plans[n] = min(fits, key=lambda p: p.key)
             continue
@@ -563,7 +534,7 @@ def run(
     b = Built(sc, sp, free=True)
     apex, radii = [], []
     for n, plan in sorted(plans.items()):
-        placed = junction_transfer(b, n, plan, name(feed, g.nodes[n].stops), local)
+        placed = junction_transfer(b, n, plan, name(feed, g.nodes[n].stops))
         b.placed += placed
         c = b.node_p[n]
         for pl in placed:

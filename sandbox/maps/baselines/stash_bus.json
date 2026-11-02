@@ -153,7 +153,7 @@
    }
   },
   "raw": {
-   "ms": 437,
+   "ms": 430,
    "issues": {
     "share": 23
    },
@@ -169,7 +169,7 @@
    }
   },
   "pairs": {
-   "ms": 253,
+   "ms": 250,
    "issues": {
     "across": 23,
     "conflict": 3,
@@ -195,7 +195,7 @@
    }
   },
   "skeleton": {
-   "ms": 5059,
+   "ms": 5980,
    "issues": {
     "loop": 2
    },
@@ -210,11 +210,11 @@
     "junctions": 388,
     "edges": 614,
     "edge km": 200.3,
-    "ms raster": 1065,
-    "ms thin": 482,
-    "ms trace": 780,
-    "ms prune, bridges": 989,
-    "ms draw": 1713
+    "ms raster": 1589,
+    "ms thin": 461,
+    "ms trace": 1271,
+    "ms prune, bridges": 939,
+    "ms draw": 1692
    },
    "panels": {
     "mask": "68de9f33af",
@@ -223,7 +223,7 @@
    }
   },
   "match": {
-   "ms": 3802,
+   "ms": 3697,
    "issues": {
     "far": 124,
     "pair": 23,
@@ -242,10 +242,10 @@
     "stops snapped": 990,
     "pair groups merged": 266,
     "pair groups split": 23,
-    "ms net": 102,
-    "ms match": 3020,
-    "ms snap": 335,
-    "ms draw": 323
+    "ms net": 101,
+    "ms match": 2906,
+    "ms snap": 342,
+    "ms draw": 330
    },
    "panels": {
     "routes": "bb0a9fdc0e",
@@ -253,7 +253,7 @@
    }
   },
   "graph_skel": {
-   "ms": 32,
+   "ms": 29,
    "issues": {
     "angle": 17,
     "cross": 6,
@@ -277,7 +277,7 @@
    }
   },
   "graph_contract": {
-   "ms": 151,
+   "ms": 155,
    "issues": {},
    "stats": {
     "nodes": 579,
@@ -317,7 +317,7 @@
    }
   },
   "graph_layout": {
-   "ms": 1107,
+   "ms": 1017,
    "issues": {
     "angle": 35,
     "connector": 110,
@@ -367,7 +367,7 @@
    }
   },
   "graph_levels": {
-   "ms": 656,
+   "ms": 621,
    "issues": {},
    "stats": {
     "median spacing": 308,
@@ -379,7 +379,7 @@
     "region next thin": "504 1.44 km, SL1 1.39 km, SL3 1.28 km, 171 0.93 km, 505 0.91 km",
     "metro k": 3.03,
     "metro full lines": 7,
-    "metro layout ms": 376,
+    "metro layout ms": 359,
     "metro rounds": 4,
     "metro move max": 12192.5,
     "metro room issues": 7,

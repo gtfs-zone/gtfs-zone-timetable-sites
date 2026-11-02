@@ -2,8 +2,6 @@
 caps, transfers, slots, tips and the map key."""
 
 import math
-from collections.abc import Callable
-from itertools import groupby
 
 from markupsafe import escape
 
@@ -33,27 +31,12 @@ from sandbox.maps.scene import (
     RED,
     YELLOW,
     Line,
-    Stop,
 )
 from sandbox.maps.stages import Key, dot_swatch, line_swatch
 
 
-def svg(
-    built: list[Built],
-    params: dict,
-    widths: dict[str, float] | None = None,
-    marked: Callable[[Line, Stop], bool] | None = None,
-    borders: dict[str, float] | None = None,
-    extra: str = "",
-    under: str = "",
-) -> str:
-    """widths: stroke width per line id, params width for the rest; marked:
-    whether a line gets its marker at a stop, all when None; borders: marker
-    border per line id, params border for the rest; extra: SVG drawn on
-    top; under: SVG drawn under the markers."""
+def svg(built: list[Built], params: dict) -> str:
     w, c = params["width"], params["casing"]
-    widths = widths or {}
-    borders = borders or {}
     lines, caps, markers, labels = [], [], [], []
     defs, casings, arcs, slots, nodes, refs = [], [], [], [], [], []
     for b in built:
@@ -72,15 +55,14 @@ def svg(
         for line in b.order:
             ds = [path_d(segs) for segs in b.paths[line.id]]
             tip = escape(line_tip(b, line))
-            lw = widths.get(line.id, w)
             for d in ds:
                 lines.append(
-                    f'<path d="{d}" stroke="#fff" stroke-width="{lw + 2 * c}"/>'
+                    f'<path d="{d}" stroke="#fff" stroke-width="{w + 2 * c}"/>'
                 )
             for d in ds:
                 lines.append(
                     f'<path data-id="{b.line_id(line)}" data-tip="{tip}" d="{d}"'
-                    f' stroke="{line.color}" stroke-width="{lw}"/>'
+                    f' stroke="{line.color}" stroke-width="{w}"/>'
                 )
         for j in b.junctions.values():
             nodes.append(
@@ -89,7 +71,7 @@ def svg(
                 f' cy="{j.p[1]:.2f}" r="{NODE_R}"/>'
             )
         for st, p, d, ending in b.termini():
-            caps += caps_svg(p, d, ending, st.transfer, b.pitch, params, widths)
+            caps += caps_svg(p, d, ending, st.transfer, b.pitch, params)
         for line in sc.lines:
             if line.id not in b.secondary:
                 continue
@@ -108,17 +90,14 @@ def svg(
             tip = f"{st.name}: {', '.join(line.name for line, _ in served)}"
             p, t = b.tracks[st.corridor].frame(s)
             for line, o in served:
-                if marked and not marked(line, st):
-                    continue
                 x, y = at(p, t, 0, o)
                 attrs = (
                     f'data-id="s:{sc.id}:{st.id}" data-tip="{escape(tip)}"'
                     f' cx="{x:.2f}" cy="{y:.2f}"'
                 )
-                bw = f' stroke-width="{borders[line.id]}"' if line.id in borders else ""
                 markers.append(
                     f'<circle {attrs} r="{params["marker"]}"'
-                    f' stroke="{darker(line.color, params["darken"])}"{bw}/>'
+                    f' stroke="{darker(line.color, params["darken"])}"/>'
                 )
                 if st.id in b.secondary.get(line.id, (None, set()))[1]:
                     markers.append(
@@ -142,11 +121,9 @@ def svg(
         f'{"".join(lines)}</g><g class="caps">{"".join(caps)}</g>'
         '<g class="arcs" fill="none" stroke-linecap="butt">'
         f"{''.join(arcs)}</g>"
-        f"{under}"
         f'<g class="markers" fill="#fff" stroke-width="{params["border"]}">'
         f"{''.join(markers)}</g>"
         f'<g class="slots" fill="none" stroke-linecap="round">{"".join(slots)}</g>'
-        f"{extra}"
         f'<g class="nodes" fill="#000" fill-opacity="0" stroke="{LABEL}"'
         f' stroke-opacity="0.6" stroke-width="{NODE_W}">{"".join(nodes)}</g>'
     )
@@ -195,28 +172,18 @@ def caps_svg(
     shared: bool,
     pitch: float,
     params: dict,
-    widths: dict[str, float] | None = None,
 ) -> list[str]:
     """End caps past p heading d of the lines ending there (offsets left of
-    d): one each, or one per run of neighbors of one width when shared.
-    widths: stroke width per line id, params width for the rest."""
-    c = params["casing"]
-    wd = {} if widths is None else widths
-
-    def lw(line: Line) -> float:
-        return wd.get(line.id, params["width"])
-
+    d): one each, or one per run of neighbors when shared."""
+    w, c = params["width"], params["casing"]
     ending = sorted(ending, key=by_o)
     groups = neighbors(ending, pitch) if shared else [[e] for e in ending]
-    groups = [list(r) for g in groups for _, r in groupby(g, key=lambda e: lw(e[0]))]
     out = []
     for group in groups:
-        (l0, v0), (l1, v1) = group[0], group[-1]
-        r = max(lw(line) for line, _ in group) / 2 + c
-        cap = end_cap(p, d, v0 - lw(l0) / 2 - c, v1 + lw(l1) / 2 + c, r, True, True)
+        v0, v1 = group[0][1], group[-1][1]
+        cap = end_cap(p, d, v0 - w / 2 - c, v1 + w / 2 + c, w / 2 + c, True, True)
         out.append(f'<path d="{path_d(cap, True)}" fill="#fff"/>')
         for k, (line, v) in enumerate(group):
-            w = lw(line)
             cap = end_cap(
                 p, d, v - w / 2, v + w / 2, w / 2, k == 0, k == len(group) - 1
             )
