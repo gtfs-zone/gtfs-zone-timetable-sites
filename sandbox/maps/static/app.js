@@ -79,6 +79,7 @@ function apply(next) {
   state = next;
   if (!state.docs) $("#msg").textContent = "The server is older than this page: restart it.";
   else $("#msg").textContent = state.reload_error || "";
+  renderRunning();
   renderParams();
   renderPanels();
   if (!view && state.frame) fit(state.frame.box);
@@ -86,6 +87,16 @@ function apply(next) {
   applySelection();
   renderHelp();
   if (state.basemap.status === "making") setTimeout(load, 3000);
+}
+
+// What is running: branch, commit, uncommitted files, feed, last reload.
+function renderRunning() {
+  const r = state.running;
+  if (!r) return;
+  $("#running").replaceChildren(
+    el("b", {}, r.branch), ` at ${r.commit}, ${r.uncommitted} uncommitted`,
+    el("br"), `feed ${r.feed.join(" + ")}, reloaded ${r.reloaded}`,
+  );
 }
 
 // Params, stats, issues and errors, one section per group.

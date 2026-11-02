@@ -1,6 +1,8 @@
 """Serve the maps sandbox page: params, stage outcomes and the basemap.
 
-    uv run --group sandbox python -m sandbox.maps.server [port]
+    pnpm run maps
+
+On localhost:8000; a second start while one runs says so and exits.
 
 Holds the MBTA feed, reads and writes params.json, reruns stages on each
 param edit, and extracts a pmtiles basemap around the raw bbox with go-pmtiles.
@@ -8,14 +10,17 @@ param edit, and extracts a pmtiles basemap around the raw bbox with go-pmtiles.
 Hot reload: a watcher reloads every sandbox.maps module but this one when a
 .py file changes (stage caches cleared), rereads params.json when something
 else writes it, and tells the page to reload when static/ changes. The page
-polls /api/version. A change to server.py needs a restart.
+polls /api/version. A change to server.py restarts the process (exec), and
+the page reloads once it answers again.
 """
 
 import ast
+import errno
 import http.server
 import importlib
 import json
 import logging
+import os
 import re
 import subprocess
 import sys
@@ -43,6 +48,7 @@ BASEMAP_MAX_ZOOM = 15
 RANGE = re.compile(r"bytes=(\d+)-(\d*)")
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 
+PORT = 8000
 # Seconds between the watcher's mtime checks.
 WATCH = 1.0
 PACKAGE = "sandbox.maps"
@@ -110,6 +116,7 @@ class Sandbox:
         self.write()
         # Bumped on a code or params.json reload, and on a static/ change.
         self.version = 0
+        self.reloaded = time.strftime("%H:%M:%S")
         self.static_version = 0
         self.reload_error = ""
         self.code = mtimes(sorted(HERE.glob("*.py")))
@@ -154,9 +161,8 @@ class Sandbox:
         old runner and report the error to the page."""
         log.info("code changed (%s): reload", ", ".join(sorted(changed)))
         if "server.py" in changed:
-            self.reload_error = "server.py changed: restart the server"
-            self.version += 1
-            return
+            log.info("server.py changed: restart")
+            os.execv(sys.executable, [sys.executable, "-m", f"{PACKAGE}.server"])
         try:
             plan = reload_plan(changed)
             for name in plan:
@@ -181,6 +187,7 @@ class Sandbox:
             self.reload_error = ""
             self.values = load_values()
             self.write()
+        self.reloaded = time.strftime("%H:%M:%S")
         self.version += 1
 
     def edit(self, group: str, name: str, value: object) -> None:
@@ -221,6 +228,7 @@ class Sandbox:
             "basemap": self.basemap,
             "version": self.version,
             "reload_error": self.reload_error,
+            "running": pipeline.running(self.values) | {"reloaded": self.reloaded},
         }
 
     def ensure_basemap(self, bbox: Bbox) -> None:
@@ -380,10 +388,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    try:
+        httpd = http.server.ThreadingHTTPServer(("localhost", PORT), Handler)
+    except OSError as e:
+        if e.errno != errno.EADDRINUSE:
+            raise
+        sys.exit(f"a maps server already runs on http://localhost:{PORT}/")
     Handler.sandbox = Sandbox()
-    print(f"http://localhost:{port}/")
-    http.server.ThreadingHTTPServer(("localhost", port), Handler).serve_forever()
+    print(f"http://localhost:{PORT}/")
+    httpd.serve_forever()
 
 
 if __name__ == "__main__":

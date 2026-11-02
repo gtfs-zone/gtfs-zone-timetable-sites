@@ -23,7 +23,15 @@ import sys
 from collections import Counter
 
 from sandbox.maps.params import resolve
-from sandbox.maps.pipeline import HERE, SCHEMA, STAGES, load_feed, load_values
+from sandbox.maps.pipeline import (
+    HERE,
+    SCHEMA,
+    STAGES,
+    load_feed,
+    load_values,
+    running,
+    running_line,
+)
 from sandbox.maps.stages import Outcome, Runner
 
 BASELINES = HERE / "baselines"
@@ -127,6 +135,7 @@ def main() -> None:
     stages = STAGES[: names.index(args.until) + 1] if args.until else STAGES
     values = load_values()
     parse_set(args.set, values)
+    print(running_line(running(values)))
     key, feed = load_feed(values["feed"])
     outcomes = Runner(stages).run_all({"feed": (key, feed)}, values)
     summaries = {name: summary(o) for name, o in outcomes.items()}

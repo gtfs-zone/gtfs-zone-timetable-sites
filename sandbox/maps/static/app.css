@@ -28,6 +28,7 @@ main { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
 #down { position: fixed; inset: 0 0 auto 0; z-index: 50; padding: 10px 14px; background: var(--err); color: #fff; font-weight: 600; font-size: 15px; text-align: center; }
 #down[hidden] { display: none; }
 #down code { background: rgba(255,255,255,.2); padding: 1px 4px; border-radius: 3px; }
+#running { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 #msg:not(:empty) { color: var(--err); margin-bottom: 8px; white-space: pre-wrap; }
 
 section.group { border-bottom: 1px solid var(--line); padding: 6px 0 10px; }

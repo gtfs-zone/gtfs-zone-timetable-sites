@@ -4,6 +4,7 @@ Shared by server.py and check.py."""
 import json
 import logging
 import pickle
+import subprocess
 from inspect import cleandoc
 from pathlib import Path
 
@@ -191,6 +192,33 @@ def load_feed(feed: dict) -> tuple[str, Feed]:
         old.unlink()
     pkl.write_bytes(pickle.dumps(feed, protocol=pickle.HIGHEST_PROTOCOL))
     return key, feed
+
+
+def git(*args: str) -> str:
+    out = subprocess.run(
+        ["git", "-C", str(HERE), *args], capture_output=True, text=True, check=True
+    )
+    return out.stdout.strip()
+
+
+def running(values: dict[str, dict]) -> dict[str, object]:
+    """What is running: the branch and commit, uncommitted files under
+    sandbox/, and the feed's route types."""
+    dirty = git("status", "--porcelain", "--", str(HERE.parent)).splitlines()
+    types = [name for name in ROUTE_TYPE if values["feed"][name]]
+    return {
+        "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
+        "commit": git("rev-parse", "--short", "HEAD"),
+        "uncommitted": len(dirty),
+        "feed": types,
+    }
+
+
+def running_line(run: dict[str, object]) -> str:
+    return (
+        f"{run['branch']} at {run['commit']}, {run['uncommitted']} uncommitted"
+        f" under sandbox/, feed {' + '.join(run['feed'])}"
+    )
 
 
 def load_values() -> dict[str, dict]:
