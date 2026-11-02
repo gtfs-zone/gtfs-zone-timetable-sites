@@ -141,7 +141,7 @@ PARAMS = (
         - The next matched sample steps from the last matched one: its
           straight distance is the shape length between them, so detour
           weighs the graph path against it.
-        - Skipped samples stay unmatched (error panel, `unmatched`
+        - Skipped samples stay unmatched (match-error panel, `unmatched`
           issues); the run's pieces go along the shortest graph path.
 
         # Example
@@ -167,7 +167,7 @@ PARAMS = (
         - A sample's error d is its distance to its picked candidate.
         - A run of consecutive samples with d > tol is one `far` issue.
         - A stop whose snap is more than tol from it is a `stop` issue.
-        - The error panel bins d at tol / 4, tol / 2 and tol.
+        - The match-error panel bins d at tol / 4, tol / 2 and tol.
 
         # Example
         tol 20: d 4 m is green, 8 m light green, 15 m orange, 25 m red and
@@ -184,11 +184,11 @@ PARAMS = (
         help="route stroke width",
         doc="""
         # Meaning
-        Drawing only: the stroke width of each route in the routes panel
-        and of the shapes in the error panel.
+        Drawing only: the stroke width of each route in the matched panel
+        and of the shapes in the match-error panel.
 
         # Calculation
-        SVG stroke-width in m, scaling with zoom. The routes panel offsets
+        SVG stroke-width in m, scaling with zoom. The matched panel offsets
         neighbors by width + gap.
 
         # Example
@@ -206,7 +206,7 @@ PARAMS = (
         doc="""
         # Meaning
         Drawing only: the space between the strokes of routes on one edge
-        in the routes panel.
+        in the matched panel.
 
         # Calculation
         - Pitch = width + gap.
@@ -861,7 +861,7 @@ def keys(params: dict) -> dict[str, list[Key]]:
         )
     ]
     return {
-        "routes": [
+        "matched": [
             Key(
                 line_swatch("#c0392b", 4),
                 "route",
@@ -880,7 +880,7 @@ def keys(params: dict) -> dict[str, list[Key]]:
             ),
             skeleton_row,
         ],
-        "error": [
+        "match-error": [
             *bins,
             Key(
                 line_swatch(UNMATCHED_COLOR, 4, "4 4"),
@@ -974,8 +974,8 @@ def run(params: dict, raw: Raw, pairs: Pairs, skeleton: Skeleton) -> Result:
     lap("snap")
     color = colors(sorted({p.route_id for p in raw.patterns}))
     panels = {
-        "routes": routes_panel(raw, net, data, params, color),
-        "error": error_panel(raw, net, data, params),
+        "matched": routes_panel(raw, net, data, params, color),
+        "match-error": error_panel(raw, net, data, params),
     }
     lap("draw")
     samples = [s for m in matches.values() for part in m.parts for s in part]

@@ -141,7 +141,7 @@ def run(params: dict) -> Result:
         "slide issues": sum(i.kind == "slide" for i in issues),
     }
     data = Styled(params, built)
-    return Result({"style": panel}, stats, issues, data, key={"style": key(params)})
+    return Result({"scenes": panel}, stats, issues, data, key={"scenes": key(params)})
 
 
 STAGE = Stage("style", PARAMS, (), run, __doc__)

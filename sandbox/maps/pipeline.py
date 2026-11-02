@@ -84,11 +84,8 @@ VIEW = (
     Param(
         "panels",
         "strings",
-        (
-            "graph_layout/style",
-            "graph_corr/corridors",
-        ),
-        help="map panels shown, as stage/panel keys",
+        ("map", "corridors"),
+        help="map panels shown, by panel key",
         doc="""
         # Meaning
         Which stage panels the page shows. No stage reads it: every stage
@@ -100,7 +97,7 @@ VIEW = (
         - A hidden panel drops its basemap, so fewer WebGL contexts are open.
 
         # Example
-        ["skeleton/graph"] shows only the skeleton graph panel.
+        ["skeleton"] shows only the skeleton panel.
         """,
     ),
 )
@@ -147,7 +144,7 @@ STAGES = (
     graph_corr.STAGE,
     graph_layout.STAGE,
 )
-BRANCHES = {s.name: s.branch for s in STAGES}
+INPUTS = {s.name: s.inputs for s in STAGES}
 SCHEMA = {"view": VIEW, "feed": FEED} | {s.name: s.params for s in STAGES}
 DOCS = {"view": cleandoc(VIEW_DOC), "feed": cleandoc(FEED_DOC)} | {
     s.name: cleandoc(s.doc) for s in STAGES

@@ -140,7 +140,7 @@ PARAMS = (
           edges joined). Rounds repeat until none is removed.
         - An edge with both ends degree 1 under spur (a small piece) goes too.
         - A self-loop is never a spur.
-        - Removed edges are drawn red in the graph panel.
+        - Removed edges are drawn red in the skeleton panel.
 
         # Example
         A 12 m branch off a curve's outside is pruned in round 1; its junction
@@ -198,7 +198,7 @@ PARAMS = (
         doc="""
         # Meaning
         Drawing only: the stroke width of edges, spurs and removed edges in the
-        graph panel.
+        skeleton panel.
 
         # Calculation
         SVG stroke-width in m, scaling with zoom.
@@ -217,7 +217,7 @@ PARAMS = (
         help="graph node radius",
         doc="""
         # Meaning
-        Drawing only: the radius of node dots in the graph panel.
+        Drawing only: the radius of node dots in the skeleton panel.
 
         # Calculation
         SVG r in m, scaling with zoom; a node traced from several px
@@ -688,7 +688,7 @@ def keys() -> dict[str, list[Key]]:
             Key(line_swatch(GRAY, 1.5), "pattern", "each kept pattern's shape"),
             extent_row,
         ],
-        "skeleton": [
+        "centerlines": [
             Key(line_swatch(mask, 10, opacity=0.2), "mask", "as in the mask panel"),
             Key(line_swatch("#000", 2), "chain px", "skeleton px with 2 neighbors"),
             Key(
@@ -699,7 +699,7 @@ def keys() -> dict[str, list[Key]]:
             ),
             extent_row,
         ],
-        "graph": [
+        "skeleton": [
             Key(line_swatch(EDGE_COLOR, 2), "edge", "kept edge between two nodes"),
             Key(
                 line_swatch(SPUR_COLOR, 2),
@@ -775,8 +775,8 @@ def run(params: dict, raw: Raw) -> Result:
     degree = Counter(n for e in sk.edges.values() for n in (e.a, e.b))
     panels = {
         "mask": mask_panel(raw, g, mask),
-        "skeleton": skeleton_panel(g, mask, skel),
-        "graph": graph_panel(sk, mask, params),
+        "centerlines": skeleton_panel(g, mask, skel),
+        "skeleton": graph_panel(sk, mask, params),
     }
     lap("draw")
     stats = {

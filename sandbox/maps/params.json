@@ -3,10 +3,10 @@
     "m_per_px": 2,
     "basemap": true,
     "panels": [
-      "graph_skel/graph",
-      "graph_corr/corridors",
-      "graph_layout/style",
-      "style/style"
+      "graph",
+      "corridors",
+      "map",
+      "scenes"
     ]
   },
   "feed": {

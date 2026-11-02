@@ -7,7 +7,6 @@
   --err: #b00020;
   --hover: #e67e00;
   --sel: #d0021b;
-  --branch: #2a6fb0;
   font: 13px/1.4 system-ui, sans-serif;
   color: var(--fg);
 }
@@ -29,13 +28,14 @@ main { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
 #down[hidden] { display: none; }
 #down code { background: rgba(255,255,255,.2); padding: 1px 4px; border-radius: 3px; }
 #running { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#dag { margin-bottom: 8px; }
+#dag summary { cursor: pointer; font-weight: bold; }
+#dag-svg svg { max-width: 100%; height: auto; }
 #msg:not(:empty) { color: var(--err); margin-bottom: 8px; white-space: pre-wrap; }
 
 section.group { border-bottom: 1px solid var(--line); padding: 6px 0 10px; }
 section.group h2 { font-size: 14px; margin: 0 0 6px; display: flex; justify-content: space-between; }
 section.group h2 small { color: var(--muted); font-weight: normal; }
-section.group.branch { border-left: 3px solid var(--branch); padding-left: 6px; }
-section.group h2 small.branch { color: var(--branch); margin-right: auto; margin-left: 6px; }
 .param { display: grid; grid-template-columns: 90px 1fr; gap: 4px; align-items: center; margin: 3px 0; }
 button.name { all: unset; cursor: help; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dotted var(--muted); justify-self: start; }
 button.name:hover { color: var(--hover); }

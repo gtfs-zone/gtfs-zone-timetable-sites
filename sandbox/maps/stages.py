@@ -75,7 +75,6 @@ class Stage:
     inputs: tuple[str, ...]
     run: Callable[..., Result]
     doc: str = ""  # overview, in Param.doc's format
-    branch: str = ""  # branch name, empty on the main line
 
 
 @dataclass
@@ -99,6 +98,7 @@ class Runner:
         keys = {name: key for name, (key, _) in roots.items()}
         data = {name: value for name, (_, value) in roots.items()}
         out: dict[str, Outcome] = {}
+        owner: dict[str, str] = {}  # panel key -> stage, keys unique
         for stage in self.stages:
             if any(i not in data for i in stage.inputs):
                 out[stage.name] = Outcome(stale=True)
@@ -119,6 +119,9 @@ class Runner:
             if outcome.result is not None:
                 keys[stage.name] = key
                 data[stage.name] = outcome.result.data
+                for p in outcome.result.panels:
+                    if owner.setdefault(p, stage.name) != stage.name:
+                        raise ValueError(f"panel {p} from {owner[p]} and {stage.name}")
         return out
 
     @staticmethod

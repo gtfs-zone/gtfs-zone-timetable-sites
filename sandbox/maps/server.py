@@ -277,7 +277,7 @@ class Sandbox:
 def stage_json(name: str, o: stages.Outcome) -> dict:
     out: dict[str, object] = {
         "name": name,
-        "branch": pipeline.BRANCHES[name],
+        "inputs": list(pipeline.INPUTS[name]),
         "ms": o.ms,
         "stale": o.stale,
         "error": o.error,

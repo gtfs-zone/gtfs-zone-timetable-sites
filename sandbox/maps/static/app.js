@@ -80,6 +80,7 @@ function apply(next) {
   if (!state.docs) $("#msg").textContent = "The server is older than this page: restart it.";
   else $("#msg").textContent = state.reload_error || "";
   renderRunning();
+  renderDag();
   renderParams();
   renderPanels();
   if (!view && state.frame) fit(state.frame.box);
@@ -99,6 +100,37 @@ function renderRunning() {
   );
 }
 
+// Pipeline DAG: stages from their inputs, each stage's panel keys under it;
+// clicking a key shows or hides that panel. Redrawn only when it changes.
+mermaid.initialize({ startOnLoad: false, securityLevel: "loose", theme: "neutral" });
+let dagText = "";
+window.togglePanel = (key) => {
+  const shown = state.values.view.panels;
+  post("view", "panels", shown.includes(key) ? shown.filter((k) => k !== key) : [...shown, key]);
+};
+async function renderDag() {
+  const shown = new Set(state.values.view.panels);
+  const lines = ["flowchart TD", "  classDef panel fill:#fff,stroke:#999", "  classDef on fill:#ffe9a8,stroke:#b58900"];
+  const roots = new Set(state.stages.flatMap((s) => s.inputs).filter((i) => !state.stages.some((s) => s.name === i)));
+  for (const r of roots) lines.push(`  S_${r}[(${r})]`);
+  state.stages.forEach((stage, i) => {
+    lines.push(`  S_${stage.name}[${stage.name}]`);
+    for (const inp of stage.inputs) lines.push(`  S_${inp} --> S_${stage.name}`);
+    stageKeys(stage).forEach((key, j) => {
+      const id = `P_${i}_${j}`;
+      lines.push(`  ${id}([${key}]):::${shown.has(key) ? "on" : "panel"}`);
+      lines.push(`  S_${stage.name} -.- ${id}`);
+      lines.push(`  click ${id} call togglePanel("${key}")`);
+    });
+  });
+  const text = lines.join("\n");
+  if (text === dagText) return;
+  dagText = text;
+  const { svg, bindFunctions } = await mermaid.render("dag-graph", text);
+  $("#dag-svg").innerHTML = svg;
+  bindFunctions?.($("#dag-svg"));
+}
+
 // Params, stats, issues and errors, one section per group.
 
 function renderParams() {
@@ -110,8 +142,7 @@ function renderParams() {
     const head = el("h2", {}, el("button", { type: "button", class: "name", onclick: () => openHelp({ group }) }, group));
     if (stage) head.append(el("small", {}, stage.stale ? "stale" : `${stage.ms} ms`));
     if (group === "view") head.append(el("small", {}, `basemap ${state.basemap.status}`));
-    if (stage?.branch) head.firstChild.after(el("small", { class: "branch" }, `branch ${stage.branch}`));
-    const sec = el("section", { class: stage?.branch ? "group branch" : "group" }, head);
+    const sec = el("section", { class: "group" }, head);
     for (const p of schema) sec.append(paramRow(group, p, state.values[group][p.name], mpp));
     if (stage) stageInfo(sec, stage);
     groups.append(sec);
@@ -239,8 +270,8 @@ function renderHelp() {
 
 // A panel's key rows from its stage, then the page's hover and selection colors.
 function keyNodes(panel) {
-  const [stageName, name] = panel.split("/");
-  const rows = state.stages.find((s) => s.name === stageName)?.key?.[name] ?? [];
+  const stageName = panels.get(panel)?.stage;
+  const rows = state.stages.find((s) => s.name === stageName)?.key?.[panel] ?? [];
   const css = getComputedStyle(document.documentElement);
   const page = [
     ["hover", "--hover", "hovered object, and the same id in every panel and the side"],
@@ -310,17 +341,15 @@ function docNodes(text) {
 function renderPanels() {
   const maps = $("#maps");
   for (const stage of state.stages) {
-    const names = stage.panels ? Object.keys(stage.panels) : [...panels.keys()]
-      .filter((k) => k.startsWith(`${stage.name}/`)).map((k) => k.split("/")[1]);
-    for (const name of names) {
-      const key = `${stage.name}/${name}`;
+    for (const key of stageKeys(stage)) {
       let p = panels.get(key);
       if (!p) {
-        p = makePanel(key, stage.branch);
+        p = makePanel(key);
+        p.stage = stage.name;
         panels.set(key, p);
         maps.append(p.el);
       }
-      const html = stage.panels ? stage.panels[name] : p.html;
+      const html = stage.panels ? stage.panels[key] : p.html;
       if (html !== p.html) {
         p.svg.innerHTML = scopeIds(html, key);
         p.html = html;
@@ -337,9 +366,14 @@ function renderPanels() {
 // Every stage panel key in pipeline order, including those of a failed or
 // stale stage still on the page.
 function panelKeys() {
-  return state.stages.flatMap((stage) => stage.panels
-    ? Object.keys(stage.panels).map((name) => `${stage.name}/${name}`)
-    : [...panels.keys()].filter((k) => k.startsWith(`${stage.name}/`)));
+  return state.stages.flatMap(stageKeys);
+}
+
+// A stage's panel keys: from its result, else those still on the page.
+function stageKeys(stage) {
+  return stage.panels
+    ? Object.keys(stage.panels)
+    : [...panels.entries()].filter(([, p]) => p.stage === stage.name).map(([k]) => k);
 }
 
 // Panel SVG with its def ids and url(#) refs prefixed by the panel key: the
@@ -349,13 +383,13 @@ function scopeIds(html, key) {
   return html.replace(/(?<![\w-])id="/g, `id="${ns}`).replace(/url\(#/g, `url(#${ns}`);
 }
 
-function makePanel(key, branch) {
+function makePanel(key) {
   const svg = document.createElementNS(SVGNS, "svg");
   const base = el("div", { class: "base" });
   const badge = el("div", { class: "badge" });
   const p = { svg, base, badge, map: null, mapUrl: null, html: null };
   const keyButton = el("button", { type: "button", class: "keybtn", onclick: () => openHelp({ panel: key }) }, "Key");
-  p.el = el("div", { class: "panel" }, base, svg, el("div", { class: "title" }, branch ? `${key} (branch ${branch})` : key), badge, keyButton);
+  p.el = el("div", { class: "panel" }, base, svg, el("div", { class: "title" }, key), badge, keyButton);
   panZoom(svg);
   hover(svg);
   return p;

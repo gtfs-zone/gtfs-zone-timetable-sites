@@ -384,13 +384,13 @@ def run(
     return Result(
         {
             "layout": panel(cs, feed, params, flagged) + "".join(parts),
-            "style": drawn.panels["style"],
+            "map": drawn.panels["style"],
         },
         stats,
         issues,
         Layout(cs, params),
         raw.frame,
-        key={"layout": key, "style": drawn.key["style"]},
+        key={"layout": key, "map": drawn.key["style"]},
     )
 
 

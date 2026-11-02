@@ -117,7 +117,7 @@ PARAMS = (
         help="pattern stroke width",
         doc="""
         # Meaning
-        Drawing only: the gray stroke width of every pattern in the raw panel.
+        Drawing only: the gray stroke width of every pattern in the shapes panel.
 
         # Calculation
         The SVG stroke-width in m, so it grows and shrinks with zoom like the
@@ -137,7 +137,7 @@ PARAMS = (
         help="stop dot radius",
         doc="""
         # Meaning
-        Drawing only: the radius of the white stop circles in the raw panel.
+        Drawing only: the radius of the white stop circles in the shapes panel.
 
         # Calculation
         SVG r in m, scaling with zoom. The border (dot_border) is centered on
@@ -383,7 +383,12 @@ def run(params: dict, feed: Feed) -> Result:
         Key(dot_swatch("#fff", "#333"), "stop", "a stop any kept pattern serves"),
     ]
     return Result(
-        {"raw": svg(feed, data, params)}, stats, issues, data, frame, key={"raw": key}
+        {"shapes": svg(feed, data, params)},
+        stats,
+        issues,
+        data,
+        frame,
+        key={"shapes": key},
     )
 
 
