@@ -97,7 +97,16 @@ function renderRunning() {
   $("#running").replaceChildren(
     el("b", {}, r.branch), ` at ${r.commit}, ${r.uncommitted} uncommitted`,
     el("br"), `feed ${r.feed.join(" + ")}, reloaded ${r.reloaded}`,
+    el("br"), beforeText(state.before),
   );
+}
+
+function beforeText(b) {
+  if (!b || b.status === "same") return "before: none (this is the accepted commit)";
+  const head = `before: ${b.branch} at ${b.commit}`;
+  if (b.status === "running") return `${head}, running`;
+  if (b.status === "failed") return `${head}, failed: ${b.error}`;
+  return `${head}, ready`;
 }
 
 // Pipeline DAG: stages from their inputs, each stage's panel keys under it;
@@ -270,8 +279,9 @@ function renderHelp() {
 
 // A panel's key rows from its stage, then the page's hover and selection colors.
 function keyNodes(panel) {
-  const stageName = panels.get(panel)?.stage;
-  const rows = state.stages.find((s) => s.name === stageName)?.key?.[panel] ?? [];
+  const p = panels.get(panel);
+  const from = p?.before ? state.before?.stages ?? [] : state.stages;
+  const rows = from.find((s) => s.name === p?.stage)?.key?.[p?.key ?? panel] ?? [];
   const css = getComputedStyle(document.documentElement);
   const page = [
     ["hover", "--hover", "hovered object, and the same id in every panel and the side"],
@@ -344,8 +354,9 @@ function renderPanels() {
     for (const key of stageKeys(stage)) {
       let p = panels.get(key);
       if (!p) {
-        p = makePanel(key);
+        p = makePanel(key, key);
         p.stage = stage.name;
+        p.key = key;
         panels.set(key, p);
         maps.append(p.el);
       }
@@ -361,6 +372,42 @@ function renderPanels() {
       basemap(p);
     }
   }
+  renderBefore();
+}
+
+// Before panels: the accepted line's drawing of each shown panel, right
+// after the panel itself. Hidden when there is no before (on the accepted
+// commit with nothing uncommitted) or it is not ready.
+function renderBefore() {
+  const b = state.before;
+  const ready = b?.status === "ready";
+  for (const [k, p] of panels) if (p.before && !ready) p.el.hidden = true;
+  if (!ready) return;
+  for (const stage of b.stages) {
+    for (const [key, html] of Object.entries(stage.panels ?? {})) {
+      const bk = `${key}~before`;
+      let p = panels.get(bk);
+      if (!p) {
+        p = makePanel(bk, `${key} before`);
+        Object.assign(p, { stage: stage.name, key, before: true });
+        panels.set(bk, p);
+        p.el.classList.add("before");
+      }
+      const after = panels.get(key);
+      if (after) after.el.after(p.el);
+      else $("#maps").append(p.el);
+      if (html !== p.html) {
+        p.svg.innerHTML = scopeIds(html, bk);
+        p.html = html;
+      }
+      p.badge.textContent = stage.error ? "error" : "";
+      p.el.hidden = !state.values.view.panels.includes(key);
+      basemap(p);
+    }
+  }
+  for (const [k, p] of panels) {
+    if (p.before && !b.stages.some((s) => s.panels && p.key in s.panels)) p.el.hidden = true;
+  }
 }
 
 // Every stage panel key in pipeline order, including those of a failed or
@@ -373,7 +420,7 @@ function panelKeys() {
 function stageKeys(stage) {
   return stage.panels
     ? Object.keys(stage.panels)
-    : [...panels.entries()].filter(([, p]) => p.stage === stage.name).map(([k]) => k);
+    : [...panels.entries()].filter(([, p]) => p.stage === stage.name && !p.before).map(([k]) => k);
 }
 
 // Panel SVG with its def ids and url(#) refs prefixed by the panel key: the
@@ -383,13 +430,13 @@ function scopeIds(html, key) {
   return html.replace(/(?<![\w-])id="/g, `id="${ns}`).replace(/url\(#/g, `url(#${ns}`);
 }
 
-function makePanel(key) {
+function makePanel(key, title) {
   const svg = document.createElementNS(SVGNS, "svg");
   const base = el("div", { class: "base" });
   const badge = el("div", { class: "badge" });
   const p = { svg, base, badge, map: null, mapUrl: null, html: null };
   const keyButton = el("button", { type: "button", class: "keybtn", onclick: () => openHelp({ panel: key }) }, "Key");
-  p.el = el("div", { class: "panel" }, base, svg, el("div", { class: "title" }, key), badge, keyButton);
+  p.el = el("div", { class: "panel" }, base, svg, el("div", { class: "title" }, title), badge, keyButton);
   panZoom(svg);
   hover(svg);
   return p;

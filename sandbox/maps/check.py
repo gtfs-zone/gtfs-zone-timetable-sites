@@ -10,6 +10,8 @@ without the page.
     --diff NAME               print only what differs from baselines/NAME.json
     --issues stage[:kind]     list that stage's issues (text and target)
     --limit N                 issues listed (default 20)
+    --json PATH               write every stage's outcome as the server sends
+                              it (panels, stats, issues, keys) to PATH
 
 Per stage: ms, issue counts by kind, scalar stats and a short hash per
 panel, so an unchanged panel is byte-identical.
@@ -21,6 +23,7 @@ import json
 import logging
 import sys
 from collections import Counter
+from pathlib import Path
 
 from sandbox.maps.params import resolve
 from sandbox.maps.pipeline import (
@@ -31,6 +34,7 @@ from sandbox.maps.pipeline import (
     load_values,
     running,
     running_line,
+    stage_json,
 )
 from sandbox.maps.stages import Outcome, Runner
 
@@ -127,6 +131,7 @@ def main() -> None:
     ap.add_argument("--diff")
     ap.add_argument("--issues")
     ap.add_argument("--limit", type=int, default=20)
+    ap.add_argument("--json")
     args = ap.parse_args()
 
     names = [s.name for s in STAGES]
@@ -168,6 +173,12 @@ def main() -> None:
         for i in found[: args.limit]:
             print(f"  [{i.kind}] {i.text}" + (f" ({i.target})" if i.target else ""))
 
+    if args.json:
+        out = {
+            "running": running(values),
+            "stages": [stage_json(name, o) for name, o in outcomes.items()],
+        }
+        Path(args.json).write_text(json.dumps(out))
     if args.save:
         BASELINES.mkdir(exist_ok=True)
         out = {"set": args.set, "values": values, "stages": summaries}

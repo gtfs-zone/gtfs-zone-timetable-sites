@@ -29,6 +29,7 @@ main { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
 #down code { background: rgba(255,255,255,.2); padding: 1px 4px; border-radius: 3px; }
 #running { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 #dag { margin-bottom: 8px; }
+.panel.before .title { background: #fde2e2; }
 #dag summary { cursor: pointer; font-weight: bold; }
 #dag-svg svg { max-width: 100%; height: auto; }
 #msg:not(:empty) { color: var(--err); margin-bottom: 8px; white-space: pre-wrap; }

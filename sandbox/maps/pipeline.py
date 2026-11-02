@@ -5,6 +5,7 @@ import json
 import logging
 import pickle
 import subprocess
+from dataclasses import asdict
 from inspect import cleandoc
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from sandbox.maps import (
     style,
 )
 from sandbox.maps.params import Param
+from sandbox.maps.stages import Outcome
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +30,8 @@ HERE = Path(__file__).parent
 CACHE = HERE.parent / "cache"
 PARAMS_FILE = HERE / "params.json"
 FEED_ID = "f-1f748c5476"  # MBTA
+ACCEPTED = "exp/maps-sandbox"  # the accepted line, shown as before
+BEFORE = HERE.parent / ".before"  # git worktree of ACCEPTED's commit
 # feed param -> GTFS route_type
 ROUTE_TYPE = {"tram": 0, "subway": 1, "rail": 2, "bus": 3}
 
@@ -189,6 +193,25 @@ def load_feed(feed: dict) -> tuple[str, Feed]:
         old.unlink()
     pkl.write_bytes(pickle.dumps(feed, protocol=pickle.HIGHEST_PROTOCOL))
     return key, feed
+
+
+def stage_json(name: str, o: Outcome) -> dict:
+    out: dict[str, object] = {
+        "name": name,
+        "inputs": list(INPUTS[name]),
+        "ms": o.ms,
+        "stale": o.stale,
+        "error": o.error,
+    }
+    if o.result is not None:
+        out |= {
+            "panels": o.result.panels,
+            "stats": o.result.stats,
+            "issues": [asdict(i) for i in o.result.issues],
+            "side": o.result.side,
+            "key": {p: [asdict(k) for k in rows] for p, rows in o.result.key.items()},
+        }
+    return out
 
 
 def git(*args: str) -> str:

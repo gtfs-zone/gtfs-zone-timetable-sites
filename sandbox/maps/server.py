@@ -28,7 +28,7 @@ import threading
 import time
 import traceback
 import urllib.request
-from dataclasses import asdict
+from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -104,6 +104,70 @@ def reload_plan(changed: set[str]) -> list[str]:
     return out
 
 
+class Before:
+    """The accepted line's outcomes: its commit checked out in a worktree
+    (BEFORE, sharing sandbox/cache) and run by its own check --json with
+    its own params.json, in a thread. done() is called when one finishes."""
+
+    def __init__(self, done: Callable[[], None]) -> None:
+        self.done = done
+        self.want = ""  # commit asked for
+        self.busy = False
+        self.result: dict[str, object] = {"status": "none", "commit": ""}
+
+    def ensure(self, run: dict) -> dict[str, object]:
+        """The before outcome for this run: none when the working tree is
+        the accepted commit itself, else the latest result, starting a
+        build when the accepted commit moved."""
+        commit = pipeline.git("rev-parse", "--short", pipeline.ACCEPTED)
+        if (
+            run["branch"] == pipeline.ACCEPTED
+            and run["commit"] == commit
+            and not run["uncommitted"]
+        ):
+            return {"status": "same", "commit": commit}
+        self.want = commit
+        if not self.busy and self.result["commit"] != commit:
+            self.busy = True
+            self.result = {"status": "running", "commit": commit}
+            threading.Thread(target=self.build, daemon=True).start()
+        return self.result
+
+    def build(self) -> None:
+        while True:
+            commit = self.want
+            try:
+                self.result = self.run(commit)
+            except Exception as e:
+                log.exception("before failed")
+                self.result = {"status": "failed", "commit": commit, "error": str(e)}
+            if self.want == commit:
+                break
+        self.busy = False
+        self.done()
+
+    @staticmethod
+    def run(commit: str) -> dict[str, object]:
+        wt = pipeline.BEFORE
+        if (wt / ".git").exists():
+            pipeline.git("-C", str(wt), "checkout", "--detach", "--force", commit)
+        else:
+            pipeline.git("worktree", "add", "--detach", str(wt), commit)
+        link = wt / "sandbox" / "cache"
+        if not link.exists():
+            link.symlink_to(CACHE)
+        out = CACHE / "before.json"
+        out.unlink(missing_ok=True)
+        log.info("before: running check at %s", commit)
+        cmd = [sys.executable, "-m", f"{PACKAGE}.check", "--json", str(out)]
+        p = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=1800)
+        if not out.exists():
+            tail = "\n".join((p.stderr or p.stdout).strip().splitlines()[-6:])
+            return {"status": "failed", "commit": commit, "error": tail}
+        data = json.loads(out.read_text())
+        return {"status": "ready", "commit": commit, "stages": data["stages"]}
+
+
 class Sandbox:
     """The feed, the param values and the basemap extract, behind one lock."""
 
@@ -113,6 +177,7 @@ class Sandbox:
         self.values = load_values()
         self.feed_types: tuple[int, ...] = ()
         self.ensure_feed()
+        self.before = Before(self.before_done)
         self.write()
         # Bumped on a code or params.json reload, and on a static/ change.
         self.version = 0
@@ -202,6 +267,10 @@ class Sandbox:
         self.values[group][name] = value
         self.write()
 
+    def before_done(self) -> None:
+        with self.lock:
+            self.version += 1
+
     def ensure_feed(self) -> None:
         """Load the feed again when the feed group's types changed."""
         types = pipeline.route_types(self.values["feed"])
@@ -211,6 +280,7 @@ class Sandbox:
 
     def state(self) -> dict:
         self.ensure_feed()
+        run = pipeline.running(self.values)
         outcomes = self.runner.run_all(
             {"feed": (self.feed_key, self.feed)}, self.values
         )
@@ -223,13 +293,27 @@ class Sandbox:
             },
             "docs": pipeline.DOCS,
             "values": self.values,
-            "stages": [stage_json(name, o) for name, o in outcomes.items()],
+            "stages": [pipeline.stage_json(name, o) for name, o in outcomes.items()],
             "frame": raw_result and frame_json(raw_result.frame),
             "basemap": self.basemap,
             "version": self.version,
             "reload_error": self.reload_error,
-            "running": pipeline.running(self.values) | {"reloaded": self.reloaded},
+            "running": run | {"reloaded": self.reloaded},
+            "before": self.before_json(run),
         }
+
+    def before_json(self, run: dict) -> dict[str, object]:
+        """The before outcome, its stages' panels only those shown."""
+        out = dict(self.before.ensure(run)) | {"branch": pipeline.ACCEPTED}
+        shown = set(self.values["view"]["panels"])
+        if "stages" in out:
+            out["stages"] = [
+                s | {"panels": {k: v for k, v in s["panels"].items() if k in shown}}
+                if "panels" in s
+                else s
+                for s in out["stages"]
+            ]
+        return out
 
     def ensure_basemap(self, bbox: Bbox) -> None:
         """Start extracting the basemap for bbox unless it is current or cached."""
@@ -272,25 +356,6 @@ class Sandbox:
         with self.lock:
             if self.basemap_name == name:
                 self.basemap = status
-
-
-def stage_json(name: str, o: stages.Outcome) -> dict:
-    out: dict[str, object] = {
-        "name": name,
-        "inputs": list(pipeline.INPUTS[name]),
-        "ms": o.ms,
-        "stale": o.stale,
-        "error": o.error,
-    }
-    if o.result is not None:
-        out |= {
-            "panels": o.result.panels,
-            "stats": o.result.stats,
-            "issues": [asdict(i) for i in o.result.issues],
-            "side": o.result.side,
-            "key": {p: [asdict(k) for k in rows] for p, rows in o.result.key.items()},
-        }
-    return out
 
 
 def frame_json(frame: Frame) -> dict:
