@@ -96,6 +96,7 @@
   "cuts": {
     "scale": 1.0
   },
+  "merge": {},
   "bands": {},
   "graph_layout": {
     "min_edge": 30.0,

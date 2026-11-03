@@ -198,3 +198,24 @@ overcounts where a bundle fans out of its pin.
   j352-(j346-j359) and j354-(j346-j359) 0 of 11.5 (pins touching the
   line).
 - The stage takes about 4 s at any scale (+0.3 s).
+
+## Stage `merge`, 2026-11-03
+
+Contraction by failing cuts: stage `merge` after cuts merges the nodes of
+the worst failure (most short), a cut or collision its two nodes, a
+clearance the node and the corridor's nearer end, at the members'
+line-weighted mean, and retests until nothing fails; `bands` reads its
+graph. The retest is incremental (only changed pins' cuts, and changed
+corridors' lines on the rest) and matched cuts' full test at every step at
+scale 1.
+
+- Scale 1: 22 merges, all by clearance (both node-pair failures went with
+  them), 17 merged nodes (largest 74614+j410+j419+j431+j438, 5 nodes),
+  moves median 40 m, max 132 m (1224+j560). 283 nodes, 431 corridors.
+  `bands` draws: 50 piece nodes, 72 bands, none bent, none stacked.
+  About 15 s (4 s of it the final full test).
+- Scale 2 and 4 raise on the first merge: the mean moves a node far
+  enough that one of its corridors crosses another away from any node
+  (scale 2: j188+j206, 303 m apart, makes j166-j188+j206 cross
+  j174-j189; scale 4: j193+j209 the same way). Rule 1 breaks, so the rule
+  as it stands does not hold past scale 1.

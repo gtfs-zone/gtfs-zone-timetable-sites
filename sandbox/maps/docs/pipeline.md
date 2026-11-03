@@ -15,7 +15,8 @@ Issue counts and stats are in `baselines/main.json` (`check --diff main`).
 | graph_contract | graph_contract.py | graph_skel, style | `Graph` | short edges, close stops and big stops contracted; no panel |
 | graph_corr | graph_corr.py | feed, raw, graph_contract | `Corridors` | pass-through nodes folded into straight corridors, slot order |
 | cuts | cuts.py | raw, graph_corr, style | `Cuts(pins, failing, clear, pitch, cas)` | cut test with pins on graph_corr's corridors at `scale` x the style's widths, pin to pin and pin to corridor; panel `cuts` |
-| bands | bands.py | raw, graph_corr, cuts | - | the NE corner's corridors as tight bands around other nodes' pins at cuts' widths; raises on a failing cut or clearance there; panel `bands` |
+| merge | merge.py | raw, graph_corr, cuts | `Merged(graph, cuts, members, steps)` | nodes of failing cuts and clearances merged worst first, retested after each, until cuts' test passes; panel `merged` |
+| bands | bands.py | raw, merge | - | merge's graph: the NE corner's corridors as tight bands around other nodes' pins at cuts' widths; raises on a failing cut or clearance there; panel `bands` |
 | graph_layout | graph_layout.py (+ graph_style) | feed, raw, graph_corr, style | `Layout(corridors, params)` | kept nodes moved for room at turns; panels `layout` and `map` |
 
 Library modules with no stage: graph.py (types, rule issues,
@@ -24,7 +25,7 @@ transfers at stop nodes), order.py (slot order rule).
 
 ## Cost (2026-11-02, bbox 5.8 x 7.8 km, all route types)
 
-`check`: skeleton about 9 s, match about 7 s, cuts about 4 s, bands about 0.1 s (2026-11-03),
+`check`: skeleton about 9 s, match about 7 s, cuts about 4 s, merge about 15 s at scale 1, bands about 0.1 s (2026-11-03),
 graph_layout about 3 s, the rest under 1 s each; peak about 2 GB. The before side runs the same
 in its own process, about 30 s.
 
@@ -49,6 +50,7 @@ in its own process, about 30 s.
 | graph_contract.py | 3.2k | stage graph_contract (`contract`, `clusters`), `slot_order` |
 | graph_corr.py | 2.5k | stage graph_corr (`corridors`, `panel`) |
 | cuts.py | 3.9k | stage cuts (`Cuts`, `crossing_lines`, `test`, `clearance`, `issues`, `panel`) |
+| merge.py | 4.1k | stage merge (`State` incremental pin cuts, `contract`, `panel`) |
 | bands.py | 4.0k | stage bands (`hulls`, `funnel`, `tight`, `facing`, `route`, `verify`, `panel`) |
 | graph_style.py | 5.9k | `scene`, transfer covers and bars, `terminate`, `run` (the drawing) |
 | graph_layout.py | 4.0k | stage graph_layout (`ends`, `system`, `solve`, `moved`, `laid_out`) |

@@ -1,18 +1,18 @@
-"""Stage `bands`: graph_corr's corridors in the bbox's NE corner as tight
-bands around the other nodes' pins, at cuts' widths.
+"""Stage `bands`: merge's corridors in the bbox's NE corner as tight bands
+around the other nodes' pins, at cuts' widths.
 
 # Meaning
 The drawing topological routing gives once the cut test passes: each
 corridor keeps the topology of its straight line (which side of every
 other node it passes) and is pulled tight around the nodes in its way.
 Where bands wrap one node they stack as concentric arcs, each at the
-widths inside it. A first look on a small piece, at real positions; `map`
-is graph_layout's drawing at moved positions.
+widths inside it. A first look on a small piece, at merge's positions;
+`map` is graph_layout's drawing at moved positions.
 
 # Calculation
 - Piece: the 2500 m square in the bbox's NE corner; its nodes are those
   inside, its bands the corridors with both nodes inside. A failing cut or
-  clearance (cuts' issues) at a piece node raises.
+  clearance in merge's test at a piece node raises.
 - Widths: cuts' pitch and casing; a band of N lines is N x pitch + casing
   wide. A node's feature is the convex hull of its pins (cuts' bars). A
   band ends flat at its pins, so for band a-b each hull is clipped to the
@@ -61,7 +61,7 @@ from shapely import affinity
 from sandbox.maps.cuts import Cuts
 from sandbox.maps.geo import Xy
 from sandbox.maps.graph import NODE, Graph
-from sandbox.maps.graph_corr import Corridors
+from sandbox.maps.merge import Merged
 from sandbox.maps.raw import Raw
 from sandbox.maps.stages import Key, Result, Stage, dot_swatch, line_swatch
 
@@ -203,10 +203,9 @@ def facing(g: Graph, e: Seg, feats: dict, reach: float) -> dict:
 
 
 def route(
-    cs: Corridors, cuts: Cuts, bands: list[Seg], feats: dict
+    g: Graph, cuts: Cuts, bands: list[Seg], feats: dict
 ) -> tuple[dict[Seg, list[tuple]], dict[str, list[Seg]], int]:
     """Each band's path, the bands wrapping each node, and the rounds."""
-    g = cs.graph
     width = {e: len(g.edges[e].routes) * cuts.pitch + cuts.cas for e in bands}
     lines = {e: len(g.edges[e].routes) for e in bands}
     straight = {
@@ -273,11 +272,10 @@ def route(
     raise ValueError(f"band wraps did not settle in {ROUNDS} rounds: {moved}")
 
 
-def verify(cs: Corridors, cuts: Cuts, paths: dict, feats: dict) -> None:
+def verify(g: Graph, cuts: Cuts, paths: dict, feats: dict) -> None:
     """Raises unless each band's body (flat ends, N x pitch + casing wide)
     misses other nodes' hulls, and bands without a shared node at most
     share a casing."""
-    g = cs.graph
     lines = {e: len(g.edges[e].routes) for e in paths}
     geo = {e: shapely.LineString(p) for e, p in paths.items()}
 
@@ -298,14 +296,13 @@ def verify(cs: Corridors, cuts: Cuts, paths: dict, feats: dict) -> None:
 
 
 def panel(
-    cs: Corridors,
+    g: Graph,
     cuts: Cuts,
     box: tuple,
     paths: dict,
     wraps: dict[str, list[Seg]],
     inside: set[str],
 ) -> str:
-    g = cs.graph
     x0, y0, x1, y1 = box
     by_band = defaultdict(list)
     for n, es in wraps.items():
@@ -347,8 +344,8 @@ def panel(
     return "".join(parts)
 
 
-def run(params: dict, raw: Raw, graph_corr: Corridors, cuts: Cuts) -> Result:
-    g = graph_corr.graph
+def run(params: dict, raw: Raw, merge: Merged) -> Result:
+    g, cuts = merge.graph, merge.cuts
     box = piece_box(raw)
     x0, y0, x1, y1 = box
     inside = {
@@ -366,8 +363,8 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, cuts: Cuts) -> Result:
         raise ValueError(f"failing clearance in the piece: {', '.join(clear)}")
     bands = sorted(e for e in g.edges if e[0] in inside and e[1] in inside)
     feats = hulls(cuts)
-    paths, wraps, rounds = route(graph_corr, cuts, bands, feats)
-    verify(graph_corr, cuts, paths, feats)
+    paths, wraps, rounds = route(g, cuts, bands, feats)
+    verify(g, cuts, paths, feats)
     stats = {
         "piece nodes": len(inside),
         "bands": len(bands),
@@ -381,10 +378,10 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, cuts: Cuts) -> Result:
         Key(line_swatch(BENT, 8), "bent band", "pulled tight around other nodes' pins"),
         Key(line_swatch(NODE, 2), "pin", "cuts' bar across a corridor at its node"),
         Key(line_swatch(NODE, 2, dash="4 2"), "piece", "the NE corner, 2500 m"),
-        Key(dot_swatch(NODE, NODE, r=2), "node", "a kept node of graph_corr"),
+        Key(dot_swatch(NODE, NODE, r=2), "node", "a node of merge's graph"),
     ]
     return Result(
-        {"bands": panel(graph_corr, cuts, box, paths, wraps, inside)},
+        {"bands": panel(g, cuts, box, paths, wraps, inside)},
         stats,
         [],
         None,
@@ -393,4 +390,4 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, cuts: Cuts) -> Result:
     )
 
 
-STAGE = Stage("bands", (), ("raw", "graph_corr", "cuts"), run, __doc__)
+STAGE = Stage("bands", (), ("raw", "merge"), run, __doc__)

@@ -18,6 +18,7 @@ from sandbox.maps import (
     graph_layout,
     graph_skel,
     match,
+    merge,
     pairs,
     raw,
     skeleton,
@@ -149,6 +150,7 @@ STAGES = (
     graph_contract.STAGE,
     graph_corr.STAGE,
     cuts.STAGE,
+    merge.STAGE,
     bands.STAGE,
     graph_layout.STAGE,
 )
