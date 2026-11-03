@@ -122,3 +122,21 @@ pair), collisions in brackets:
   1044) and more than strict, which ignores the nodes' own room.
 - graph_layout clears x1 and fails less at x2, but more at x4 (929
   against 771), as with strict.
+
+## Noding, 2026-11-03
+
+Rule 1 in graph_corr was 2. One was not a crossing: graph_skel made a
+stop snapped at a skeleton edge's end (North Station's BNT-0000) its own
+node, at the same point as the junction there (j165, D/E). Such a snap
+now puts its stops on the junction (7 of 1141 snaps; graph_skel cross 13
+to 1). The other is SL1/SL3 crossing itself (j412-j431 x j419-j438):
+graph_contract nodes first, before snap, which merges the new node into
+j419 5 m away. graph_corr raises on any straight corridor crossing left.
+
+| | rule 1 | x1 pins | x2 pins | x4 pins |
+|---|---|---|---|---|
+| graph_corr (real) | 0 (was 2) | 2 (1) | 45 (17) | 771 (70) |
+| graph_layout (moved) | 18 (was 21) | 0 (0) | 11 (3) | 883 (37) (was 929) |
+
+- The real graph's pin failures are unchanged: the two x1 failures
+  (148-j426, 74614-j438) are close nodes, not crossings.

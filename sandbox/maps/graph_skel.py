@@ -11,7 +11,8 @@ moved yet. The same style rules as graph.py's are measured as issues.
 - From stage match: every pattern's matched runs on stage skeleton's
   graph and each stop's snap; a pair group shares one snap.
 - Nodes: the skeleton's junctions and ends (id `j<n>`), and each snap (id
-  the first stop id at it).
+  the first stop id at it). A snap at a skeleton edge's end (within 1 mm)
+  is not a node of its own: its stops are on that junction or end.
 - Edges: each skeleton edge cut at the snaps on it; a piece carries the
   routes whose matched runs cover its middle. Pieces with no route are
   dropped, and so are nodes left without an edge. A piece is kept when
@@ -41,6 +42,8 @@ from sandbox.maps.skeleton import (
 )
 from sandbox.maps.stages import Key, Result, Stage, dot_swatch, line_swatch
 
+END = 1e-3  # m: a snap this close to an edge end is at that end
+
 
 def build(raw: Raw, m: Matched) -> tuple[Graph, int]:
     """The junction and stop graph, and how many self loops were dropped."""
@@ -60,11 +63,19 @@ def build(raw: Raw, m: Matched) -> tuple[Graph, int]:
         at[(snap.edge, round(snap.s, 3))].append(stop)
     on_edge: dict[int, list[tuple[float, str]]] = defaultdict(list)
     nodes: dict[str, Node] = {}
+    at_end: dict[str, list[str]] = defaultdict(list)
     for (edge, s), stops in at.items():
+        e = sk.edges[edge]
+        # a snap at an edge end is on that end's junction
+        if s <= END:
+            at_end[f"j{e.a}"] += stops
+            continue
+        if s >= net.length[edge] - END:
+            at_end[f"j{e.b}"] += stops
+            continue
         nid = min(stops)
         nodes[nid] = Node(nid, snaps[nid].xy, tuple(sorted(stops)))
-        # rounding can put a snap at an edge end just past it
-        on_edge[edge].append((min(max(s, 0.0), net.length[edge]), nid))
+        on_edge[edge].append((s, nid))
 
     x0, y0, x1, y1 = raw.box
 
@@ -73,7 +84,8 @@ def build(raw: Raw, m: Matched) -> tuple[Graph, int]:
         return x0 <= x <= x1 and y0 <= y <= y1
 
     for n in sk.nodes.values():
-        nodes[f"j{n.id}"] = Node(f"j{n.id}", n.xy, ())
+        j = f"j{n.id}"
+        nodes[j] = Node(j, n.xy, tuple(sorted(at_end[j])))
     edges: dict[tuple[str, str], Edge] = {}
     loops = 0
     for e in sk.edges.values():

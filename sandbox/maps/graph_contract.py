@@ -1,12 +1,17 @@
-"""Stage `graph_contract`: graph_skel's graph with short edges and close
-stops contracted, and big stops taken as one cluster node. No panel.
+"""Stage `graph_contract`: graph_skel's graph noded at crossings, short
+edges and close stops contracted, and big stops taken as one cluster
+node. No panel.
 
 # Meaning
-The graph the corridors are built from: no edge too short to draw, stops
-a walk apart as one node, and a big stop's platforms and loop junctions
-as one cluster.
+The graph the corridors are built from: planar, no edge too short to
+draw, stops a walk apart as one node, and a big stop's platforms and
+loop junctions as one cluster.
 
 # Calculation
+- Node: first, wherever two edges meet away from a shared node, a node:
+  an edge through another edge's end node is split at it; two edges
+  crossing get a new junction `x<n>` at the crossing, both split there,
+  walks through it. So every real crossing is a node (clean.md rule 1).
 - Contract: edges under `snap` m and stop nodes under `walk` m apart,
   shortest first, merge their two nodes when the merged node lies within
   that distance of every member. A merged node sits at the mean of its
@@ -23,17 +28,21 @@ as one cluster.
   edges straight so a direction is the whole edge.
 
 # Example
-Ruggles: the arrival and departure platforms 76 m apart and the busway
-loop's junctions are one node (10 nodes to 1, 2026-10-31).
+SL1 and SL3's edges j412-j431 and j419-j438 cross: the crossing gets a
+node, which snap merges into j419 5 m away (2026-11-03). Ruggles: the
+arrival and departure platforms 76 m apart and the busway loop's
+junctions are one node (10 nodes to 1, 2026-10-31).
 """
 
 import math
+from collections import defaultdict
 from collections.abc import Callable
 from itertools import combinations, pairwise
 
 from sandbox.maps import skeleton
+from sandbox.maps.draw import cross
 from sandbox.maps.geo import Xy
-from sandbox.maps.graph import Edge, Graph, Node
+from sandbox.maps.graph import Edge, Graph, Node, candidates
 from sandbox.maps.order import Step, Walk, on_edges, order_edge
 from sandbox.maps.params import Param
 from sandbox.maps.raw import Raw
@@ -244,6 +253,63 @@ def clusters(g: Graph, k: float, pitch: float) -> Graph:
     return merged(g, list(groups.values()), place)[0]
 
 
+def noded(g: Graph) -> tuple[Graph, int]:
+    """g with a node wherever two edges meet away from a shared node, and
+    how many nodes were added. An edge through another edge's end node is
+    split at that node; two edges crossing get a new node `x<n>` at the
+    crossing, both split there."""
+    cuts: dict[EdgeKey, list[tuple[float, str]]] = defaultdict(list)
+    added: dict[str, Node] = {}
+    for k1, k2 in sorted(candidates(g, 100.0)):
+        p = (g.nodes[k1[0]].p, g.nodes[k1[1]].p)
+        q = (g.nodes[k2[0]].p, g.nodes[k2[1]].p)
+        for pt, sp, sq in cross(p, q):
+            on1 = [n for n, xy in zip(k1, p, strict=True) if math.dist(pt, xy) < 1e-6]
+            on2 = [n for n, xy in zip(k2, q, strict=True) if math.dist(pt, xy) < 1e-6]
+            if on1 and on2:
+                raise ValueError(
+                    f"edges {k1} and {k2} meet at distinct nodes {on1 + on2}"
+                )
+            if on1:
+                cuts[k2].append((sq, on1[0]))
+            elif on2:
+                cuts[k1].append((sp, on2[0]))
+            else:
+                nid = f"x{len(added)}"
+                added[nid] = Node(nid, pt, ())
+                cuts[k1].append((sp, nid))
+                cuts[k2].append((sq, nid))
+    if not cuts:
+        return g, 0
+    nodes = {n: Node(n, v.p, v.stops, set(v.routes)) for n, v in g.nodes.items()}
+    nodes |= added
+    edges = {k: e for k, e in g.edges.items() if k not in cuts}
+    inner: dict[EdgeKey, list[str]] = {}
+    for k, cs in cuts.items():
+        e = g.edges[k]
+        at = {n: t for t, n in cs}
+        inner[k] = sorted(at, key=at.__getitem__)
+        for a, b in pairwise([k[0], *inner[k], k[1]]):
+            key = (min(a, b), max(a, b))
+            if key in edges:
+                raise ValueError(f"splitting {k} gives an existing edge {key}")
+            edges[key] = Edge(*key, set(e.routes), set(e.patterns), e.trips)
+            nodes[a].routes |= e.routes
+            nodes[b].routes |= e.routes
+    walks = {}
+    for pid, runs in g.walks.items():
+        out_runs = []
+        for run in runs:
+            seq = [run[0]]
+            for a, b in pairwise(run):
+                k = (min(a, b), max(a, b))
+                mid = inner.get(k, [])
+                seq += (mid if a == k[0] else mid[::-1]) + [b]
+            out_runs.append(seq)
+        walks[pid] = out_runs
+    return Graph(nodes, edges, walks), len(added)
+
+
 type EdgeKey = tuple[str, str]
 
 
@@ -332,12 +398,14 @@ def order_issues(
 
 def run(params: dict, graph_skel: Graph, style: Styled) -> Result:
     sp = style.params
-    g, _ = contract(graph_skel, params["snap"], params["walk"])
+    g, added = noded(graph_skel)
+    g, _ = contract(g, params["snap"], params["walk"])
     g = clusters(g, params["cluster"], sp["width"] + sp["casing"])
     stats = {
         "nodes": len(g.nodes),
-        "nodes merged away": len(graph_skel.nodes) - len(g.nodes),
+        "nodes merged away": len(graph_skel.nodes) + added - len(g.nodes),
         "edges": len(g.edges),
+        "crossing nodes added": added,
         "widest edge": max((len(e.routes) for e in g.edges.values()), default=0),
     }
     return Result({}, stats, [], g)

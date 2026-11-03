@@ -4,24 +4,28 @@ From the shapes' skeleton to a graph of stops and junctions, simplified,
 laid out so the style rules hold, then drawn in the agreed style. Full
 calculations: each module's docstring.
 
-Chain: `graph_skel` (topology) -> `graph_contract` (merge what is too
-close) -> `graph_corr` (fold pass-through nodes into corridors) ->
+Chain: `graph_skel` (topology) -> `graph_contract` (node crossings,
+merge what is too close) -> `graph_corr` (fold pass-through nodes into corridors) ->
 `graph_layout` (move kept nodes, draw with graph_style).
 
 ## Stages
 
 - `graph_skel`: skeleton junctions and ends (`j<n>`) plus stop snaps as
-  nodes, straight edges cut at the snaps, walks per pattern. Cross 2
-  (2026-10-30).
-- `graph_contract` (no panel): edges under `snap` and stop nodes under
-  `walk` apart merged; then `cluster`: each stop node, busiest first,
-  takes the nodes within cluster x its bundle width whose routes all
-  touch its stops. Ruggles 10 nodes to 1, Nubian 12 to 1 (2026-10-31).
+  nodes, straight edges cut at the snaps, walks per pattern. A snap at an
+  edge end puts its stops on that junction (7 of 1141 snaps, among them
+  North Station's rail stop on a D/E junction); cross 13 to 1
+  (2026-11-03).
+- `graph_contract` (no panel): first noded, a node wherever two edges
+  meet away from a shared node (rule 1 of `clean.md`); then edges under
+  `snap` and stop nodes under `walk` apart merged; then `cluster`: each
+  stop node, busiest first, takes the nodes within cluster x its bundle
+  width whose routes all touch its stops. Ruggles 10 nodes to 1, Nubian 12 to 1 (2026-10-31).
   Also `slot_order`: order.py's rule on the contracted walks.
 - `graph_corr`: a node of two edges with the same routes is folded; a
   corridor runs straight between kept nodes, its stops as fractions;
   per-corridor slot order, `crossing` / `cycle` issues; deviation from
-  the real path in tips and stats.
+  the real path in tips and stats. Straight corridors crossing raise
+  (none since noding, 2026-11-03).
 - `graph_layout`: scipy `least_squares` over kept node positions: hold x
   move, each corridor's shortfall from the cuts at its ends (a sharper
   turn needs more), near parallels apart; rounds while `room` drops.

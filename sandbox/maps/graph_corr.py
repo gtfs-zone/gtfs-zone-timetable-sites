@@ -22,8 +22,11 @@ corridors are from it.
 - Deviation: each folded node's distance from its corridor's straight
   line; the largest per corridor in its tip, over all as stats.
 - Walks: each pattern's runs with folded nodes left out.
-- Issues: graph.py's `short`, `angle`, `cross` and `parallel` on the
-  straight corridors, from this stage's params; `crossing` and `cycle` as
+- Straight corridors crossing away from a shared node raise: the real
+  graph is noded, so such a crossing comes from straightening, a case no
+  feed has shown yet.
+- Issues: graph.py's `short`, `angle` and `parallel` on the straight
+  corridors, from this stage's params; `crossing` and `cycle` as
   graph_contract, with order.py's slots per corridor.
 - Panel: the real path in light gray, the corridors and nodes as
   graph.py draws them, the stops as small white dots at their fractions.
@@ -206,6 +209,11 @@ def run(params: dict, feed: Feed, raw: Raw, graph_contract: Graph) -> Result:
     cs, split = corridors(graph_contract)
     g = cs.graph
     issues = plain.measure(g, params)
+    if crossed := [i.text for i in issues if i.kind == "cross"]:
+        raise ValueError(
+            "straight corridors cross where their real paths meet at no node: "
+            + "; ".join(crossed)
+        )
     edges, eid, ws, slots, cycles = slot_order(g, raw)
     crossed = crossings(edges, slots, ws)
     issues += order_issues(g, eid, slots, cycles, crossed)
