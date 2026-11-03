@@ -92,6 +92,9 @@
     "near": 20.0,
     "w_route": 2.0
   },
+  "cuts": {
+    "scale": 1.0
+  },
   "graph_layout": {
     "min_edge": 30.0,
     "min_angle": 30.0,

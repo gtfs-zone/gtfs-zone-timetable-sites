@@ -76,6 +76,7 @@ panel only by it:
 | `match-error` | match | distance of shapes from their match |
 | `graph` | graph_skel | junctions and stop nodes, straight edges |
 | `corridors` | graph_corr | corridors between kept nodes |
+| `cuts` | cuts | pins, failing cuts and collisions (cut test) |
 | `layout` | graph_layout | node moves over the real paths |
 | `map` | graph_layout | the map |
 
@@ -189,7 +190,7 @@ Drawing
 | `stages/graph.md` | any graph work: graph_skel to graph_layout, decisions |
 | `stages/style.md` | the look: style scenes and the drawing rules graph_style reuses |
 | `stages/raw.md`, `skeleton.md`, `match.md` | that stage |
-| `clean.md` | clean as geometry: rules, guarantee methods, LOOM findings |
+| `clean.md` | clean as geometry: rules, guarantee methods, LOOM findings, the `cuts` stage |
 | `history.md` | rarely: past phases and their archive tags |
 
 Docs say what is and why. Numbers live in baselines; quote a number only

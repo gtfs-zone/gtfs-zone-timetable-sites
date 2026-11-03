@@ -104,8 +104,8 @@ bundle. A cut is the shortest segment between two pins of different
 nodes; corridors crossing it, other than those at its two nodes, need
 `N * pitch + casing <= |cut|`. Two pins of different nodes touching is a
 collision and fails. Pins of one node are not cut against each other
-(rule 5 is the check inside a node). Script `sandbox/maps/cut_test.py`,
-928 pins, 428990 pin cuts. Failing node pairs (a pair has a cut per pin
+(rule 5 is the check inside a node). Run then by a script (since
+replaced by the `cuts` stage), 928 pins, 428990 pin cuts. Failing node pairs (a pair has a cut per pin
 pair), collisions in brackets:
 
 | | x1 strict | x1 disk | x1 pins | x2 strict | x2 disk | x2 pins | x4 strict | x4 disk | x4 pins |
@@ -140,3 +140,12 @@ j419 5 m away. graph_corr raises on any straight corridor crossing left.
 
 - The real graph's pin failures are unchanged: the two x1 failures
   (148-j426, 74614-j438) are close nodes, not crossings.
+
+## Stage `cuts`, 2026-11-03
+
+The pin test runs as stage `cuts` after graph_corr, on its graph only,
+with one param `scale` (widths scale x style.width and style.casing).
+Issues are one per failing node pair at its worst cut: `collision` if
+pins touch, else `cut`. On the noded graph (930 pins, 430851 pin cuts) it
+gives the "Noding" numbers: scale 1 2 (1), 2 45 (17), 4 771 (70), in
+about 4 s at any scale (a numpy crossing test per corridor over all cuts).
