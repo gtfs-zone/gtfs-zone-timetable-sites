@@ -149,3 +149,23 @@ Issues are one per failing node pair at its worst cut: `collision` if
 pins touch, else `cut`. On the noded graph (930 pins, 430851 pin cuts) it
 gives the "Noding" numbers: scale 1 2 (1), 2 45 (17), 4 771 (70), in
 about 4 s at any scale (a numpy crossing test per corridor over all cuts).
+
+## Stage `bands`, 2026-11-03
+
+Method 1's drawing on a small piece: the bbox's NE corner, 2500 m square
+(56 nodes, 80 corridors with both nodes inside), at cuts' widths. Each
+corridor is one band at bundle width, keeping its straight line's
+topology, pulled tight (funnel through gates) around other nodes' pin
+hulls grown by its clearance; bands wrapping one node stack as concentric
+arcs. A failing cut at a piece node raises, so only scale 1 draws (1.5
+fails at j188-j209, 2 at j188-j202).
+
+- At scale 1, 4 bands bend, none stack: j174-j189 (9 lines) around j188,
+  6535-j274 around j273, j294-j328 around j307, j346-j359 around j352 and
+  j354. The final check (flat-ended bodies against pins and bands) is
+  clean to 5 cm.
+- The cut test misses a corridor passing another node's pin near its own
+  end: corridors at a cut's two nodes are left out, so j174-j189's line
+  0.6 m from j188's pins fails no cut. Bands bend around it.
+- Bands end flat at their pins, so pins past a band's end (j274 32 m past
+  j273) do not push it; hulls are clipped to the band's strip.

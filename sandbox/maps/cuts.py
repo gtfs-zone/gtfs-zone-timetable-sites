@@ -89,6 +89,14 @@ class Failing:
     need: float
 
 
+@dataclass(frozen=True)
+class Cuts:
+    pins: dict  # test()'s pins
+    failing: list[Failing]
+    pitch: float
+    cas: float
+
+
 def crossing_lines(
     p0: np.ndarray,
     p1: np.ndarray,
@@ -290,7 +298,7 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, style: Styled) -> Result:
         {"cuts": panel(g, pins, failing, found, pitch, cas)},
         stats,
         found,
-        None,
+        Cuts(pins, failing, pitch, cas),
         raw.frame,
         key={"cuts": key},
     )

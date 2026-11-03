@@ -6,7 +6,8 @@
       "graph",
       "corridors",
       "map",
-      "scenes"
+      "cuts",
+      "bands"
     ]
   },
   "feed": {
@@ -95,6 +96,7 @@
   "cuts": {
     "scale": 1.0
   },
+  "bands": {},
   "graph_layout": {
     "min_edge": 30.0,
     "min_angle": 30.0,
