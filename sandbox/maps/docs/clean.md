@@ -157,15 +157,44 @@ Method 1's drawing on a small piece: the bbox's NE corner, 2500 m square
 corridor is one band at bundle width, keeping its straight line's
 topology, pulled tight (funnel through gates) around other nodes' pin
 hulls grown by its clearance; bands wrapping one node stack as concentric
-arcs. A failing cut at a piece node raises, so only scale 1 draws (1.5
-fails at j188-j209, 2 at j188-j202).
+arcs. A failing cut or clearance at a piece node raises, so since the
+clearance test no scale draws (scale 1 raises on the four bends below).
 
-- At scale 1, 4 bands bend, none stack: j174-j189 (9 lines) around j188,
-  6535-j274 around j273, j294-j328 around j307, j346-j359 around j352 and
-  j354. The final check (flat-ended bodies against pins and bands) is
-  clean to 5 cm.
-- The cut test misses a corridor passing another node's pin near its own
-  end: corridors at a cut's two nodes are left out, so j174-j189's line
-  0.6 m from j188's pins fails no cut. Bands bend around it.
+- Before the clearance test, at scale 1, 4 bands bent, none stacked:
+  j174-j189 (9 lines) around j188, 6535-j274 around j273, j294-j328
+  around j307, j346-j359 around j352 and j354. The final check
+  (flat-ended bodies against pins and bands) was clean to 5 cm.
 - Bands end flat at their pins, so pins past a band's end (j274 32 m past
   j273) do not push it; hulls are clipped to the band's strip.
+
+## Clearance, 2026-11-03
+
+The pin cuts left out corridors at a cut's own two nodes, so a corridor
+passing another node's pin near its own end failed no cut (j174-j189's
+line 0.6 m from j188's pins). Rule 4 with pins for disks closes it: per
+pin and corridor not at its node, the pin clipped to the corridor's strip
+(it ends flat), and the shortest segment from it to the corridor's line
+needs the corridor's half width plus pitch x the lines of the other
+corridors crossing it (not at the pin's node). Issue kind `clearance`,
+one per node-corridor pair. Counting corridors at a cut's own nodes
+instead was tried as a probe: 46 new pairs at scale 1, flagging j273,
+j352 and j354 but not j188 or j307, and bands drew all four cleanly, so it
+overcounts where a bundle fans out of its pin.
+
+| scale | failing node pairs (collisions) | failing node-corridor pairs | pin-corridor cuts |
+|---|---|---|---|
+| 1 | 2 (1), unchanged | 33 | 21633 |
+| 2 | 45 (17), unchanged | 158 | 23363 |
+| 4 | 771 (70), unchanged | 742 | 26682 |
+
+- With every clearance passing, no band's straight line comes within its
+  clearance of another node's pins, so bands has nothing to bend around
+  except where a node's hull (the pins' convex hull, which bands uses)
+  reaches nearer than its pins. Two bands overlapping away from any pin
+  is not covered; bands' final check still tests both. A bend that would
+  fit now fails too: the test is stricter than the theorem.
+- All four scale-1 bends are new failures: j188-(j174-j189) 0.6 m of
+  50 m, j273-(6535-j274) 17 of 22.5, j307-(j294-j328) 25 of 33.5,
+  j352-(j346-j359) and j354-(j346-j359) 0 of 11.5 (pins touching the
+  line).
+- The stage takes about 4 s at any scale (+0.3 s).

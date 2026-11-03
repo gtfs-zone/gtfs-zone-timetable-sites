@@ -11,8 +11,8 @@ is graph_layout's drawing at moved positions.
 
 # Calculation
 - Piece: the 2500 m square in the bbox's NE corner; its nodes are those
-  inside, its bands the corridors with both nodes inside. A failing cut
-  (cuts' issues) at a piece node raises.
+  inside, its bands the corridors with both nodes inside. A failing cut or
+  clearance (cuts' issues) at a piece node raises.
 - Widths: cuts' pitch and casing; a band of N lines is N x pitch + casing
   wide. A node's feature is the convex hull of its pins (cuts' bars). A
   band ends flat at its pins, so for band a-b each hull is clipped to the
@@ -44,9 +44,9 @@ is graph_layout's drawing at moved positions.
 
 # Example
 At cuts.scale 1 (pitch 11 m, casing 1 m) the 9-line corridor j174-j189 is
-100 m wide; its straight line passes 0.6 m from j188's pins, so its band
-bends around j188 at 50 m. At scale 1.5 the cut j188-j209 fails and the
-stage raises.
+100 m wide; its straight line passes 0.6 m from j188's pins, which needs
+50 m, so the clearance j188-(j174-j189) fails and the stage raises. With
+it passing, the band would bend around j188 at 50 m.
 """
 
 import math
@@ -357,6 +357,13 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, cuts: Cuts) -> Result:
     for f in cuts.failing:
         if f.a in inside or f.b in inside:
             raise ValueError(f"failing cut {f.a}-{f.b} in the piece")
+    clear = [
+        f"{c.node}-({c.corridor[0]}-{c.corridor[1]})"
+        for c in cuts.clear
+        if {c.node, *c.corridor} & inside
+    ]
+    if clear:
+        raise ValueError(f"failing clearance in the piece: {', '.join(clear)}")
     bands = sorted(e for e in g.edges if e[0] in inside and e[1] in inside)
     feats = hulls(cuts)
     paths, wraps, rounds = route(graph_corr, cuts, bands, feats)

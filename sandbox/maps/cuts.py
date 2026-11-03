@@ -6,7 +6,8 @@ clean drawing at these widths (topological routing: drawable iff every cut
 between two features is at least as wide as the lines that must cross it).
 The features are pins, as in circuit board routing: per corridor at each of
 its nodes, a bar through the node across the corridor, as wide as its
-bundle. A failing cut names two nodes too close for the lines between them.
+bundle. A failing cut names two nodes too close for the lines between them,
+a failing clearance a node too close to a corridor passing it.
 
 # Calculation
 - Widths: pitch = scale x (style.width + style.casing), casing = scale x
@@ -18,16 +19,27 @@ bundle. A failing cut names two nodes too close for the lines between them.
 - A cut's lines: the routes of every corridor crossing it, other than the
   corridors at its two nodes. It fails if they need more than its length
   (N x pitch + casing), or if its two pins touch (a collision).
+- Clearance: for every pin and every corridor not at the pin's node, the
+  pin clipped to the strip between the corridor's end bars (a band ends
+  flat at its pins; a pin outside the strip is not tested), and the
+  shortest segment from it to the corridor's straight line. It fails if
+  shorter than the corridor's half width plus pitch x the routes of the
+  corridors crossing it, other than those at the pin's node and the
+  corridor itself (bands' clearance with every crossing corridor stacked).
 - Issues: one per failing node pair at its worst cut (most negative
   slack, length minus need): `collision` if any of its pins touch, else
-  `cut`.
+  `cut`; one per failing node-corridor pair at its worst pin,
+  `clearance`.
 - Panel: corridors as gray bands at their width, pins as dark bars, the
-  pins of collisions orange, each failing pair's worst cut red.
+  pins of collisions orange, each failing pair's worst cut red (a dot where
+  a pin touches a corridor's line).
 
 # Example
 At scale 1 (width 10, casing 1: pitch 11 m), j426's corridor to j417 has 9
 lines, so its pin is 100 m long; 148 is 43 m from j426, so a pin of 148
-touches it: collision 148-j426.
+touches it: collision 148-j426. The 9-line corridor j174-j189 is 100 m wide
+and its line passes 0.6 m from a pin of j188, which needs 50 m: clearance
+j188-(j174-j189).
 """
 
 from collections import defaultdict
@@ -90,9 +102,20 @@ class Failing:
 
 
 @dataclass(frozen=True)
+class Clear:
+    node: str
+    corridor: tuple[str, str]
+    cut: tuple[tuple[float, float], tuple[float, float]]
+    length: float
+    lines: int
+    need: float
+
+
+@dataclass(frozen=True)
 class Cuts:
     pins: dict  # test()'s pins
     failing: list[Failing]
+    clear: list[Clear]
     pitch: float
     cas: float
 
@@ -104,11 +127,11 @@ def crossing_lines(
     ea: np.ndarray,
     eb: np.ndarray,
     lines: np.ndarray,
-    cu: np.ndarray,
-    cv: np.ndarray,
+    at: tuple[np.ndarray, ...],
+    skip: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Per cut p0-p1 between nodes cu and cv, the lines of the corridors
-    crossing it at a point inside both, other than corridors at cu or cv."""
+    """Per cut p0-p1, the lines of the corridors crossing it at a point inside
+    both, other than corridors at the cut's nodes `at` and corridor `skip`."""
     N = np.zeros(len(p0))
     d = p1 - p0
     for k in range(len(ea)):
@@ -119,7 +142,10 @@ def crossing_lines(
         o3 = e[0] * (p0[:, 1] - q0[1]) - e[1] * (p0[:, 0] - q0[0])
         o4 = e[0] * (p1[:, 1] - q0[1]) - e[1] * (p1[:, 0] - q0[0])
         x = (o1 * o2 < 0) & (o3 * o4 < 0)
-        x &= (cu != ea[k]) & (cu != eb[k]) & (cv != ea[k]) & (cv != eb[k])
+        for c in at:
+            x &= (c != ea[k]) & (c != eb[k])
+        if skip is not None:
+            x &= skip != k
         N[x] += lines[k]
     return N
 
@@ -154,7 +180,7 @@ def test(g: Graph, pitch: float, cas: float) -> tuple[dict, list[Failing], dict]
     hit = shapely.intersects(bars[pu], bars[pv])
 
     xy = shapely.get_coordinates(cuts).reshape(-1, 2, 2)
-    N = crossing_lines(xy[:, 0], xy[:, 1], pos, ea, eb, lines, cu, cv)
+    N = crossing_lines(xy[:, 0], xy[:, 1], pos, ea, eb, lines, (cu, cv))
     need = np.where(N > 0, N * pitch + cas, 0)
     # a collision fails even with no lines between the pins
     slack = np.where(hit, np.minimum(L - need, -1e-9), L - need)
@@ -199,7 +225,83 @@ def test(g: Graph, pitch: float, cas: float) -> tuple[dict, list[Failing], dict]
     return pins, failing, counts
 
 
-def issues(g: Graph, pins: dict, failing: list[Failing]) -> list[Issue]:
+def clearance(
+    g: Graph, pins: dict, pitch: float, cas: float
+) -> tuple[list[Clear], dict]:
+    """Failing node-corridor pairs at their worst pin-to-corridor cuts, and
+    counts. Each pin is clipped to the strip between a corridor's end bars."""
+    ids = sorted(g.nodes)
+    ix = {n: i for i, n in enumerate(ids)}
+    pos = np.array([g.nodes[n].p for n in ids])
+    edges = sorted(g.edges)
+    lines = np.array([len(g.edges[e].routes) for e in edges])
+    ea = np.array([ix[a] for a, _ in edges])
+    eb = np.array([ix[b] for _, b in edges])
+    pn = np.array([ix[n] for n in pins["node"]])
+    ends = pins["ends"]
+
+    # every pin against every corridor not at its node
+    pi, k = np.meshgrid(np.arange(len(pn)), np.arange(len(edges)), indexing="ij")
+    pi, k = pi.ravel(), k.ravel()
+    keep = (pn[pi] != ea[k]) & (pn[pi] != eb[k])
+    pi, k = pi[keep], k[keep]
+
+    # clip the pin to t in [0, length] along the corridor (it ends flat)
+    a = pos[ea[k]]
+    d = pos[eb[k]] - a
+    length = np.hypot(*d.T)
+    u = d / length[:, None]
+    b0, b1 = ends[pi, 0], ends[pi, 1]
+    t0 = np.einsum("ij,ij->i", b0 - a, u)
+    t1 = np.einsum("ij,ij->i", b1 - a, u)
+    # a pin across the corridor (t1 == t0) is kept whole or dropped
+    across = t1 == t0
+    dt = np.where(across, 1.0, t1 - t0)
+    s0 = np.where(across, 0.0, -t0 / dt)
+    s1 = np.where(across, 1.0, (length - t0) / dt)
+    lo = np.clip(np.minimum(s0, s1), 0, 1)
+    hi = np.clip(np.maximum(s0, s1), 0, 1)
+    inside = np.where(across, (t0 >= 0) & (t0 <= length), hi > lo)
+    pi, k, lo, hi, b0, b1 = (v[inside] for v in (pi, k, lo, hi, b0, b1))
+    c0 = b0 + (b1 - b0) * lo[:, None]
+    c1 = b0 + (b1 - b0) * hi[:, None]
+
+    segs = shapely.linestrings(np.stack([pos[ea], pos[eb]], axis=1))
+    clipped = shapely.linestrings(np.stack([c0, c1], axis=1))
+    cuts = shapely.shortest_line(clipped, segs[k])
+    L = shapely.length(cuts)
+    xy = shapely.get_coordinates(cuts).reshape(-1, 2, 2)
+    N = crossing_lines(xy[:, 0], xy[:, 1], pos, ea, eb, lines, (pn[pi],), k)
+    need = (lines[k] * pitch + cas) / 2 + N * pitch
+    slack = L - need
+
+    worst: dict[tuple[int, int], int] = {}
+    for j in np.flatnonzero(slack < 0).tolist():
+        key = (int(pn[pi[j]]), int(k[j]))
+        if key not in worst or slack[j] < slack[worst[key]]:
+            worst[key] = j
+    clear = [
+        Clear(
+            ids[n],
+            edges[e],
+            (tuple(xy[j, 0]), tuple(xy[j, 1])),
+            float(L[j]),
+            int(N[j]),
+            float(need[j]),
+        )
+        for (n, e), j in sorted(worst.items(), key=lambda x: (ids[x[0][0]], x[0][1]))
+    ]
+    counts = {
+        "pin-corridor cuts": len(cuts),
+        "failing pin-corridor cuts": int((slack < 0).sum()),
+        "failing node-corridor pairs": len(clear),
+    }
+    return clear, counts
+
+
+def issues(
+    g: Graph, pins: dict, failing: list[Failing], clear: list[Clear]
+) -> list[Issue]:
     pu, pv = pins["pair"]
     out = []
     for f in failing:
@@ -223,6 +325,14 @@ def issues(g: Graph, pins: dict, failing: list[Failing]) -> list[Issue]:
                 f" {f.need:.0f} m, {f.need - f.length:.0f} m short"
             )
             out.append(Issue("cut", text, target, box))
+    for c in clear:
+        (a, b), n = c.corridor, c.node
+        box = pad(bounds([g.nodes[n].p, g.nodes[a].p, g.nodes[b].p, *c.cut]))
+        text = (
+            f"{n}-({a}-{b}): cut {c.length:.1f} m, half width"
+            f" + {c.lines} lines need {c.need:.1f} m"
+        )
+        out.append(Issue("clearance", text, f"cut:{n}|{a}-{b}", box))
     return out
 
 
@@ -230,6 +340,7 @@ def panel(
     g: Graph,
     pins: dict,
     failing: list[Failing],
+    clear: list[Clear],
     found: list[Issue],
     pitch: float,
     cas: float,
@@ -263,8 +374,8 @@ def panel(
             f' r="2"/>'
         )
     parts.append(f'</g><g stroke="{ISSUE}" stroke-width="2" stroke-linecap="round">')
-    for f, i in zip(failing, found, strict=True):
-        (x0, y0), (x1, y1) = f.cut
+    drawn = [f.cut for f in failing] + [c.cut for c in clear]
+    for ((x0, y0), (x1, y1)), i in zip(drawn, found, strict=True):
         parts.append(
             f'<path data-id="{escape(i.target)}" data-tip="{escape(i.text)}"'
             f' d="M{x0:.1f} {y0:.1f}L{x1:.1f} {y1:.1f}"/>'
@@ -278,7 +389,9 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, style: Styled) -> Result:
     pitch, cas = k * (sp["width"] + sp["casing"]), k * sp["casing"]
     g = graph_corr.graph
     pins, failing, stats = test(g, pitch, cas)
-    found = issues(g, pins, failing)
+    clear, more = clearance(g, pins, pitch, cas)
+    stats |= more
+    found = issues(g, pins, failing, clear)
     key = [
         Key(line_swatch(BAND, 8), "corridor", "straight, N x pitch + casing wide"),
         Key(
@@ -290,15 +403,16 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, style: Styled) -> Result:
         Key(
             line_swatch(ISSUE, 2),
             "failing cut",
-            "a failing node pair's worst cut: its lines need more than its length",
+            "a failing pair's worst cut (two nodes' pins, or a pin and a"
+            " corridor): its lines need more than its length",
         ),
         Key(dot_swatch(NODE, NODE, r=2), "node", "a kept node of graph_corr"),
     ]
     return Result(
-        {"cuts": panel(g, pins, failing, found, pitch, cas)},
+        {"cuts": panel(g, pins, failing, clear, found, pitch, cas)},
         stats,
         found,
-        Cuts(pins, failing, pitch, cas),
+        Cuts(pins, failing, clear, pitch, cas),
         raw.frame,
         key={"cuts": key},
     )

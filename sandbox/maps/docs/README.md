@@ -76,7 +76,7 @@ panel only by it:
 | `match-error` | match | distance of shapes from their match |
 | `graph` | graph_skel | junctions and stop nodes, straight edges |
 | `corridors` | graph_corr | corridors between kept nodes |
-| `cuts` | cuts | pins, failing cuts and collisions (cut test) |
+| `cuts` | cuts | pins, failing cuts, clearances and collisions (cut test) |
 | `bands` | bands | NE corner's corridors as tight bands around pins |
 | `layout` | graph_layout | node moves over the real paths |
 | `map` | graph_layout | the map |

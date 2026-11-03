@@ -14,8 +14,8 @@ Issue counts and stats are in `baselines/main.json` (`check --diff main`).
 | graph_skel | graph_skel.py | feed, raw, match | `Graph` | skeleton junctions and stop snaps as nodes, straight edges |
 | graph_contract | graph_contract.py | graph_skel, style | `Graph` | short edges, close stops and big stops contracted; no panel |
 | graph_corr | graph_corr.py | feed, raw, graph_contract | `Corridors` | pass-through nodes folded into straight corridors, slot order |
-| cuts | cuts.py | raw, graph_corr, style | `Cuts(pins, failing, pitch, cas)` | cut test with pins on graph_corr's corridors at `scale` x the style's widths; panel `cuts` |
-| bands | bands.py | raw, graph_corr, cuts | - | the NE corner's corridors as tight bands around other nodes' pins at cuts' widths; raises on a failing cut there; panel `bands` |
+| cuts | cuts.py | raw, graph_corr, style | `Cuts(pins, failing, clear, pitch, cas)` | cut test with pins on graph_corr's corridors at `scale` x the style's widths, pin to pin and pin to corridor; panel `cuts` |
+| bands | bands.py | raw, graph_corr, cuts | - | the NE corner's corridors as tight bands around other nodes' pins at cuts' widths; raises on a failing cut or clearance there; panel `bands` |
 | graph_layout | graph_layout.py (+ graph_style) | feed, raw, graph_corr, style | `Layout(corridors, params)` | kept nodes moved for room at turns; panels `layout` and `map` |
 
 Library modules with no stage: graph.py (types, rule issues,
@@ -48,7 +48,7 @@ in its own process, about 30 s.
 | graph_skel.py | 1.7k | stage graph_skel |
 | graph_contract.py | 3.2k | stage graph_contract (`contract`, `clusters`), `slot_order` |
 | graph_corr.py | 2.5k | stage graph_corr (`corridors`, `panel`) |
-| cuts.py | 2.6k | stage cuts (`Cuts`, `crossing_lines`, `test`, `issues`, `panel`) |
+| cuts.py | 3.9k | stage cuts (`Cuts`, `crossing_lines`, `test`, `clearance`, `issues`, `panel`) |
 | bands.py | 4.0k | stage bands (`hulls`, `funnel`, `tight`, `facing`, `route`, `verify`, `panel`) |
 | graph_style.py | 5.9k | `scene`, transfer covers and bars, `terminate`, `run` (the drawing) |
 | graph_layout.py | 4.0k | stage graph_layout (`ends`, `system`, `solve`, `moved`, `laid_out`) |
