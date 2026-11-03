@@ -25,7 +25,7 @@ transfers at stop nodes), order.py (slot order rule).
 
 ## Cost (2026-11-02, bbox 5.8 x 7.8 km, all route types)
 
-`check`: skeleton about 9 s, match about 7 s, cuts about 4 s, merge about 15 s at scale 1, bands about 0.1 s (2026-11-03),
+`check`: skeleton about 9 s, match about 7 s, cuts about 4 s, merge about 12 to 17 s, bands about 0.1 s (2026-11-03),
 graph_layout about 3 s, the rest under 1 s each; peak about 2 GB. The before side runs the same
 in its own process, about 30 s.
 

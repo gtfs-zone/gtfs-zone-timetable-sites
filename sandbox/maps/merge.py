@@ -14,6 +14,13 @@ measure of the unmerged graph.
   node-corridor pairs (at their worst pin), the one most short (need -
   length). A cut or collision merges its two nodes; a clearance merges the
   node with the corridor's end nearer to it.
+- Drags: a merge keeps which side of every node each corridor passes
+  (topological routing moves a part only if no pin is dragged through a
+  wire). If a member's segment to the merged position crosses a corridor
+  not at the merge, that corridor's end nearer the position joins; if a
+  member's corridor, moved to the position, sweeps a node (inside the
+  triangle member, position, far end), that node joins. Repeated until
+  nothing is dragged.
 - Merged node: named by its graph_corr members joined by `+`, at their
   mean position weighted by each member's lines (the routes on its
   corridors in graph_corr). Its stops and routes are the members' union.
@@ -24,8 +31,8 @@ measure of the unmerged graph.
   either end) are rebuilt and their cuts recomputed; every other cut keeps
   its length and only loses the lines of removed corridors and gains those
   of new ones crossing it. Clearance is rerun whole.
-- Raises if a new corridor crosses another away from a shared node, or if
-  cuts' full test on the final graph still fails.
+- Raises if a new corridor still crosses another away from a shared node,
+  or if cuts' full test on the final graph still fails.
 - Issues: one `merge` per merged node, zooming to its members.
 - Panel: the merged graph's corridors as gray bands at their width, pins
   and nodes, each merged node's members with a red line to where it sits.
@@ -35,6 +42,7 @@ At cuts.scale 1, collision 148-j426 (43 m apart, j426's 9-line pin is
 100 m) merges them into 148+j426, nearer j426, which has more lines.
 """
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -44,7 +52,7 @@ from markupsafe import escape
 from sandbox.maps import cuts as cut
 from sandbox.maps.cuts import BAND, Cuts, crossing_lines
 from sandbox.maps.draw import cross
-from sandbox.maps.geo import bounds
+from sandbox.maps.geo import Xy, bounds
 from sandbox.maps.graph import ISSUE, NODE, Edge, Graph, Node, pad
 from sandbox.maps.graph_corr import Corridors
 from sandbox.maps.raw import Raw
@@ -59,6 +67,7 @@ class Step:
     b: str
     kind: str  # cut, collision or clearance
     short: float  # m, need - length
+    dragged: tuple[str, ...]  # nodes joined because a part was dragged across
 
 
 @dataclass(frozen=True)
@@ -215,17 +224,43 @@ class State:
         names = self.names
         return {"node": [names[i] for i in self.pn[live]], "ends": self.ends[live]}
 
-    def merge(self, a: str, b: str, name: str, p: tuple[float, float]) -> None:
-        """Replaces nodes a and b by node `name` at p, and retests."""
-        na, nb = self.nodes.pop(a), self.nodes.pop(b)
-        self.nodes[name] = Node(
-            name, p, tuple(sorted({*na.stops, *nb.stops})), na.routes | nb.routes
+    def drags(self, parts: set[str], p: Xy) -> tuple[list[Seg], list[str]]:
+        """Moving parts to p: the corridors a part is dragged across (its
+        segment to p crosses them), and the nodes a part's corridor is
+        dragged across (inside the triangle part, p, far end)."""
+        seg = {k: (self.nodes[k[0]].p, self.nodes[k[1]].p) for k in self.edges}
+        crossed = sorted(
+            k
+            for k, q in seg.items()
+            if not set(k) & parts and any(cross((self.nodes[n].p, p), q) for n in parts)
         )
-        gone = [k for k in self.edges if a in k or b in k]
+        swept = set()
+        for k in seg:
+            if len(set(k) & parts) != 1:
+                continue
+            u, w = k if k[0] in parts else k[::-1]
+            tri = (self.nodes[u].p, p, self.nodes[w].p)
+            swept |= {
+                n
+                for n, v in self.nodes.items()
+                if n not in parts and n != w and inside(v.p, tri)
+            }
+        return crossed, sorted(swept)
+
+    def merge(self, parts: set[str], name: str, p: Xy) -> None:
+        """Replaces the nodes parts by node `name` at p, and retests."""
+        olds = [self.nodes.pop(n) for n in sorted(parts)]
+        self.nodes[name] = Node(
+            name,
+            p,
+            tuple(sorted({s for o in olds for s in o.stops})),
+            set().union(*(o.routes for o in olds)),
+        )
+        gone = [k for k in self.edges if set(k) & parts]
         joined: dict[Seg, Edge] = {}
         for k in gone:
             e = self.edges.pop(k)
-            w = [n for n in k if n not in (a, b)]
+            w = [n for n in k if n not in parts]
             if not w:
                 continue
             key = tuple(sorted((name, w[0])))
@@ -237,7 +272,7 @@ class State:
             raise ValueError(f"merged corridors already exist: {sorted(clash)}")
         self.edges |= joined
         self.walks = {
-            pid: [rename(run, a, b, name) for run in runs]
+            pid: [rename(run, parts, name) for run in runs]
             for pid, runs in self.walks.items()
         }
 
@@ -266,8 +301,18 @@ class State:
                     )
 
 
-def rename(run: list[str], a: str, b: str, name: str) -> list[str]:
-    out = [name if n in (a, b) else n for n in run]
+def inside(q: Xy, tri: tuple[Xy, Xy, Xy]) -> bool:
+    """q strictly inside triangle tri."""
+    a, b, c = tri
+    o = [
+        (v[0] - u[0]) * (q[1] - u[1]) - (v[1] - u[1]) * (q[0] - u[0])
+        for u, v in ((a, b), (b, c), (c, a))
+    ]
+    return all(x > 0 for x in o) or all(x < 0 for x in o)
+
+
+def rename(run: list[str], parts: set[str], name: str) -> list[str]:
+    out = [name if n in parts else n for n in run]
     return [n for i, n in enumerate(out) if i == 0 or n != out[i - 1]]
 
 
@@ -288,15 +333,29 @@ def contract(g: Graph, pitch: float, cas: float) -> tuple[State, dict, list[Step
     steps = []
     while fails := s.failing():
         short, kind, a, b = fails[0]
-        group = tuple(sorted(members.pop(a) + members.pop(b)))
-        total = sum(w[m] for m in group)
-        p = tuple(
-            float(sum(w[m] * g.nodes[m].p[i] for m in group) / total) for i in (0, 1)
-        )
+        parts, dragged = {a, b}, []
+        while True:
+            group = tuple(sorted(m for n in parts for m in members[n]))
+            total = sum(w[m] for m in group)
+            p = tuple(
+                float(sum(w[m] * g.nodes[m].p[i] for m in group) / total)
+                for i in (0, 1)
+            )
+            crossed, swept = s.drags(parts, p)
+            ends = {
+                min(k, key=lambda n: (math.dist(s.nodes[n].p, p), n)) for k in crossed
+            }
+            more = sorted((ends | set(swept)) - parts)
+            if not more:
+                break
+            parts |= set(more)
+            dragged += more
         name = "+".join(group)
-        s.merge(a, b, name, p)
+        s.merge(parts, name, p)
+        for n in parts:
+            del members[n]
         members[name] = group
-        steps.append(Step(a, b, kind, short))
+        steps.append(Step(a, b, kind, short, tuple(dragged)))
     return s, members, steps
 
 
@@ -367,6 +426,7 @@ def run(params: dict, raw: Raw, graph_corr: Corridors, cuts: Cuts) -> Result:
         "merges by cut": kinds.count("cut"),
         "merges by collision": kinds.count("collision"),
         "merges by clearance": kinds.count("clearance"),
+        "nodes joined by drags": sum(len(st.dragged) for st in steps),
         "merged nodes": len(moves),
         "largest merge": max((len(m) for m in members.values()), default=1),
         "move max": round(max(moves, default=0.0), 1),

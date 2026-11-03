@@ -214,8 +214,25 @@ scale 1.
   moves median 40 m, max 132 m (1224+j560). 283 nodes, 431 corridors.
   `bands` draws: 50 piece nodes, 72 bands, none bent, none stacked.
   About 15 s (4 s of it the final full test).
-- Scale 2 and 4 raise on the first merge: the mean moves a node far
-  enough that one of its corridors crosses another away from any node
-  (scale 2: j188+j206, 303 m apart, makes j166-j188+j206 cross
-  j174-j189; scale 4: j193+j209 the same way). Rule 1 breaks, so the rule
-  as it stands does not hold past scale 1.
+- Scale 2 and 4 first raised on the first merge: the mean moved
+  j188+j206 (303 m apart) so j166-j188+j206 crossed j174-j189. Not a
+  straight-line accident: j188 was dragged across j174-j189 and j206
+  across j189-j202, a change of which side lines pass. Topological routing
+  moves a part only if no pin is dragged through a wire, so a merge now
+  takes in what it drags: a crossed corridor's end nearer the merged
+  position, and any node a member's corridor sweeps. Scale 1 ends at the
+  same graph (panel `merged` unchanged), in 20 merges, 2 nodes joined by
+  drags.
+
+| scale | merges | joined by drags | merged nodes | largest | move median / max | nodes left | `bands` |
+|---|---|---|---|---|---|---|---|
+| 1 | 20 | 2 | 17 | 5 | 40 / 132 m | 283 of 305 | 72 bands, none bent |
+| 2 | 54 | 13 | 37 | 13 | 59 / 272 m | 238 | 53 bands, none bent |
+| 4 | 79 | 97 | 24 | 73 | 190 / 1306 m | 129 | 8 bands, none bent |
+
+- Every scale ends with cuts and clearances passing and no straight
+  crossing; merge takes about 12 to 17 s.
+- Scale 4 is clean but not a map: one merged node of 73 members (148 to
+  j274 and on), 1.3 km moves. Drags cascade: each merge moves the mean
+  further, dragging more. Merged names are members joined by `+`, too long
+  at that size.
