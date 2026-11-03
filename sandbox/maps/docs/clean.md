@@ -95,3 +95,30 @@ corridors, 46360 cuts, max 9 lines on a corridor.
   map must contract or move, by the cut that fails.
 - graph_layout makes rule 1 worse (2 to 21 crossings away from nodes)
   and x4 strict cuts worse (153 to 223): its soft solve trades clean.
+
+## Cut test with pins, 2026-11-03
+
+Features are pins, as in circuit board routing: per corridor at each of
+its nodes, a bar through the node across the corridor, as wide as its
+bundle. A cut is the shortest segment between two pins of different
+nodes; corridors crossing it, other than those at its two nodes, need
+`N * pitch + casing <= |cut|`. Two pins of different nodes touching is a
+collision and fails. Pins of one node are not cut against each other
+(rule 5 is the check inside a node). Script `sandbox/maps/cut_test.py`,
+928 pins, 428990 pin cuts. Failing node pairs (a pair has a cut per pin
+pair), collisions in brackets:
+
+| | x1 strict | x1 disk | x1 pins | x2 strict | x2 disk | x2 pins | x4 strict | x4 disk | x4 pins |
+|---|---|---|---|---|---|---|---|---|---|
+| graph_corr (real) | 0 | 24 | 2 (1) | 3 | 137 | 45 (17) | 153 | 1044 | 771 (71) |
+| graph_layout (moved) | 0 | 13 | 0 (0) | 2 | 69 | 11 (1) | 223 | 1132 | 929 (38) |
+
+- At x1 the real graph fails at two places, both pins really colliding:
+  148-j426 (43 m apart, j426's 9-line bar to j417 is 100 m wide and
+  reaches 148) and 74614-j438 (55 m apart, bars 45 m and 34 m face each
+  other, j438-j419's 2 lines need 23 m and get 15 m). The disk test's
+  x1 failures (24 pairs) are mostly disks overlapping where no pins meet.
+- Zooming out, pins fail at fewer pairs than disks (x4 real 771 against
+  1044) and more than strict, which ignores the nodes' own room.
+- graph_layout clears x1 and fails less at x2, but more at x4 (929
+  against 771), as with strict.
