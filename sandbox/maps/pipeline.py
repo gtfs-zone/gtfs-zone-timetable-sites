@@ -40,6 +40,35 @@ ROUTE_TYPE = {"tram": 0, "subway": 1, "rail": 2, "bus": 3}
 
 VIEW = (
     Param(
+        "zoom",
+        "float",
+        1.0,
+        0.1,
+        1000,
+        unit="x",
+        help="zoom out: every drawing length (m) is this x its value",
+        doc="""
+        # Meaning
+        How far out the map is drawn, as if the input coordinates were
+        shrunk by this factor: at 4 every line, marker, radius and drawing
+        threshold is 4 x its value on the same ground positions. Lengths on
+        the ground (which stops face each other across a street) stay.
+
+        # Calculation
+        - Every stage param with unit m or m/px is multiplied by zoom before
+          the stage runs, except those marked ground (pairs' pair, across,
+          slack and twin).
+        - A stage with such params reruns when zoom changes; the others
+          keep their cached outcome.
+        - Param values, their docs and the page's "= N px" are at zoom 1.
+
+        # Example
+        At 4, style.width 10 m and casing 1 m are drawn 40 m and 4 m (pitch
+        44 m), skeleton.brush 24 m rasters shapes 96 m wide, and
+        graph_contract.snap contracts edges under 120 m.
+        """,
+    ),
+    Param(
         "m_per_px",
         "float",
         2.0,
@@ -109,9 +138,10 @@ VIEW = (
     ),
 )
 VIEW_DOC = """
-Page settings: the target zoom, the basemap and the panels shown. Not inputs
-to any stage, so an edit recomputes nothing; an invalid value is refused
-instead of stored.
+Page settings: the zoom out, the target phone zoom, the basemap and the
+panels shown. Only zoom is an input to stages (it reruns the stages with
+drawing lengths); an edit to the others recomputes nothing. An invalid value
+is refused instead of stored.
 """
 FEED = tuple(
     Param(

@@ -10,8 +10,8 @@ bundle. A failing cut names two nodes too close for the lines between them,
 a failing clearance a node too close to a corridor passing it.
 
 # Calculation
-- Widths: pitch = scale x (style.width + style.casing), casing = scale x
-  style.casing; a corridor of N lines is N x pitch + casing wide.
+- Widths: pitch = style.width + style.casing, casing = style.casing (both
+  at view.zoom); a corridor of N lines is N x pitch + casing wide.
 - Pins: one per corridor end, a segment through the node along the
   corridor's normal, as long as the corridor is wide.
 - Cuts: for every two pins of different nodes, the shortest segment
@@ -52,7 +52,6 @@ from markupsafe import escape
 from sandbox.maps.geo import bounds
 from sandbox.maps.graph import ISSUE, NODE, Graph, pad
 from sandbox.maps.graph_corr import Corridors
-from sandbox.maps.params import Param
 from sandbox.maps.raw import Raw
 from sandbox.maps.stages import Issue, Key, Result, Stage, dot_swatch, line_swatch
 from sandbox.maps.style import Styled
@@ -60,33 +59,7 @@ from sandbox.maps.style import Styled
 BAND = "#ddd"
 COLLIDE = "#f39200"
 
-PARAMS = (
-    Param(
-        "scale",
-        "float",
-        1.0,
-        0.1,
-        16,
-        unit="x",
-        help="widths as scale x the style's width and casing, as zooming out",
-        doc="""
-        # Meaning
-        How wide the lines are against the node positions, as a zoom out: at
-        2 every line is twice the style's width on the same graph, as if the
-        map were shown at half the scale.
-
-        # Calculation
-        - pitch = scale x (style.width + style.casing), casing = scale x
-          style.casing.
-        - A corridor of N lines is N x pitch + casing wide; its pins are as
-          long, and a cut crossed by N lines needs N x pitch + casing.
-
-        # Example
-        style.width 10 and casing 1 at scale 2: pitch 22 m, casing 2 m, a
-        3-line corridor 68 m wide.
-        """,
-    ),
-)
+PARAMS = ()
 
 
 @dataclass(frozen=True)
@@ -385,8 +358,8 @@ def panel(
 
 
 def run(params: dict, raw: Raw, graph_corr: Corridors, style: Styled) -> Result:
-    sp, k = style.params, params["scale"]
-    pitch, cas = k * (sp["width"] + sp["casing"]), k * sp["casing"]
+    sp = style.params
+    pitch, cas = sp["width"] + sp["casing"], sp["casing"]
     g = graph_corr.graph
     pins, failing, stats = test(g, pitch, cas)
     clear, more = clearance(g, pins, pitch, cas)

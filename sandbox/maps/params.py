@@ -16,12 +16,18 @@ class Param:
     min: float | None = None
     max: float | None = None
     unit: str = ""
+    ground: bool = False  # a length on the ground, not multiplied by view.zoom
     help: str = ""
     # Long help: "# " heading lines, blank-line paragraphs, "- " bullets.
     doc: str = ""
 
+    @property
+    def zooms(self) -> bool:
+        """A drawing length: the runner multiplies it by view.zoom."""
+        return self.unit in ("m", "m/px") and not self.ground
+
     def schema(self) -> dict:
-        return asdict(self) | {"doc": cleandoc(self.doc)}
+        return asdict(self) | {"doc": cleandoc(self.doc), "zooms": self.zooms}
 
 
 def number(p: Param, value: object) -> float:
@@ -67,9 +73,15 @@ def validate(p: Param, value: object) -> object:
     raise ValueError(f"{p.name}: unknown type {p.type}")
 
 
-def resolve(params: tuple[Param, ...], values: dict) -> dict[str, object]:
-    """Every param's validated value, the default where values has none."""
+def resolve(
+    params: tuple[Param, ...], values: dict, zoom: float = 1.0
+) -> dict[str, object]:
+    """Every param's validated value, the default where values has none;
+    drawing lengths multiplied by zoom after validation."""
     unknown = set(values) - {p.name for p in params}
     if unknown:
         raise ValueError(f"unknown params {sorted(unknown)}")
-    return {p.name: validate(p, values.get(p.name, p.default)) for p in params}
+    out = {p.name: validate(p, values.get(p.name, p.default)) for p in params}
+    if zoom == 1:
+        return out
+    return {p.name: out[p.name] * zoom if p.zooms else out[p.name] for p in params}

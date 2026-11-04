@@ -75,6 +75,7 @@ class Stage:
     inputs: tuple[str, ...]
     run: Callable[..., Result]
     doc: str = ""  # overview, in Param.doc's format
+    zoom: bool = False  # run takes view.zoom and unzoomed params
 
 
 @dataclass
@@ -104,13 +105,15 @@ class Runner:
                 out[stage.name] = Outcome(stale=True)
                 continue
             raw = values.get(stage.name, {})
+            zoom = zoom_of(stage, values)
             key = hashlib.sha256(
                 json.dumps(
-                    [stage.name, raw, [keys[i] for i in stage.inputs]], sort_keys=True
+                    [stage.name, raw, zoom, [keys[i] for i in stage.inputs]],
+                    sort_keys=True,
                 ).encode()
             ).hexdigest()[:16]
             cached = self.cache.setdefault(stage.name, OrderedDict())
-            outcome = cached.get(key) or self.run_one(stage, raw, data, key)
+            outcome = cached.get(key) or self.run_one(stage, raw, zoom, data, key)
             cached[key] = outcome
             cached.move_to_end(key)
             while len(cached) > KEEP:
@@ -125,11 +128,14 @@ class Runner:
         return out
 
     @staticmethod
-    def run_one(stage: Stage, raw: dict, data: dict, key: str) -> Outcome:
+    def run_one(stage: Stage, raw: dict, zoom: float, data: dict, key: str) -> Outcome:
         t0 = time.perf_counter()
         try:
-            params = resolve(stage.params, raw)
-            result = stage.run(params, **{i: data[i] for i in stage.inputs})
+            inputs = {i: data[i] for i in stage.inputs}
+            if stage.zoom:
+                result = stage.run(resolve(stage.params, raw), zoom=zoom, **inputs)
+            else:
+                result = stage.run(resolve(stage.params, raw, zoom), **inputs)
             if unkeyed := [p for p in result.panels if not result.key.get(p)]:
                 raise ValueError(f"panels without a map key: {unkeyed}")
         except Exception as e:
@@ -140,6 +146,14 @@ class Runner:
             }
             return Outcome(error=error, ms=elapsed(t0), key=key)
         return Outcome(result=result, ms=elapsed(t0), key=key)
+
+
+def zoom_of(stage: Stage, values: dict[str, dict]) -> float:
+    """view.zoom for a stage with drawing lengths, else 1 (so its cache key
+    does not change with zoom)."""
+    if not any(p.zooms for p in stage.params):
+        return 1.0
+    return float(values.get("view", {}).get("zoom", 1.0))
 
 
 def elapsed(t0: float) -> int:

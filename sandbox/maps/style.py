@@ -107,11 +107,12 @@ SCENES = (SPLIT, TURNS, TERMINI, CROSSINGS, SECONDARY)
 
 @dataclass(frozen=True)
 class Styled:
-    params: dict  # resolved style params, shared with later stages
+    params: dict  # resolved style params at view.zoom, shared with later stages
     built: list["Built"]
 
 
-def run(params: dict) -> Result:
+def run(params: dict, zoom: float = 1.0) -> Result:
+    """Scenes at the params as given (zoom 1); later stages get them zoomed."""
     built = [Built(scene, params) for scene in SCENES]
     panel = svg(built, params)
     issues = [i for b in built for i in b.issues]
@@ -140,8 +141,12 @@ def run(params: dict) -> Result:
         "slid stops": sum(len(b.slid) for b in built),
         "slide issues": sum(i.kind == "slide" for i in issues),
     }
-    data = Styled(params, built)
+    zoomed = {
+        p.name: params[p.name] * zoom if p.zooms and zoom != 1 else params[p.name]
+        for p in PARAMS
+    }
+    data = Styled(zoomed, built)
     return Result({"scenes": panel}, stats, issues, data, key={"scenes": key(params)})
 
 
-STAGE = Stage("style", PARAMS, (), run, __doc__)
+STAGE = Stage("style", PARAMS, (), run, __doc__, zoom=True)

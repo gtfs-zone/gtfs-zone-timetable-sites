@@ -38,6 +38,7 @@ PARAMS = (
         0,
         1000,
         unit="m",
+        ground=True,
         help="most along distance",
         doc="""
         # Meaning
@@ -69,6 +70,7 @@ PARAMS = (
         0,
         1000,
         unit="m",
+        ground=True,
         help="most across distance",
         doc="""
         # Meaning
@@ -161,6 +163,7 @@ PARAMS = (
         0,
         1000,
         unit="m",
+        ground=True,
         help="a stop takes the first segment within this of its nearest one",
         doc="""
         # Meaning
@@ -191,6 +194,7 @@ PARAMS = (
         0,
         1000,
         unit="m",
+        ground=True,
         help="most distance between the partners of a stop in several pairs",
         doc="""
         # Meaning

@@ -1,5 +1,6 @@
 {
   "view": {
+    "zoom": 1.0,
     "m_per_px": 2,
     "basemap": true,
     "panels": [
@@ -94,9 +95,7 @@
     "near": 20.0,
     "w_route": 2.0
   },
-  "cuts": {
-    "scale": 1.0
-  },
+  "cuts": {},
   "merge": {},
   "bands": {},
   "graph_layout": {
