@@ -25,13 +25,19 @@ loop junctions as one cluster.
   style.casing), and the far ends of edges from them shorter than that,
   keeping only nodes whose routes all touch the cluster's stops; one node
   at the mean of its stops.
+- Drags: every merge, in contract and clusters, keeps which side of every
+  node each edge passes (graph.grow, as merge's rule): a node or edge a
+  member's move would drag across joins the merge, until nothing is
+  dragged. In contract the grown merge still needs every member within
+  the limit, else it is not made. Each grown merge is a `drag` issue.
 - `slot_order` (used by graph_corr, graph_style): on each edge, routes
   left to right facing a to b by order.py's rule on the graph's walks,
   edges straight so a direction is the whole edge.
 
 # Example
 SL1 and SL3's edges j412-j431 and j419-j438 cross: the crossing gets a
-node, which snap merges into j419 5 m away (2026-11-03). Ruggles: the
+node, which snap merges into j419 5 m away (2026-11-03). At zoom 2, cluster
+j272 would drag edge j272-j276 over j288, so j288 joins it (2026-11-05). Ruggles: the
 arrival and departure platforms 76 m apart and the busway loop's
 junctions are one node (10 nodes to 1, 2026-10-31).
 """
@@ -43,8 +49,8 @@ from itertools import combinations, pairwise
 
 from sandbox.maps import skeleton
 from sandbox.maps.draw import cross
-from sandbox.maps.geo import Xy
-from sandbox.maps.graph import Edge, Graph, Node, candidates
+from sandbox.maps.geo import Xy, bounds
+from sandbox.maps.graph import Edge, Graph, Node, candidates, grow, pad
 from sandbox.maps.order import Step, Walk, on_edges, order_edge
 from sandbox.maps.params import Param
 from sandbox.maps.raw import Raw
@@ -130,17 +136,49 @@ PARAMS = (
 )
 
 
-def contract(g: Graph, snap: float, walk: float) -> tuple[Graph, dict[str, str]]:
-    """g with edges under snap and stop nodes under walk apart contracted,
-    and each old node's new id."""
-    root = {n: n for n in g.nodes}
-    members = {n: [n] for n in g.nodes}
+class Moves:
+    """g's nodes joined into groups, each group at place(its members),
+    grown by graph.grow so a move drags no node or edge across another."""
 
-    def find(n: str) -> str:
-        while root[n] != n:
-            root[n] = root[root[n]]
-            n = root[n]
-        return n
+    def __init__(self, g: Graph, place: Callable[[list[str]], Xy]) -> None:
+        self.g, self.place = g, place
+        self.members = {n: [n] for n in g.nodes}
+        self.at = {n: n for n in g.nodes}  # old node -> its group
+        self.pos = {n: v.p for n, v in g.nodes.items()}
+        self.segs = set(g.edges)
+        self.drags: list[tuple[list[str], list[str]]] = []  # (old nodes, dragged)
+
+    def ids(self, parts: set[str]) -> list[str]:
+        return sorted(m for n in parts for m in self.members[n])
+
+    def group(self, parts: set[str]) -> tuple[set[str], Xy, list[str]]:
+        """parts grown until their move drags nothing, their position and
+        the groups joined by drags."""
+        return grow(self.pos, self.segs, parts, lambda ps: self.place(self.ids(ps)))
+
+    def join(self, parts: set[str], p: Xy, dragged: list[str]) -> None:
+        """parts as one group at p."""
+        name = min(parts)
+        ids = self.ids(parts)
+        if dragged:
+            self.drags.append((ids, self.ids(set(dragged))))
+        for n in parts - {name}:
+            del self.members[n], self.pos[n]
+        self.members[name] = ids
+        self.pos[name] = p
+        self.at |= dict.fromkeys(ids, name)
+        segs = set()
+        for a, b in self.segs:
+            a = name if a in parts else a
+            b = name if b in parts else b
+            if a != b:
+                segs.add((min(a, b), max(a, b)))
+        self.segs = segs
+
+
+def contract(g: Graph, snap: float, walk: float) -> tuple[Graph, Moves]:
+    """g with edges under snap and stop nodes under walk apart contracted,
+    and its moves."""
 
     def place(ids: list[str]) -> Xy:
         js = [g.nodes[i].p for i in ids if not g.nodes[i].stops] or [
@@ -158,18 +196,16 @@ def contract(g: Graph, snap: float, walk: float) -> tuple[Graph, dict[str, str]]
     pairs += [
         (d, a, b, walk) for a, b in combinations(stops, 2) if (d := dist(a, b)) < walk
     ]
+    m = Moves(g, place)
     for _, ea, eb, limit in sorted(pairs):
-        a, b = find(ea), find(eb)
+        a, b = m.at[ea], m.at[eb]
         if a == b:
             continue
-        ids = members[a] + members[b]
-        p = place(ids)
-        if all(math.dist(p, g.nodes[i].p) <= limit for i in ids):
-            root[b] = a
-            members[a] = ids
-            del members[b]
+        parts, p, dragged = m.group({a, b})
+        if all(math.dist(p, g.nodes[i].p) <= limit for i in m.ids(parts)):
+            m.join(parts, p, dragged)
 
-    return merged(g, list(members.values()), place)
+    return merged(g, list(m.members.values()), place)[0], m
 
 
 def merged(
@@ -216,16 +252,23 @@ def merged(
     return Graph(nodes, edges, walks), new
 
 
-def clusters(g: Graph, k: float, pitch: float) -> Graph:
+def clusters(g: Graph, k: float, pitch: float) -> tuple[Graph, Moves | None]:
     """g with each stop node and the nodes around it one cluster node."""
     if not k:
-        return g
+        return g, None
     order = sorted(
         (n for n, v in g.nodes.items() if v.stops),
         key=lambda n: (-len(g.nodes[n].routes), n),
     )
-    taken: dict[str, str] = {}
-    groups: dict[str, list[str]] = {}
+
+    def place(ids: list[str]) -> Xy:
+        ps = [g.nodes[i].p for i in ids if g.nodes[i].stops] or [
+            g.nodes[i].p for i in ids
+        ]
+        return sum(x for x, _ in ps) / len(ps), sum(y for _, y in ps) / len(ps)
+
+    m = Moves(g, place)
+    taken: set[str] = set()
     for s in order:
         if s in taken:
             continue
@@ -245,17 +288,12 @@ def clusters(g: Graph, k: float, pitch: float) -> Graph:
         # only nodes whose routes all touch one of the cluster's stops
         stopping = set().union(*(g.nodes[n].routes for n in ids if g.nodes[n].stops))
         ids = [n for n in ids if g.nodes[n].routes <= stopping]
-        groups[s] = ids
-        taken |= dict.fromkeys(ids, s)
-    groups |= {n: [n] for n in g.nodes if n not in taken}
+        # a node or cluster the move drags across joins too
+        parts, p, dragged = m.group({m.at[n] for n in ids})
+        taken |= set(m.ids(parts))
+        m.join(parts, p, dragged)
 
-    def place(ids: list[str]) -> Xy:
-        ps = [g.nodes[i].p for i in ids if g.nodes[i].stops] or [
-            g.nodes[i].p for i in ids
-        ]
-        return sum(x for x, _ in ps) / len(ps), sum(y for _, y in ps) / len(ps)
-
-    return merged(g, list(groups.values()), place)[0]
+    return merged(g, list(m.members.values()), place)[0], m
 
 
 def noded(g: Graph) -> tuple[Graph, int]:
@@ -401,19 +439,40 @@ def order_issues(
     return issues
 
 
+def drag_issues(g: Graph, m: Moves | None, step: str) -> list[Issue]:
+    """One `drag` issue per move that took in nodes it would drag."""
+    out = []
+    for ids, dragged in m.drags if m else []:
+        box = pad(bounds([g.nodes[n].p for n in ids]))
+        out.append(
+            Issue(
+                "drag",
+                f"{step} {', '.join(i for i in ids if i not in dragged)}"
+                f" took in {', '.join(dragged)}",
+                None,
+                box,
+            )
+        )
+    return out
+
+
 def run(params: dict, graph_skel: Graph, style: Styled) -> Result:
     sp = style.params
     g, added = noded(graph_skel)
-    g, _ = contract(g, params["snap"], params["walk"])
-    g = clusters(g, params["cluster"], sp["width"] + sp["casing"])
+    g0 = g
+    g, mc = contract(g, params["snap"], params["walk"])
+    g1 = g
+    g, mk = clusters(g, params["cluster"], sp["width"] + sp["casing"])
+    issues = drag_issues(g0, mc, "contract") + drag_issues(g1, mk, "cluster")
     stats = {
         "nodes": len(g.nodes),
         "nodes merged away": len(graph_skel.nodes) + added - len(g.nodes),
         "edges": len(g.edges),
         "crossing nodes added": added,
+        "nodes joined by drags": sum(len(d) for m in (mc, mk) if m for _, d in m.drags),
         "widest edge": max((len(e.routes) for e in g.edges.values()), default=0),
     }
-    return Result({}, stats, [], g)
+    return Result({}, stats, issues, g)
 
 
 STAGE = Stage("graph_contract", PARAMS, ("graph_skel", "style"), run, __doc__)

@@ -20,7 +20,7 @@ measure of the unmerged graph.
   not at the merge, that corridor's end nearer the position joins; if a
   member's corridor, moved to the position, sweeps a node (inside the
   triangle member, position, far end), that node joins. Repeated until
-  nothing is dragged.
+  nothing is dragged (graph.grow, shared with graph_contract).
 - Merged node: named by its graph_corr members joined by `+`, at their
   mean position weighted by each member's lines (the routes on its
   corridors in graph_corr). Its stops and routes are the members' union.
@@ -42,7 +42,6 @@ At cuts.scale 1, collision 148-j426 (43 m apart, j426's 9-line pin is
 100 m) merges them into 148+j426, nearer j426, which has more lines.
 """
 
-import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -53,7 +52,7 @@ from sandbox.maps import cuts as cut
 from sandbox.maps.cuts import BAND, Cuts, crossing_lines
 from sandbox.maps.draw import cross
 from sandbox.maps.geo import Xy, bounds
-from sandbox.maps.graph import ISSUE, NODE, Edge, Graph, Node, pad
+from sandbox.maps.graph import ISSUE, NODE, Edge, Graph, Node, grow, pad
 from sandbox.maps.graph_corr import Corridors
 from sandbox.maps.raw import Raw
 from sandbox.maps.stages import Issue, Key, Result, Stage, dot_swatch, line_swatch
@@ -224,29 +223,6 @@ class State:
         names = self.names
         return {"node": [names[i] for i in self.pn[live]], "ends": self.ends[live]}
 
-    def drags(self, parts: set[str], p: Xy) -> tuple[list[Seg], list[str]]:
-        """Moving parts to p: the corridors a part is dragged across (its
-        segment to p crosses them), and the nodes a part's corridor is
-        dragged across (inside the triangle part, p, far end)."""
-        seg = {k: (self.nodes[k[0]].p, self.nodes[k[1]].p) for k in self.edges}
-        crossed = sorted(
-            k
-            for k, q in seg.items()
-            if not set(k) & parts and any(cross((self.nodes[n].p, p), q) for n in parts)
-        )
-        swept = set()
-        for k in seg:
-            if len(set(k) & parts) != 1:
-                continue
-            u, w = k if k[0] in parts else k[::-1]
-            tri = (self.nodes[u].p, p, self.nodes[w].p)
-            swept |= {
-                n
-                for n, v in self.nodes.items()
-                if n not in parts and n != w and inside(v.p, tri)
-            }
-        return crossed, sorted(swept)
-
     def merge(self, parts: set[str], name: str, p: Xy) -> None:
         """Replaces the nodes parts by node `name` at p, and retests."""
         olds = [self.nodes.pop(n) for n in sorted(parts)]
@@ -301,16 +277,6 @@ class State:
                     )
 
 
-def inside(q: Xy, tri: tuple[Xy, Xy, Xy]) -> bool:
-    """q strictly inside triangle tri."""
-    a, b, c = tri
-    o = [
-        (v[0] - u[0]) * (q[1] - u[1]) - (v[1] - u[1]) * (q[0] - u[0])
-        for u, v in ((a, b), (b, c), (c, a))
-    ]
-    return all(x > 0 for x in o) or all(x < 0 for x in o)
-
-
 def rename(run: list[str], parts: set[str], name: str) -> list[str]:
     out = [name if n in parts else n for n in run]
     return [n for i, n in enumerate(out) if i == 0 or n != out[i - 1]]
@@ -333,23 +299,18 @@ def contract(g: Graph, pitch: float, cas: float) -> tuple[State, dict, list[Step
     steps = []
     while fails := s.failing():
         short, kind, a, b = fails[0]
-        parts, dragged = {a, b}, []
-        while True:
-            group = tuple(sorted(m for n in parts for m in members[n]))
+
+        def place(parts: set[str]) -> Xy:
+            group = sorted(m for n in parts for m in members[n])
             total = sum(w[m] for m in group)
-            p = tuple(
+            return tuple(
                 float(sum(w[m] * g.nodes[m].p[i] for m in group) / total)
                 for i in (0, 1)
             )
-            crossed, swept = s.drags(parts, p)
-            ends = {
-                min(k, key=lambda n: (math.dist(s.nodes[n].p, p), n)) for k in crossed
-            }
-            more = sorted((ends | set(swept)) - parts)
-            if not more:
-                break
-            parts |= set(more)
-            dragged += more
+
+        pos = {n: v.p for n, v in s.nodes.items()}
+        parts, p, dragged = grow(pos, s.edges, {a, b}, place)
+        group = tuple(sorted(m for n in parts for m in members[n]))
         name = "+".join(group)
         s.merge(parts, name, p)
         for n in parts:

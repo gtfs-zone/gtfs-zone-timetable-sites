@@ -20,6 +20,8 @@ merge what is too close) -> `graph_corr` (fold pass-through nodes into corridors
   `snap` and stop nodes under `walk` apart merged; then `cluster`: each
   stop node, busiest first, takes the nodes within cluster x its bundle
   width whose routes all touch its stops. Ruggles 10 nodes to 1, Nubian 12 to 1 (2026-10-31).
+  Every merge takes in what its move would drag across (graph.grow,
+  shared with `merge`), so noding holds after contraction at any zoom.
   Also `slot_order`: order.py's rule on the contracted walks.
 - `graph_corr`: a node of two edges with the same routes is folded; a
   corridor runs straight between kept nodes, its stops as fractions;

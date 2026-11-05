@@ -23,6 +23,7 @@ issue at that node.
 
 import math
 from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from itertools import combinations, pairwise
 
@@ -337,3 +338,75 @@ def measure(g: Graph, params: dict) -> list[Issue]:
         + cross_issues(g, found)
         + parallel_issues(g, found, near, params["min_angle"])
     )
+
+
+def inside(q: Xy, tri: tuple[Xy, Xy, Xy]) -> bool:
+    """q strictly inside triangle tri."""
+    a, b, c = tri
+    o = [
+        (v[0] - u[0]) * (q[1] - u[1]) - (v[1] - u[1]) * (q[0] - u[0])
+        for u, v in ((a, b), (b, c), (c, a))
+    ]
+    return all(x > 0 for x in o) or all(x < 0 for x in o)
+
+
+def drags(
+    pos: Mapping[str, Xy], segs: Iterable[tuple[str, str]], parts: set[str], p: Xy
+) -> tuple[list[tuple[str, str]], list[str]]:
+    """Moving the nodes parts to p: the segments a part is dragged across
+    (its line to p crosses them), and the nodes a part's segment is dragged
+    across (inside the triangle part, p, far end)."""
+    xs = [pos[n][0] for n in parts] + [p[0]]
+    ys = [pos[n][1] for n in parts] + [p[1]]
+    box = (min(xs), min(ys), max(xs), max(ys))
+    crossed, swept = [], set()
+    for k in segs:
+        a, b = pos[k[0]], pos[k[1]]
+        on = set(k) & parts
+        if not on:
+            if (
+                max(a[0], b[0]) < box[0]
+                or min(a[0], b[0]) > box[2]
+                or max(a[1], b[1]) < box[1]
+                or min(a[1], b[1]) > box[3]
+            ):
+                continue
+            if any(cross((pos[n], p), (a, b)) for n in parts):
+                crossed.append(k)
+        elif len(on) == 1:
+            u, w = k if k[0] in parts else k[::-1]
+            tri = (pos[u], p, pos[w])
+            tx = [q[0] for q in tri]
+            ty = [q[1] for q in tri]
+            swept |= {
+                n
+                for n, q in pos.items()
+                if n not in parts
+                and n != w
+                and min(tx) < q[0] < max(tx)
+                and min(ty) < q[1] < max(ty)
+                and inside(q, tri)
+            }
+    return sorted(crossed), sorted(swept)
+
+
+def grow(
+    pos: Mapping[str, Xy],
+    segs: Iterable[tuple[str, str]],
+    parts: set[str],
+    place: Callable[[set[str]], Xy],
+) -> tuple[set[str], Xy, list[str]]:
+    """parts grown until moving them to place(parts) drags nothing: a
+    crossed segment's end nearer the position joins, and so does a swept
+    node. Returns the parts, the position and the nodes joined, in order."""
+    parts, dragged = set(parts), []
+    segs = list(segs)
+    while True:
+        p = place(parts)
+        crossed, swept = drags(pos, segs, parts, p)
+        ends = {min(k, key=lambda n: (math.dist(pos[n], p), n)) for k in crossed}
+        more = sorted((ends | set(swept)) - parts)
+        if not more:
+            return parts, p, dragged
+        parts |= set(more)
+        dragged += more
