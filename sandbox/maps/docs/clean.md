@@ -150,22 +150,35 @@ pins touch, else `cut`. On the noded graph (930 pins, 430851 pin cuts) it
 gives the "Noding" numbers: scale 1 2 (1), 2 45 (17), 4 771 (70), in
 about 4 s at any scale (a numpy crossing test per corridor over all cuts).
 
-## Stage `bands`, 2026-11-03
+## Stage `bands`, 2026-11-05
 
-Method 1's drawing on a small piece: the bbox's NE corner, 2500 m square
-(56 nodes, 80 corridors with both nodes inside), at cuts' widths. Each
-corridor is one band at bundle width, keeping its straight line's
-topology, pulled tight (funnel through gates) around other nodes' pin
-hulls grown by its clearance; bands wrapping one node stack as concentric
-arcs. A failing cut or clearance at a piece node raises, so since the
-clearance test no scale draws (scale 1 raises on the four bends below).
+Method 1's drawing, bbox-wide: every corridor of merge's graph is one band
+at bundle width, at cuts' widths, keeping its straight line's topology,
+pulled tight (funnel through gates) around other nodes' pin hulls grown
+by its clearance; bands wrapping one node stack as concentric arcs; a
+shapely check (`verify`) tests band bodies against pins and each other. A
+failing cut or clearance raises. Output `Bands(graph, cuts, paths, wraps)`.
 
-- Before the clearance test, at scale 1, 4 bands bent, none stacked:
+| zoom | bands | bent | wraps | ms | bands without buses |
+|---|---|---|---|---|---|
+| 1 | 431 | 0 | 0 | 760 | 36 |
+| 2 | 298 | 0 | 0 | 570 | 40 |
+| 4 | 112 | 0 | 0 | 150 | 30 |
+| 8 | 33 | 0 | 0 | 12 | 14 |
+| 16 | 1 | 0 | 0 | 0 | 7 |
+| 40 | 0 | 0 | 0 | 0 | 0 |
+
+- No zoom raises; every run settles in 2 rounds (1 with no bands) and
+  `verify` passes. No band bends: with merge's clearances passing, no
+  straight line comes within its clearance of another node's pins, so
+  bands has nothing to wrap. The clearance test is stricter than the
+  theorem, so bands today only confirms straight lines are clean.
+- History, NE corner only (2500 m square), cuts' scale 1, before the
+  clearance test (2026-11-03): 4 of 80 bands bent, none stacked:
   j174-j189 (9 lines) around j188, 6535-j274 around j273, j294-j328
-  around j307, j346-j359 around j352 and j354. The final check
-  (flat-ended bodies against pins and bands) was clean to 5 cm.
-- Bands end flat at their pins, so pins past a band's end (j274 32 m past
-  j273) do not push it; hulls are clipped to the band's strip.
+  around j307, j346-j359 around j352 and j354. Bands end flat at their
+  pins, so pins past a band's end (j274 32 m past j273) do not push it;
+  hulls are clipped to the band's strip.
 
 ## Clearance, 2026-11-03
 

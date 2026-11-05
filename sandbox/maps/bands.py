@@ -1,18 +1,17 @@
-"""Stage `bands`: merge's corridors in the bbox's NE corner as tight bands
-around the other nodes' pins, at cuts' widths.
+"""Stage `bands`: merge's corridors as tight bands around the other nodes'
+pins, at cuts' widths, bbox-wide.
 
 # Meaning
 The drawing topological routing gives once the cut test passes: each
 corridor keeps the topology of its straight line (which side of every
 other node it passes) and is pulled tight around the nodes in its way.
 Where bands wrap one node they stack as concentric arcs, each at the
-widths inside it. A first look on a small piece, at merge's positions;
-`map` is graph_layout's drawing at moved positions.
+widths inside it. Bundles only, at merge's positions; `map` is
+graph_layout's drawing at moved positions.
 
 # Calculation
-- Piece: the 2500 m square in the bbox's NE corner; its nodes are those
-  inside, its bands the corridors with both nodes inside. A failing cut or
-  clearance in merge's test at a piece node raises.
+- Bands: every corridor of merge's graph. A failing cut or clearance in
+  merge's test raises (merge leaves none).
 - Widths: cuts' pitch and casing; a band of N lines is N x pitch + casing
   wide. A node's feature is the convex hull of its pins (cuts' bars). A
   band ends flat at its pins, so for band a-b each hull is clipped to the
@@ -39,18 +38,23 @@ widths inside it. A first look on a small piece, at merge's positions;
   overlapping another node's hull, or two bands without a shared node
   overlapping by more than the casing they share (to 5 cm: shapely's
   buffer arcs are off by about 2 cm).
-- Panel: the piece outline, bands at their width with a white casing,
-  straight ones gray and bent ones blue, the piece's pins and nodes.
+- Data: `Bands(graph, cuts, paths, wraps)`, merge's graph and test, each
+  corridor's centerline a to b and the bands wrapping each node.
+- Panel: bands at their width with a white casing, straight ones gray and
+  bent ones blue, all pins and nodes.
 
 # Example
-At cuts.scale 1 (pitch 11 m, casing 1 m) the 9-line corridor j174-j189 is
-100 m wide; its straight line passes 0.6 m from j188's pins, which needs
-50 m, so the clearance j188-(j174-j189) fails and the stage raises. With
-it passing, the band would bend around j188 at 50 m.
+At zoom 1 (pitch 11 m, casing 1 m) merge's graph has 283 nodes and 431
+corridors; the 9-line corridor j174-j189 is 100 m wide. Merge's
+clearances pass, so no straight line comes within its clearance of
+another node's pins: all 431 bands stay straight, in 2 rounds, about
+0.8 s with verify. Before merge, j174-j189 passed 0.6 m from j188's pins
+and would have bent around j188 at 50 m.
 """
 
 import math
 from collections import defaultdict
+from dataclasses import dataclass
 
 import numpy as np
 import shapely
@@ -65,7 +69,6 @@ from sandbox.maps.merge import Merged
 from sandbox.maps.raw import Raw
 from sandbox.maps.stages import Key, Result, Stage, dot_swatch, line_swatch
 
-SIDE = 2500.0  # m, the piece's side
 QUAD = 16  # buffer segments per quarter circle
 ROUNDS = 50  # wrap recomputations before raising
 TOUCH = 0.05  # m, contact and check tolerance (buffer arcs are off by ~2 cm)
@@ -76,9 +79,12 @@ CASING = "#fff"
 type Seg = tuple[str, str]
 
 
-def piece_box(raw: Raw) -> tuple[float, float, float, float]:
-    _, y0, x1, _ = raw.frame.box()
-    return x1 - SIDE, y0, x1, y0 + SIDE
+@dataclass(frozen=True)
+class Bands:
+    graph: Graph
+    cuts: Cuts
+    paths: dict[Seg, list[Xy]]  # corridor -> band centerline, a to b, in m
+    wraps: dict[str, list[Seg]]  # node -> bands pulled tight around it
 
 
 def hulls(cuts: Cuts) -> dict[str, shapely.Geometry]:
@@ -295,24 +301,12 @@ def verify(g: Graph, cuts: Cuts, paths: dict, feats: dict) -> None:
                 raise ValueError(f"bands {e[0]}-{e[1]} and {f[0]}-{f[1]} overlap")
 
 
-def panel(
-    g: Graph,
-    cuts: Cuts,
-    box: tuple,
-    paths: dict,
-    wraps: dict[str, list[Seg]],
-    inside: set[str],
-) -> str:
-    x0, y0, x1, y1 = box
+def panel(g: Graph, cuts: Cuts, paths: dict, wraps: dict[str, list[Seg]]) -> str:
     by_band = defaultdict(list)
     for n, es in wraps.items():
         for e in es:
             by_band[e].append(n)
-    parts = [
-        f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}"'
-        f' fill="none" stroke="{NODE}" stroke-width="2" stroke-dasharray="20 10"/>',
-        '<g fill="none" stroke-linecap="butt" stroke-linejoin="round">',
-    ]
+    parts = ['<g fill="none" stroke-linecap="butt" stroke-linejoin="round">']
     for e, p in sorted(paths.items()):
         n = len(g.edges[e].routes)
         w = n * cuts.pitch + cuts.cas
@@ -329,13 +323,10 @@ def panel(
             f' d="{d}"/></g>'
         )
     parts.append(f'</g><g stroke="{NODE}" stroke-width="1.5" stroke-linecap="butt">')
-    for n, ((ex0, ey0), (ex1, ey1)) in zip(
-        cuts.pins["node"], cuts.pins["ends"], strict=True
-    ):
-        if n in inside:
-            parts.append(f'<path d="M{ex0:.1f} {ey0:.1f}L{ex1:.1f} {ey1:.1f}"/>')
+    for (ex0, ey0), (ex1, ey1) in cuts.pins["ends"]:
+        parts.append(f'<path d="M{ex0:.1f} {ey0:.1f}L{ex1:.1f} {ey1:.1f}"/>')
     parts.append(f'</g><g fill="{NODE}">')
-    for n in sorted(inside):
+    for n in sorted(g.nodes):
         x, y = g.nodes[n].p
         parts.append(
             f'<circle data-tip="{escape(n)}" cx="{x:.1f}" cy="{y:.1f}" r="2"/>'
@@ -346,27 +337,16 @@ def panel(
 
 def run(params: dict, raw: Raw, merge: Merged) -> Result:
     g, cuts = merge.graph, merge.cuts
-    box = piece_box(raw)
-    x0, y0, x1, y1 = box
-    inside = {
-        n for n, v in g.nodes.items() if x0 <= v.p[0] <= x1 and y0 <= v.p[1] <= y1
-    }
     for f in cuts.failing:
-        if f.a in inside or f.b in inside:
-            raise ValueError(f"failing cut {f.a}-{f.b} in the piece")
-    clear = [
-        f"{c.node}-({c.corridor[0]}-{c.corridor[1]})"
-        for c in cuts.clear
-        if {c.node, *c.corridor} & inside
-    ]
+        raise ValueError(f"failing cut {f.a}-{f.b}")
+    clear = [f"{c.node}-({c.corridor[0]}-{c.corridor[1]})" for c in cuts.clear]
     if clear:
-        raise ValueError(f"failing clearance in the piece: {', '.join(clear)}")
-    bands = sorted(e for e in g.edges if e[0] in inside and e[1] in inside)
+        raise ValueError(f"failing clearance: {', '.join(clear)}")
+    bands = sorted(g.edges)
     feats = hulls(cuts)
     paths, wraps, rounds = route(g, cuts, bands, feats)
     verify(g, cuts, paths, feats)
     stats = {
-        "piece nodes": len(inside),
         "bands": len(bands),
         "bent bands": sum(len(p) > 2 for p in paths.values()),
         "wraps": sum(len(es) for es in wraps.values()),
@@ -377,14 +357,13 @@ def run(params: dict, raw: Raw, merge: Merged) -> Result:
         Key(line_swatch(BAND, 8), "band", "straight: nothing in its way"),
         Key(line_swatch(BENT, 8), "bent band", "pulled tight around other nodes' pins"),
         Key(line_swatch(NODE, 2), "pin", "cuts' bar across a corridor at its node"),
-        Key(line_swatch(NODE, 2, dash="4 2"), "piece", "the NE corner, 2500 m"),
         Key(dot_swatch(NODE, NODE, r=2), "node", "a node of merge's graph"),
     ]
     return Result(
-        {"bands": panel(g, cuts, box, paths, wraps, inside)},
+        {"bands": panel(g, cuts, paths, wraps)},
         stats,
         [],
-        None,
+        Bands(g, cuts, paths, wraps),
         raw.frame,
         key={"bands": key},
     )
