@@ -17,7 +17,9 @@ loop junctions as one cluster.
   that distance of every member. A merged node sits at the mean of its
   junctions, or of its stops when it has none. Edges are remapped onto
   merged nodes; self loops are dropped, edges joining the same two nodes
-  are one.
+  are one. A merged node keeps its members' routes, so a group whose
+  edges all lie inside it stays as one node (at zoom 40 the whole
+  network is one node).
 - Clusters: then each stop node, busiest first, takes the nodes within
   `cluster` x its bundle width (routes x pitch, pitch = style.width +
   style.casing), and the far ends of edges from them shorter than that,
@@ -173,9 +175,10 @@ def contract(g: Graph, snap: float, walk: float) -> tuple[Graph, dict[str, str]]
 def merged(
     g: Graph, groups: list[list[str]], place: Callable[[list[str]], Xy]
 ) -> tuple[Graph, dict[str, str]]:
-    """g with each group of nodes one node at place(group), and each old
-    node's new id. Edges are remapped onto merged nodes; self loops are
-    dropped, edges joining the same two nodes are one."""
+    """g with each group of nodes one node at place(group) with its
+    members' routes, and each old node's new id. Edges are remapped onto
+    merged nodes; self loops are dropped, edges joining the same two nodes
+    are one."""
     nodes: dict[str, Node] = {}
     new: dict[str, str] = {}
     for ids in groups:
@@ -196,7 +199,9 @@ def merged(
     for e in edges.values():
         nodes[e.a].routes |= e.routes
         nodes[e.b].routes |= e.routes
-    nodes = {n: v for n, v in nodes.items() if v.routes}
+    # routes on edges inside a group stay on its node
+    for n in g.nodes:
+        nodes[new[n]].routes |= g.nodes[n].routes
     walks = {}
     for pid, runs in g.walks.items():
         out_runs = []

@@ -85,7 +85,7 @@ def chains(g: Graph, kept: set[str], adj: dict[str, list[str]]) -> list[list[str
             if key not in seen:
                 seen.add(key)
                 out.append(list(key))
-    if left := set(g.nodes) - {n for p in out for n in p}:
+    if left := set(g.nodes) - kept - {n for p in out for n in p}:
         raise ValueError(f"a ring of folded nodes with no kept node: {sorted(left)}")
     return out
 

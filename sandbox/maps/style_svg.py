@@ -47,8 +47,10 @@ def svg(built: list[Built], params: dict) -> str:
             refs.append(f'<path d="{d}" stroke-width="{REF_W}"/>')
         for x, y in sc.ref_stops:
             refs.append(f'<circle cx="{x + ox:.2f}" cy="{y + oy:.2f}" r="{REF_DOT}"/>')
-        x0 = min(pt[0] for k in sc.corridors for pt in k.pts) + sc.origin[0]
-        y0 = min(pt[1] for k in sc.corridors for pt in k.pts) + sc.origin[1]
+        # title above the scene's corridors and nodes, at its origin if none
+        pts = [pt for k in sc.corridors for pt in k.pts] + [n.p for n in sc.nodes]
+        x0 = min((x for x, _ in pts), default=0.0) + ox
+        y0 = min((y for _, y in pts), default=0.0) + oy
         labels.append(f'<text x="{x0:.0f}" y="{y0 - 60:.0f}">{escape(sc.title)}</text>')
         for pl in b.placed:
             placed_svg(b, pl, params, defs, casings, arcs, slots)

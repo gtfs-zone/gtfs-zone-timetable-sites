@@ -1,0 +1,407 @@
+{
+ "set": [
+  "feed.bus=false"
+ ],
+ "values": {
+  "view": {
+   "zoom": 1.0,
+   "m_per_px": 2,
+   "basemap": true,
+   "panels": [
+    "graph",
+    "corridors",
+    "map",
+    "cuts",
+    "bands",
+    "merged"
+   ]
+  },
+  "feed": {
+   "tram": true,
+   "subway": true,
+   "rail": true,
+   "bus": false
+  },
+  "style": {
+   "width": 10,
+   "casing": 1,
+   "marker": 4,
+   "border": 1,
+   "darken": 0.1,
+   "corner": 45,
+   "shift": 15,
+   "density_r": 150.0,
+   "arc": 3,
+   "dot": 1.5,
+   "fork": 60,
+   "straight": 20.0,
+   "slide": 30,
+   "swap": 45.0,
+   "swap_r": 10.0
+  },
+  "raw": {
+   "bbox": [
+    42.3,
+    -71.1,
+    42.37,
+    -71.03
+   ],
+   "date": "2026-10-21",
+   "share": 0.1,
+   "line": 6.0,
+   "dot": 4,
+   "dot_border": 1.5
+  },
+  "pairs": {
+   "pair": 60,
+   "across": 42,
+   "k": 0.75,
+   "skip": 0.5,
+   "slack": 10.0,
+   "twin": 20.0,
+   "line": 4.0,
+   "dot": 4.0,
+   "link": 2.0
+  },
+  "skeleton": {
+   "margin": 1000.0,
+   "res": 2.0,
+   "brush": 24,
+   "spur": 30.0,
+   "bridge": 1.5,
+   "line": 3.0,
+   "node": 4.0
+  },
+  "match": {
+   "step": 10.0,
+   "radius": 30.0,
+   "detour": 2.0,
+   "jump": 250.0,
+   "tol": 20.0,
+   "width": 5.0,
+   "gap": 1.0,
+   "dot": 4.0
+  },
+  "graph_skel": {
+   "min_edge": 30.0,
+   "min_angle": 30.0,
+   "near": 20.0,
+   "w_route": 2.0
+  },
+  "graph_contract": {
+   "snap": 30.0,
+   "walk": 50.0,
+   "cluster": 1.0
+  },
+  "graph_corr": {
+   "min_edge": 30.0,
+   "min_angle": 30.0,
+   "near": 20.0,
+   "w_route": 2.0
+  },
+  "cuts": {},
+  "merge": {},
+  "bands": {},
+  "graph_layout": {
+   "min_edge": 30.0,
+   "min_angle": 30.0,
+   "near": 20.0,
+   "w_route": 2.0,
+   "transfer_r": 30.0,
+   "hold": 0.05
+  }
+ },
+ "stages": {
+  "style": {
+   "ms": 10,
+   "issues": {},
+   "stats": {
+    "scenes": 5,
+    "lines": 23,
+    "stops": 51,
+    "pitch m": 11.0,
+    "corner issues": 0,
+    "cubic connectors": 0,
+    "crossings": 2,
+    "transfers": 1,
+    "express issues": 0,
+    "slot issues": 0,
+    "secondary lines": 1,
+    "bend nodes": 0,
+    "fork nodes": 1,
+    "T nodes": 0,
+    "crossing nodes": 0,
+    "branched lines": 0,
+    "slot swaps": 0,
+    "slid stops": 0,
+    "slide issues": 0
+   },
+   "panels": {
+    "scenes": "108d9c1d63"
+   }
+  },
+  "raw": {
+   "ms": 119,
+   "issues": {
+    "share": 15
+   },
+   "stats": {
+    "routes": 19,
+    "patterns": 83,
+    "stops": 472,
+    "trips": 2943,
+    "dropped trips": 104
+   },
+   "panels": {
+    "shapes": "ae316c077e"
+   }
+  },
+  "pairs": {
+   "ms": 100,
+   "issues": {
+    "across": 1,
+    "pair": 1
+   },
+   "stats": {
+    "paired routes": 19,
+    "skipped routes": 0,
+    "pairs": 164,
+    "stops paired": "324 of 472",
+    "anchors": 62,
+    "shared stops": 2,
+    "rejects across": 1,
+    "rejects gap": 0,
+    "rejects pair": 1,
+    "rejects order": 0,
+    "rejects conflict": 0
+   },
+   "panels": {
+    "pairs": "470d0693bd"
+   }
+  },
+  "skeleton": {
+   "ms": 5085,
+   "issues": {},
+   "stats": {
+    "raster px": "3881 x 4897",
+    "mask px": 456664,
+    "skeleton px": 27941,
+    "traced nodes, edges": "63, 75",
+    "spurs pruned": 6,
+    "bridges removed": 4,
+    "ends": 18,
+    "junctions": 32,
+    "edges": 58,
+    "edge km": 65.1,
+    "ms raster": 1352,
+    "ms thin": 411,
+    "ms trace": 1028,
+    "ms prune, bridges": 647,
+    "ms draw": 1622
+   },
+   "panels": {
+    "mask": "3181c69a64",
+    "centerlines": "75a5942371",
+    "skeleton": "e2f813edfe"
+   }
+  },
+  "match": {
+   "ms": 2295,
+   "issues": {
+    "far": 41,
+    "stop": 29
+   },
+   "stats": {
+    "patterns": 83,
+    "patterns with a gap": 0,
+    "samples": 51878,
+    "unmatched km": 0.0,
+    "mean error m": 4.6,
+    "max error m": 28.5,
+    "bridged gaps": 0,
+    "longest bridged m": null,
+    "stops snapped": 151,
+    "pair groups merged": 61,
+    "pair groups split": 0,
+    "ms net": 29,
+    "ms match": 2041,
+    "ms snap": 50,
+    "ms draw": 157
+   },
+   "panels": {
+    "matched": "1d9e72776c",
+    "match-error": "d1c9d4997c"
+   }
+  },
+  "graph_skel": {
+   "ms": 5,
+   "issues": {
+    "angle": 2,
+    "cross": 2,
+    "parallel": 7,
+    "short": 15
+   },
+   "stats": {
+    "nodes": 90,
+    "junctions": 25,
+    "stop nodes": 65,
+    "edges": 94,
+    "loops": 0,
+    "routes": 19,
+    "short": 15,
+    "angle": 2,
+    "cross": 2,
+    "parallel": 7
+   },
+   "panels": {
+    "graph": "5b7a92b1d6"
+   }
+  },
+  "graph_contract": {
+   "ms": 4,
+   "issues": {},
+   "stats": {
+    "nodes": 76,
+    "nodes merged away": 16,
+    "edges": 82,
+    "crossing nodes added": 2,
+    "widest edge": 8
+   },
+   "panels": {}
+  },
+  "graph_corr": {
+   "ms": 11,
+   "issues": {
+    "angle": 7,
+    "crossing": 3,
+    "parallel": 2
+   },
+   "stats": {
+    "nodes": 34,
+    "nodes folded": 42,
+    "folded kept to split": 0,
+    "corridors": 40,
+    "stops along": 42,
+    "deviation max": 416.8,
+    "deviation median": 0.0,
+    "corridors over 30 m off": 13,
+    "cycles": 0,
+    "crossings": 3,
+    "short": 0,
+    "angle": 7,
+    "cross": 0,
+    "parallel": 2
+   },
+   "panels": {
+    "corridors": "9f499de8c7"
+   }
+  },
+  "cuts": {
+   "ms": 7,
+   "issues": {
+    "clearance": 4
+   },
+   "stats": {
+    "nodes": 34,
+    "corridors": 40,
+    "pins": 80,
+    "pin cuts": 3081,
+    "failing cuts": 0,
+    "failing node pairs": 0,
+    "collisions": 0,
+    "max lines": 8,
+    "pin-corridor cuts": 338,
+    "failing pin-corridor cuts": 9,
+    "failing node-corridor pairs": 4
+   },
+   "panels": {
+    "cuts": "73af4c3e50"
+   }
+  },
+  "merge": {
+   "ms": 23,
+   "issues": {
+    "merge": 2
+   },
+   "stats": {
+    "merges": 3,
+    "merges by cut": 0,
+    "merges by collision": 0,
+    "merges by clearance": 3,
+    "nodes joined by drags": 0,
+    "merged nodes": 2,
+    "largest merge": 3,
+    "move max": 56.5,
+    "move median": 55.7,
+    "nodes": 31,
+    "corridors": 36,
+    "pin cuts": 2486,
+    "pin-corridor cuts": 318
+   },
+   "panels": {
+    "merged": "94eaa1915b"
+   }
+  },
+  "bands": {
+   "ms": 2,
+   "issues": {},
+   "stats": {
+    "piece nodes": 5,
+    "bands": 4,
+    "bent bands": 0,
+    "wraps": 0,
+    "max stack": 0,
+    "rounds": 2
+   },
+   "panels": {
+    "bands": "f9ce1c5139"
+   }
+  },
+  "graph_layout": {
+   "ms": 85,
+   "issues": {
+    "angle": 7,
+    "connector": 18,
+    "open": 15,
+    "slide": 1
+   },
+   "stats": {
+    "rounds": 1,
+    "room before": 2,
+    "nodes moved over 1 m": 6,
+    "move max": 32.2,
+    "move median": 0.0,
+    "deviation max": 417.1,
+    "corridors over 30 m off": 13,
+    "short": 0,
+    "angle": 7,
+    "cross": 0,
+    "parallel": 0,
+    "style corridors": 40,
+    "style corridors without lanes": 0,
+    "style lines": 19,
+    "style stops": 55,
+    "style node stops unmarked": 0,
+    "style junction transfers": 3,
+    "style stops dropped for transfers": 0,
+    "style transfer radius median": 30.0,
+    "style transfer radius max": 30.1,
+    "style transfer curves": 3,
+    "style curve apex to node median": 34.7,
+    "style curve apex to node max": 89.9,
+    "style bend nodes": 1,
+    "style free nodes": 19,
+    "style cubic connectors": 18,
+    "style slid stops": 2,
+    "style slide issues": 1,
+    "style corner issues": 0,
+    "style open ends": 15,
+    "style room issues": 0
+   },
+   "panels": {
+    "layout": "09413aade9",
+    "map": "0bdc83cd96"
+   }
+  }
+ }
+}

@@ -129,9 +129,9 @@ def test(g: Graph, pitch: float, cas: float) -> tuple[dict, list[Failing], dict]
     ix = {n: i for i, n in enumerate(ids)}
     pos = np.array([g.nodes[n].p for n in ids])
     edges = sorted(g.edges)
-    lines = np.array([len(g.edges[e].routes) for e in edges])
-    ea = np.array([ix[a] for a, _ in edges])
-    eb = np.array([ix[b] for _, b in edges])
+    lines = np.array([len(g.edges[e].routes) for e in edges], dtype=int)
+    ea = np.array([ix[a] for a, _ in edges], dtype=int)
+    eb = np.array([ix[b] for _, b in edges], dtype=int)
 
     # pins: node pn, corridor pe, half bar along the corridor's normal
     pn = np.concatenate([ea, eb])
@@ -193,7 +193,7 @@ def test(g: Graph, pitch: float, cas: float) -> tuple[dict, list[Failing], dict]
         "failing cuts": len(bad),
         "failing node pairs": len(failing),
         "collisions": sum(f.collision for f in failing),
-        "max lines": int(lines.max()),
+        "max lines": int(lines.max(initial=0)),
     }
     return pins, failing, counts
 
@@ -207,10 +207,10 @@ def clearance(
     ix = {n: i for i, n in enumerate(ids)}
     pos = np.array([g.nodes[n].p for n in ids])
     edges = sorted(g.edges)
-    lines = np.array([len(g.edges[e].routes) for e in edges])
-    ea = np.array([ix[a] for a, _ in edges])
-    eb = np.array([ix[b] for _, b in edges])
-    pn = np.array([ix[n] for n in pins["node"]])
+    lines = np.array([len(g.edges[e].routes) for e in edges], dtype=int)
+    ea = np.array([ix[a] for a, _ in edges], dtype=int)
+    eb = np.array([ix[b] for _, b in edges], dtype=int)
+    pn = np.array([ix[n] for n in pins["node"]], dtype=int)
     ends = pins["ends"]
 
     # every pin against every corridor not at its node
