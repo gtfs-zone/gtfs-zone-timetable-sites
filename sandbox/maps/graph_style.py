@@ -26,7 +26,10 @@ fix shows as Built's issues and as the shapes of the turns.
   90 deg apart. Each curve from the busiest bar is an arc about where the
   two bars' near lanes cross, radius at least `transfer_r`, its bars that
   far along those lanes, so it leaves and enters each bar along it; each
-  bar where every lane of its end runs, a marker clear of the cuts. With
+  bar where every lane of its end runs, a marker clear of the cuts, and
+  on a corridor whose other end needs a transfer too, in the half nearer
+  its node (so the two ends' bars never pass; none there: the cover is
+  out). With
   no such spot (lanes shrunk by `room`), bars in the middle of their
   lanes and a `connector` curve (`transfer` issue). No cover at all (an
   end's lanes share no point, or two near lanes are parallel): a stop on
@@ -299,7 +302,9 @@ class Bars:
     key: tuple[bool, int, int, float, float]
 
 
-def bars(b: Built, n: str, cover: list[End], r_min: float) -> Bars | None:
+def bars(
+    b: Built, n: str, cover: list[End], r_min: float, twin: frozenset[str] = frozenset()
+) -> Bars | None:
     """The cover's bars at the smallest circle that fits: each curve an arc
     about where its two near lanes cross, of radius at least r_min, its
     ends on bars that far along the lanes, so it leaves and enters each bar
@@ -307,7 +312,8 @@ def bars(b: Built, n: str, cover: list[End], r_min: float) -> Bars | None:
     the cuts. Ranked by lines on two bars, ends inside a curve's turn, then
     the farthest bar, then two ends closest to 90 deg apart. None when two
     near lanes are within 5 deg of parallel, or an end's lanes share no
-    point. A cover with no such spot
+    point, or on a corridor in twin (a transfer at its other end too) no
+    such point in the half nearer n. A cover with no such spot
     (lanes too short, after `room`) does not fit."""
     prm = b.params
     reach = slot_reach(prm)
@@ -328,6 +334,11 @@ def bars(b: Built, n: str, cover: list[End], r_min: float) -> Bars | None:
         if span[0] > span[1]:
             span = ((lo + hi) / 2, (lo + hi) / 2)
         clear[c, k] = (tr.length - span[1], tr.length - span[0]) if k else span
+        if c in twin:
+            # the other end's bar keeps to its half: this one to the near half
+            if clear[c, k][0] > tr.length / 2:
+                return None
+            clear[c, k] = (clear[c, k][0], min(clear[c, k][1], tr.length / 2))
         lanes[c, k] = [(line, o) for line, o, _, _ in here]
 
     def point(e: End, d: float, o: float) -> Xy:
@@ -508,9 +519,10 @@ def run(
     plans: dict[str, Bars] = {}
     nofit: list[Issue] = []
     extra: list[Stop] = []
+    twin = frozenset(c.id for c in sc.corridors if c.a in options and c.b in options)
     for n, found in sorted(options.items()):
         if transfers:
-            plan = [bars(b, n, c, params["transfer_r"]) for c in found]
+            plan = [bars(b, n, c, params["transfer_r"], twin) for c in found]
             if fits := [p for p in plan if p]:
                 plans[n] = min(fits, key=lambda p: p.key)
                 continue

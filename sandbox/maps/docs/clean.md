@@ -180,6 +180,38 @@ failing cut or clearance raises. Output `Bands(graph, cuts, paths, wraps)`.
   pins, so pins past a band's end (j274 32 m past j273) do not push it;
   hulls are clipped to the band's strip.
 
+## Stage `bands_map`, 2026-11-05
+
+merge's graph in the agreed style (graph_style, Built free nodes) along
+bands' paths, graph_corr's stops carried by fraction, panels `bands-map`
+(transfers) and `bands-map-plain`. Overlap check on what Built draws:
+lanes, connectors and transfer curves as pieces, strokes at pitch / 2 -
+0.25 m; a part is at a node when both pieces are there (connector or
+curve at it, or a lane of a corridor ending at it), inside if it meets
+the rule-3 disk, else past it; anything else outside. Same check on
+`map` for comparison. Counts inside / past disk / outside:
+
+| zoom | bus | plain | with transfers | `map` |
+|---|---|---|---|---|
+| 1 | yes | 1368 / 68 / 116 | 1364 / 138 / 139 | 1306 / 220 / 199 |
+| 1 | no | 73 / 1 / 1 | 65 / 4 / 0 | 89 / 4 / 27 |
+| 2 | yes | 1024 / 41 / 147 | 1029 / 112 / 177 | 1083 / 132 / 324 |
+| 2 | no | 80 / 1 / 3 | 65 / 8 / 0 | 69 / 7 / 4 |
+| 4 | yes | 512 / 15 / 64 | 527 / 63 / 83 | 354 / 55 / 110 |
+| 4 | no | 67 / 1 / 6 | 67 / 3 / 6 | 78 / 3 / 9 |
+
+- No two lanes overlap outside a node at any zoom: corridor-level clean
+  reaches the drawing. Every outside overlap is a connector or transfer
+  curve reaching past its node into another node's strokes (gap 2: pins
+  sit on the node point, so cuts and merge give a node's connectors no
+  room; Built's cuts run 80 to 290 m out at zoom 1, rule 3's R_v 20 to
+  100 m).
+- Rule 3's R_v blows up at shallow angles (2582 m at j143 on `map`),
+  and Built's reach on a `room` corridor nearly its length (3469 m at
+  5861), so disks alone cannot classify: pieces do.
+- Lanes of two corridors meet near their shared node (within 3 to 20 m),
+  counted at the node: they run to the node point.
+
 ## Clearance, 2026-11-03
 
 The pin cuts left out corridors at a cut's own two nodes, so a corridor
