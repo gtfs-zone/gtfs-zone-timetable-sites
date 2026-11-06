@@ -117,12 +117,19 @@ def cid(key: tuple[str, str]) -> str:
 
 
 def scene(
-    cs: Corridors, feed: Feed, raw: Raw
+    cs: Corridors,
+    feed: Feed,
+    raw: Raw,
+    paths: dict[tuple[str, str], list[Xy]] | None = None,
+    under: Corridors | None = None,
 ) -> tuple[Scene, int, dict[str, list[list[End]]]]:
     """graph_corr's corridors with lanes as a scene, how many kept stop
     nodes have no line ending there, and per node needing a transfer the
-    minimal sets of ends whose bars cross every route there."""
+    minimal sets of ends whose bars cross every route there. paths gives
+    each corridor's points a to b (default straight); under gives the real
+    paths and stops drawn faint (default cs)."""
     g, real = cs.graph, cs.real
+    under = under or cs
     by_id = {p.id: p for p in raw.patterns}
     _, eid, ws, slots, _ = slot_order(g, raw)
     by_eid = dict(zip(eid.values(), eid, strict=True))
@@ -131,10 +138,14 @@ def scene(
     for a, b in used:
         deg[a] += 1
         deg[b] += 1
+    pts = {
+        k: tuple(paths[k]) if paths else (g.nodes[k[0]].p, g.nodes[k[1]].p)
+        for k in used
+    }
     corridors = tuple(
         Corridor(
             cid(k),
-            (g.nodes[k[0]].p, g.nodes[k[1]].p),
+            pts[k],
             k[0] if deg[k[0]] > 1 else None,
             k[1] if deg[k[1]] > 1 else None,
         )
@@ -162,8 +173,8 @@ def scene(
     # has no other corridor at the node; an end no walk links joins the
     # route's straightest other end there
     def heading(c: str, n: str) -> float:
-        a, b = ends[c]
-        (x0, y0), (x1, y1) = g.nodes[n].p, g.nodes[b if a == n else a].p
+        p = pts[ends[c]]
+        (x0, y0), (x1, y1) = (p[0], p[1]) if ends[c][0] == n else (p[-1], p[-2])
         return math.atan2(y1 - y0, x1 - x0)
 
     def turn(x: str, y: str, n: str) -> float:
@@ -209,7 +220,7 @@ def scene(
     stops: list[Stop] = []
     for k in used:
         c = cs.corridors[k]
-        length = math.dist(g.nodes[k[0]].p, g.nodes[k[1]].p)
+        length = sum(math.dist(p, q) for p, q in pairwise(pts[k]))
         for f, n in c.stops:
             stops.append(Stop(n, name(feed, real.nodes[n].stops), cid(k), f * length))
     on: dict[str, set[str]] = defaultdict(set)
@@ -242,7 +253,7 @@ def scene(
             stops.append(
                 Stop(f"{n}@{c}", name(feed, g.nodes[n].stops), c, END if end else 0.0)
             )
-    real_stops = {raw.stops[s] for v in real.nodes.values() for s in v.stops}
+    real_stops = {raw.stops[s] for v in under.real.nodes.values() for s in v.stops}
     sc = Scene(
         "graph",
         "graph_corr in the agreed style",
@@ -252,8 +263,8 @@ def scene(
         tuple(stops),
         nodes=nodes,
         refs=tuple(
-            tuple(real.nodes[n].p for n in c.path)
-            for _, c in sorted(cs.corridors.items())
+            tuple(under.real.nodes[n].p for n in c.path)
+            for _, c in sorted(under.corridors.items())
         ),
         ref_stops=tuple(sorted(real_stops)),
     )
@@ -478,10 +489,19 @@ def name(feed: Feed, stops: tuple[str, ...]) -> str:
 
 
 def run(
-    params: dict, feed: Feed, raw: Raw, graph_corr: Corridors, style: Styled
+    params: dict,
+    feed: Feed,
+    raw: Raw,
+    graph_corr: Corridors,
+    style: Styled,
+    paths: dict[tuple[str, str], list[Xy]] | None = None,
+    under: Corridors | None = None,
+    transfers: bool = True,
 ) -> Result:
+    """The drawing of graph_corr; paths and under as for scene. Without
+    transfers, a node needing one gets a stop on its busiest end."""
     sp = style.params
-    sc, unmarked, options = scene(graph_corr, feed, raw)
+    sc, unmarked, options = scene(graph_corr, feed, raw, paths, under)
     b = Built(sc, sp, free=True)
     g = graph_corr.graph
     gap = 2 * sp["marker"] + sp["border"]
@@ -489,10 +509,11 @@ def run(
     nofit: list[Issue] = []
     extra: list[Stop] = []
     for n, found in sorted(options.items()):
-        fits = [p for p in (bars(b, n, c, params["transfer_r"]) for c in found) if p]
-        if fits:
-            plans[n] = min(fits, key=lambda p: p.key)
-            continue
+        if transfers:
+            plan = [bars(b, n, c, params["transfer_r"]) for c in found]
+            if fits := [p for p in plan if p]:
+                plans[n] = min(fits, key=lambda p: p.key)
+                continue
         # no cover fits: a stop on the busiest end instead
         ends = sorted({e for es in found for e in es})
         c, k = max(
@@ -505,6 +526,8 @@ def run(
             stop = Stop(f"{n}@{c}", name(feed, g.nodes[n].stops), c, END if k else 0.0)
             extra.append(stop)
         x, y = g.nodes[n].p
+        if not transfers:
+            continue
         nofit.append(
             Issue(
                 "transfer",

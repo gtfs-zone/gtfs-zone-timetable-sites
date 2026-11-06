@@ -79,6 +79,8 @@ panel only by it:
 | `cuts` | cuts | pins, failing cuts, clearances and collisions (cut test) |
 | `merged` | merge | merged nodes and their moves, the passing graph |
 | `bands` | bands | merge's corridors as tight bands around pins |
+| `bands-map` | bands_map | merge's graph in the agreed style along the bands |
+| `bands-map-plain` | bands_map | the same without transfers |
 | `layout` | graph_layout | node moves over the real paths |
 | `map` | graph_layout | the map |
 
