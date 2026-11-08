@@ -63,6 +63,40 @@ the topology. The reach check is the independent test of any of them.
 Not a guarantee: image-based edge bundling (KDEEB, Hurter 2012) blurs a
 density map and follows its gradient, free to change topology.
 
+## Uniform width, 2026-11-08
+
+The current method. The pin cuts, clearance, bands and merge sections
+below are history: widths grew with merges, so zoomed out merges
+cascaded (scale 4: one node of 73 members, 1.3 km moves).
+
+- A cap alone guarantees nothing: zooming out shrinks room without
+  limit. The guarantee is a repair that always ends: each merge lowers
+  the node count, and one node is clean.
+- Cap: a corridor carries at most K full lines, every other route runs
+  in one thin line. Every corridor is at most
+  `W = K * pitch + thin + casing` wide, so every test is against one
+  constant `D` (W plus the gap between strokes).
+- Merges never widen past W (excess drops to thin), so a merge makes
+  no new failure by widening, only by moving nodes.
+- One test. Two non-touching straight segments are nearest at an
+  endpoint of one, so in a planar drawing:
+  - non-adjacent corridors are `>= D` apart iff every node is `>= D`
+    from every corridor not at it;
+  - adjacent corridors at u clear past radius R iff the point at R on
+    one is `>= D` from the other (rule 3 as a point-segment test).
+
+  Pin cuts, collisions, pin hulls and `bands` are not needed.
+- Full choice: global, per zoom. Routes ranked by mode, then trips; a
+  route is full only if every corridor of its walk is still under K
+  full, else thin along its whole length. After a merge, only demote.
+- Continuity: a route is full along its whole walk or thin along it, so
+  no line changes style partway; "every walk step has a connector"
+  checks for gaps.
+- Open lemma (gap 2): lines inside a node disk, ports on its circle in
+  corridor order, meet only where ports interleave, for a connector
+  shape and `R_v >= f(degree, W)`. Prove it, or check per node and grow
+  R_v (then merge) on failure.
+
 ## LOOM (ad-freiburg), 2026-11-03
 
 Run on the sandbox bbox, all four route types, from raw's patterns
@@ -97,6 +131,8 @@ corridors, 46360 cuts, max 9 lines on a corridor.
   and x4 strict cuts worse (153 to 223): its soft solve trades clean.
 
 ## Cut test with pins, 2026-11-03
+
+History: replaced by "Uniform width" (tag maps-archive-2026-11-08).
 
 Features are pins, as in circuit board routing: per corridor at each of
 its nodes, a bar through the node across the corridor, as wide as its
@@ -143,6 +179,8 @@ j419 5 m away. graph_corr raises on any straight corridor crossing left.
 
 ## Stage `cuts`, 2026-11-03
 
+History: replaced by "Uniform width" (tag maps-archive-2026-11-08).
+
 The pin test runs as stage `cuts` after graph_corr, on its graph only,
 with one param `scale` (widths scale x style.width and style.casing).
 Issues are one per failing node pair at its worst cut: `collision` if
@@ -151,6 +189,8 @@ gives the "Noding" numbers: scale 1 2 (1), 2 45 (17), 4 771 (70), in
 about 4 s at any scale (a numpy crossing test per corridor over all cuts).
 
 ## Stage `bands`, 2026-11-05
+
+History: replaced by "Uniform width" (tag maps-archive-2026-11-08).
 
 Method 1's drawing, bbox-wide: every corridor of merge's graph is one band
 at bundle width, at cuts' widths, keeping its straight line's topology,
@@ -214,6 +254,8 @@ the rule-3 disk, else past it; anything else outside. Same check on
 
 ## Clearance, 2026-11-03
 
+History: replaced by "Uniform width" (tag maps-archive-2026-11-08).
+
 The pin cuts left out corridors at a cut's own two nodes, so a corridor
 passing another node's pin near its own end failed no cut (j174-j189's
 line 0.6 m from j188's pins). Rule 4 with pins for disks closes it: per
@@ -245,6 +287,8 @@ overcounts where a bundle fans out of its pin.
 - The stage takes about 4 s at any scale (+0.3 s).
 
 ## Stage `merge`, 2026-11-03
+
+History: replaced by "Uniform width" (tag maps-archive-2026-11-08).
 
 Contraction by failing cuts: stage `merge` after cuts merges the nodes of
 the worst failure (most short), a cut or collision its two nodes, a

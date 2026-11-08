@@ -194,7 +194,7 @@ Drawing
 | `stages/graph.md` | any graph work: graph_skel to graph_layout, decisions |
 | `stages/style.md` | the look: style scenes and the drawing rules graph_style reuses |
 | `stages/raw.md`, `skeleton.md`, `match.md` | that stage |
-| `clean.md` | clean as geometry: rules, guarantee methods, LOOM findings, the `cuts` and `bands` stages |
+| `clean.md` | clean as geometry: rules, guarantee methods, uniform width (current), LOOM findings, past stages (`cuts`, `bands`, `merge`) |
 | `history.md` | rarely: past phases and their archive tags |
 
 Docs say what is and why. Numbers live in baselines; quote a number only
