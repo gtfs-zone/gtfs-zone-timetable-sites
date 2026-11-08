@@ -1,6 +1,6 @@
 {
   "view": {
-    "zoom": 1.0,
+    "zoom": 8,
     "m_per_px": 2,
     "basemap": true,
     "panels": [
@@ -9,7 +9,10 @@
       "map",
       "cuts",
       "bands",
-      "merged"
+      "merged",
+      "layout",
+      "bands-map",
+      "bands-map-plain"
     ]
   },
   "feed": {
@@ -98,6 +101,9 @@
   "cuts": {},
   "merge": {},
   "bands": {},
+  "bands_map": {
+    "transfer_r": 30.0
+  },
   "graph_layout": {
     "min_edge": 30.0,
     "min_angle": 30.0,
