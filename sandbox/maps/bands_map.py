@@ -163,9 +163,11 @@ def overlaps(
         r = w / 2 + sp["casing"] / 2 - GAP
         drawn.append((owner, node, cid, shapely.LineString(pts).buffer(r)))
     geoms = [d[3] for d in drawn]
-    tree = shapely.STRtree(geoms)
     count = {"inside": 0, "past disk": 0, "outside": 0}
-    issues = []
+    issues: list[Issue] = []
+    if not geoms:
+        return count, issues  # nothing drawn: one node, no corridors
+    tree = shapely.STRtree(geoms)
     left, right = tree.query(geoms, predicate="intersects")
     for i, j in zip(left.tolist(), right.tolist(), strict=True):
         (o1, n1, e1, g1), (o2, n2, e2, g2) = drawn[i], drawn[j]
