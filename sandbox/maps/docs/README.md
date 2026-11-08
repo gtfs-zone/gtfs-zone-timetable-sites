@@ -76,11 +76,10 @@ panel only by it:
 | `match-error` | match | distance of shapes from their match |
 | `graph` | graph_skel | junctions and stop nodes, straight edges |
 | `corridors` | graph_corr | corridors between kept nodes |
-| `cuts` | cuts | pins, failing cuts, clearances and collisions (cut test) |
+| `cuts` | cuts | failing node-corridor clearances |
 | `merged` | merge | merged nodes and their moves, the passing graph |
-| `bands` | bands | merge's corridors as tight bands around pins |
-| `bands-map` | bands_map | merge's graph in the agreed style along the bands |
-| `bands-map-plain` | bands_map | the same without transfers |
+| `merge-map` | merge_map | merge's graph in the agreed style, straight corridors |
+| `merge-map-plain` | merge_map | the same without transfers |
 | `layout` | graph_layout | node moves over the real paths |
 | `map` | graph_layout | the map |
 
@@ -194,7 +193,7 @@ Drawing
 | `stages/graph.md` | any graph work: graph_skel to graph_layout, decisions |
 | `stages/style.md` | the look: style scenes and the drawing rules graph_style reuses |
 | `stages/raw.md`, `skeleton.md`, `match.md` | that stage |
-| `clean.md` | clean as geometry: rules, guarantee methods, uniform width (current), LOOM findings, past stages (`cuts`, `bands`, `merge`) |
+| `clean.md` | clean as geometry: rules, guarantee methods, uniform width (current), LOOM findings, past stages (pin cuts, `bands`) |
 | `history.md` | rarely: past phases and their archive tags |
 
 Docs say what is and why. Numbers live in baselines; quote a number only

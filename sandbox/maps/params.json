@@ -8,11 +8,10 @@
       "corridors",
       "map",
       "cuts",
-      "bands",
       "merged",
       "layout",
-      "bands-map",
-      "bands-map-plain"
+      "merge-map",
+      "merge-map-plain"
     ]
   },
   "feed": {
@@ -100,8 +99,7 @@
   },
   "cuts": {},
   "merge": {},
-  "bands": {},
-  "bands_map": {
+  "merge_map": {
     "transfer_r": 30.0
   },
   "graph_layout": {

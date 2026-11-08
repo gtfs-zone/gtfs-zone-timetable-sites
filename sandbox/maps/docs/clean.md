@@ -75,7 +75,7 @@ cascaded (scale 4: one node of 73 members, 1.3 km moves).
 - Cap: a corridor carries at most K full lines, every other route runs
   in one thin line. Every corridor is at most
   `W = K * pitch + thin + casing` wide, so every test is against one
-  constant `D` (W plus the gap between strokes).
+  constant `D = W` (rule 4: half widths summed).
 - Merges never widen past W (excess drops to thin), so a merge makes
   no new failure by widening, only by moving nodes.
 - One test. Two non-touching straight segments are nearest at an
@@ -96,6 +96,32 @@ cascaded (scale 4: one node of 73 members, 1.3 km moves).
   corridor order, meet only where ports interleave, for a connector
   shape and `R_v >= f(degree, W)`. Prove it, or check per node and grow
   R_v (then merge) on failure.
+
+Clean-up, 2026-11-08: `bands` dropped, `cuts` is the point-segment
+clearance at each pair's two half widths (constant once widths are
+capped), merge retests it whole after each merge, `merge_map` draws
+merge's straight corridors. Before (pin cuts, clearance, bands) against
+after; outside overlaps plain / with transfers:
+
+| zoom | bus | merges | largest | move median / max | nodes | outside before | outside after |
+|---|---|---|---|---|---|---|---|
+| 1 | yes | 19 to 30 | 5 to 4 | 37 / 99 to 30 / 99 m | 283 to 274 | 116 / 139 | 122 / 161 |
+| 1 | no | 3 | 3 | 56 / 57 m | 31 | 1 / 0 | 1 / 0 |
+| 2 | yes | 4 to 7 | 3 | 106 / 133 to 75 / 133 m | 194 to 191 | 147 / 177 | 148 / 180 |
+| 2 | no | 1 to 2 | 2 to 3 | 71 / 71 to 113 / 113 m | 34 to 33 | 3 / 0 | 3 / 0 |
+| 4 | yes | 3 to 4 | 4 | 432 / 691 to 173 / 691 m | 77 to 76 | 64 / 83 | 37 / 56 |
+| 4 | no | 2 | 2 | 138 / 157 m | 27 | 6 / 6 | 6 / 6 |
+| 8 | yes | 1 to 0 | 2 to 1 | 1328 m to none | 23 to 24 | 51 / 51 | 59 / 59 |
+| 8 | no | 1 | 2 | 641 m | 15 | 0 / 0 | 0 / 0 |
+| 16, 40 | both | 0 | 1 | none | unchanged | unchanged | unchanged |
+
+- No zoom raises. cuts takes about 10 ms (was 4 s), merge under 0.4 s
+  (was 12 s at zoom 1 with buses).
+- No outside overlap is two lanes (zoom 1 and 8 with buses checked): all
+  are a connector or transfer curve at a node (gap 2). The rises at zoom
+  1, 2 and 8 are nodes the pin test merged by touching bars or stacked
+  crossing lines, which the exact test leaves apart (zoom 8: the 1328 m
+  merge is gone).
 
 ## LOOM (ad-freiburg), 2026-11-03
 
@@ -221,6 +247,9 @@ failing cut or clearance raises. Output `Bands(graph, cuts, paths, wraps)`.
   hulls are clipped to the band's strip.
 
 ## Stage `bands_map`, 2026-11-05
+
+Now stage `merge_map` (panels `merge-map`, `merge-map-plain`), drawing
+merge's straight corridors; the numbers below are bands_map's.
 
 merge's graph in the agreed style (graph_style, Built free nodes) along
 bands' paths, graph_corr's stops carried by fraction, panels `bands-map`

@@ -1,27 +1,24 @@
-"""Stage `bands_map`: merge's graph drawn in the agreed style along the
-bands' paths, with and without transfers, and an overlap check of what is
-drawn.
+"""Stage `merge_map`: merge's graph drawn in the agreed style along its
+straight corridors, with and without transfers, and an overlap check of
+what is drawn.
 
 # Meaning
-The clean chain (cuts, merge, bands) as a map the human can set beside
-`map`: no layout, nodes where merge put them, every corridor along its
-band. Between nodes it is clean by construction (merge's cuts pass,
-bands verifies); inside a node, lines are joined by graph_style's free
-connectors, which nothing guarantees yet (pins sit on the node point).
-The overlap check measures both.
+The clean chain (cuts, merge) as a map the human can set beside `map`: no
+layout, nodes where merge put them, every corridor straight. Between
+nodes it is clean by construction (merge's clearances pass); inside a
+node, lines are joined by graph_style's free connectors, which nothing
+guarantees yet. The overlap check measures both.
 
 # Calculation
-- Corridors: merge's graph, each corridor along bands' path a to b.
-  A path of more than 2 points raises: Built rounds a polyline's corners
-  with arcs, which cut inside the pin the band wraps.
+- Corridors: merge's graph, each corridor straight a to b.
 - Stops along corridors: each graph_corr node maps to the merged node
   holding it (or itself). A stop at fraction f of graph_corr corridor a-b
   goes to fraction f of merge's corridor m(a)-m(b), 1 - f if that runs
   b to a; a corridor whose two ends merged into one node gives its stops
   to that node. A merged corridor with no merge edge raises.
 - Drawing: graph_style on that graph (`transfer_r` as there), its real
-  paths and stops from graph_corr faint underneath. Panel `bands-map`
-  with transfers; `bands-map-plain` without, a node needing a transfer
+  paths and stops from graph_corr faint underneath. Panel `merge-map`
+  with transfers; `merge-map-plain` without, a node needing a transfer
   getting a stop on its busiest end.
 - Overlap check, per panel: what Built draws, as pieces: each line's
   lanes (one per corridor, from its spans), its connectors (one per link,
@@ -42,11 +39,9 @@ The overlap check measures both.
 
 # Example
 At zoom 1 graph_corr's corridor 74614-j332 has stop node 74613 at 0.75.
-74614 merged into 74614+j410+j419+j431+j438 and j332 into 17096+j332;
-merge's corridor between them reads 17096+j332 first, so the stop sits
-at 0.25 of it. On the plain panel no two lanes overlap outside a node;
-all 116 outside overlaps are a connector reaching past its node (j406,
-j373, j635 the most).
+If 74614 and j332 are merged into nodes whose corridor reads j332's node
+first, the stop sits at 0.25 of it. No two lanes overlap outside a node;
+outside overlaps are connectors reaching past their node.
 """
 
 import math
@@ -57,7 +52,6 @@ import shapely
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
 from sandbox.maps import draw, graph_style
-from sandbox.maps.bands import Bands
 from sandbox.maps.built import Built
 from sandbox.maps.geo import Xy
 from sandbox.maps.graph import Graph
@@ -208,22 +202,20 @@ def run(
     style: Styled,
     graph_corr: Corridors,
     merge: Merged,
-    bands: Bands,
 ) -> Result:
-    bent = sorted(k for k, p in bands.paths.items() if len(p) > 2)
-    if bent:
-        raise ValueError(f"bent bands, Built would round them into pins: {bent[:5]}")
     cs, moved, given = carried(graph_corr, merge)
+    g = cs.graph
+    paths = {k: [g.nodes[k[0]].p, g.nodes[k[1]].p] for k in g.edges}
     sp = style.params
-    radius = disks(cs.graph, bands.paths, merge.cuts.pitch, merge.cuts.cas)
+    radius = disks(g, paths, merge.cuts.pitch, merge.cuts.cas)
     panels, keys, issues = {}, {}, []
     stats: dict = {"corridors": len(cs.corridors), "stops carried": moved,
                    "stops given to nodes": given}  # fmt: skip
-    for name, transfers in (("bands-map", True), ("bands-map-plain", False)):
+    for name, transfers in (("merge-map", True), ("merge-map-plain", False)):
         drawn = graph_style.run(
-            params, feed, raw, cs, style, bands.paths, graph_corr, transfers
+            params, feed, raw, cs, style, paths, graph_corr, transfers
         )
-        count, found = overlaps(drawn.data, sp, cs.graph, radius, name)
+        count, found = overlaps(drawn.data, sp, g, radius, name)
         panels[name] = drawn.panels["style"]
         keys[name] = drawn.key["style"]
         stats |= {f"{name} overlaps {k}": v for k, v in count.items()}
@@ -235,9 +227,9 @@ def run(
 
 
 STAGE = Stage(
-    "bands_map",
+    "merge_map",
     graph_style.PARAMS,
-    ("feed", "raw", "style", "graph_corr", "merge", "bands"),
+    ("feed", "raw", "style", "graph_corr", "merge"),
     run,
     __doc__,
 )

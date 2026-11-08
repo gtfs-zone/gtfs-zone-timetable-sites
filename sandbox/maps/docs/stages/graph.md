@@ -44,8 +44,8 @@ merge what is too close) -> `graph_corr` (fold pass-through nodes into corridors
   `transfer_r` tangent to both bars. On a corridor with a transfer at
   both ends each bar keeps to the half nearer its node (they passed each
   other at zoom 4 and 8 and raised, 2026-11-05). A line ending at a stop
-  node ends at its marker there. Also drawn by `bands_map` on merge's
-  graph along the band paths (with and without transfers).
+  node ends at its marker there. Also drawn by `merge_map` on merge's
+  graph with straight corridors (with and without transfers).
 
 ## Decisions (agreed with the human)
 

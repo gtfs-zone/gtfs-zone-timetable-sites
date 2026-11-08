@@ -11,8 +11,6 @@ from pathlib import Path
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed, read_feed
 from sandbox.maps import (
-    bands,
-    bands_map,
     cuts,
     graph_contract,
     graph_corr,
@@ -20,6 +18,7 @@ from sandbox.maps import (
     graph_skel,
     match,
     merge,
+    merge_map,
     pairs,
     raw,
     skeleton,
@@ -182,8 +181,7 @@ STAGES = (
     graph_corr.STAGE,
     cuts.STAGE,
     merge.STAGE,
-    bands.STAGE,
-    bands_map.STAGE,
+    merge_map.STAGE,
     graph_layout.STAGE,
 )
 INPUTS = {s.name: s.inputs for s in STAGES}

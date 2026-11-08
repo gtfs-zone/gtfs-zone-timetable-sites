@@ -14,10 +14,9 @@ Issue counts and stats are in `baselines/main.json` (`check --diff main`).
 | graph_skel | graph_skel.py | feed, raw, match | `Graph` | skeleton junctions and stop snaps as nodes, straight edges |
 | graph_contract | graph_contract.py | graph_skel, style | `Graph` | short edges, close stops and big stops contracted; no panel |
 | graph_corr | graph_corr.py | feed, raw, graph_contract | `Corridors` | pass-through nodes folded into straight corridors, slot order |
-| cuts | cuts.py | raw, graph_corr, style | `Cuts(pins, failing, clear, pitch, cas)` | cut test with pins on graph_corr's corridors at `scale` x the style's widths, pin to pin and pin to corridor; panel `cuts` |
-| merge | merge.py | raw, graph_corr, cuts | `Merged(graph, cuts, members, steps)` | nodes of failing cuts and clearances merged worst first, retested after each, until cuts' test passes; panel `merged` |
-| bands | bands.py | raw, merge | `Bands(graph, cuts, paths, wraps)` | merge's corridors as tight bands around other nodes' pins at cuts' widths, checked with shapely; raises on a failing cut or clearance; panel `bands` |
-| bands_map | bands_map.py (+ graph_style) | feed, raw, style, graph_corr, merge, bands | none | merge's graph drawn along the band paths, graph_corr's stops carried by fraction, with and without transfers; overlap check of the drawn pieces; panels `bands-map`, `bands-map-plain` |
+| cuts | cuts.py | raw, graph_corr, style | `Cuts(clear, pitch, cas)` | point-segment clearance on graph_corr's corridors: every node against every corridor not at it, needing both half widths; panel `cuts` |
+| merge | merge.py | raw, graph_corr, cuts | `Merged(graph, cuts, members, steps)` | nodes of failing clearances merged worst first, retested after each, until cuts' test passes; panel `merged` |
+| merge_map | merge_map.py (+ graph_style) | feed, raw, style, graph_corr, merge | none | merge's graph drawn with straight corridors, graph_corr's stops carried by fraction, with and without transfers; overlap check of the drawn pieces; panels `merge-map`, `merge-map-plain` |
 | graph_layout | graph_layout.py (+ graph_style) | feed, raw, graph_corr, style | `Layout(corridors, params)` | kept nodes moved for room at turns; panels `layout` and `map` |
 
 Library modules with no stage: graph.py (types, rule issues,
@@ -26,7 +25,7 @@ transfers at stop nodes), order.py (slot order rule).
 
 ## Cost (2026-11-02, bbox 5.8 x 7.8 km, all route types)
 
-`check`: skeleton about 9 s, match about 7 s, cuts about 4 s, merge about 12 to 17 s, bands about 0.8 s, bands_map about 2 to 3 s (2026-11-05),
+`check`: skeleton about 9 s, match about 7 s, cuts under 0.1 s, merge under 1 s, merge_map about 2 to 3 s (2026-11-08),
 graph_layout about 3 s, the rest under 1 s each; peak about 2 GB. The before side runs the same
 in its own process, about 30 s.
 
@@ -50,10 +49,9 @@ in its own process, about 30 s.
 | graph_skel.py | 1.7k | stage graph_skel |
 | graph_contract.py | 3.2k | stage graph_contract (`contract`, `clusters`), `slot_order` |
 | graph_corr.py | 2.5k | stage graph_corr (`corridors`, `panel`) |
-| cuts.py | 3.9k | stage cuts (`Cuts`, `crossing_lines`, `test`, `clearance`, `issues`, `panel`) |
-| merge.py | 4.1k | stage merge (`State` incremental pin cuts, `contract`, `panel`) |
-| bands.py | 3.8k | stage bands (`hulls`, `funnel`, `tight`, `facing`, `route`, `verify`, `panel`) |
-| bands_map.py | 2.6k | stage bands_map (`carried`, `disks`, `pieces`, `overlaps`) |
+| cuts.py | 1.7k | stage cuts (`Cuts`, `half_widths`, `test`, `issues`, `bands`, `panel`) |
+| merge.py | 2.3k | stage merge (`worst`, `merged`, `contract`, `panel`) |
+| merge_map.py | 2.5k | stage merge_map (`carried`, `disks`, `pieces`, `overlaps`) |
 | graph_style.py | 6.2k | `scene`, transfer covers and bars, `terminate`, `run` (the drawing) |
 | graph_layout.py | 4.0k | stage graph_layout (`ends`, `system`, `solve`, `moved`, `laid_out`) |
 | geom.py | 4.3k | junction math: `classify`, `bases`, `Geo`, `set_cuts`, `free_cuts`, `link_segs`, swaps, `slide_out`, constants |
