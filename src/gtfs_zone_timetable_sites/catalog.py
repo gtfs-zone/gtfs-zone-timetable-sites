@@ -173,6 +173,7 @@ def overlap_links(
             OverlapLink(
                 kind=overlap.kind,
                 agencies=overlap.agencies,
+                served=overlap.served(),
                 name=" ".join(other.name.split()) if other else overlap.feed_id,
                 place=", ".join(part for part in parts if part),
                 slug=slugs.get(overlap.feed_id),

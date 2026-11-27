@@ -1264,5 +1264,34 @@ msgstr[1] "In beiden genannt: {agencies}"
 msgid "overlap.route"
 msgstr "{agency} steht auch als Verkehrsunternehmen in: {feeds}."
 
+msgid "overlap.part_of_service"
+msgstr "Alle hier genannten Verkehrsunternehmen haben überschneidende Fahrten in: {feeds}."
+
+msgid "overlap.holds_service"
+msgstr "Hat überschneidende Fahrten für alle Verkehrsunternehmen von: {feeds}."
+
+msgid "overlap.shares_service"
+msgid_plural "overlap.shares_service"
+msgstr[0] "Überschneidende Fahrten mit {n} weiteren Feed"
+msgstr[1] "Überschneidende Fahrten mit {n} weiteren Feeds"
+
+msgid "overlap.intro_service"
+msgstr "Andere Feeds im Katalog von gtfs.zone, die ein Verkehrsunternehmen gleichen Namens nennen, wo sich ihre Haltestellen mit denen dieses Feeds überschneiden. Überschneidende Fahrten: In beiden Feeds fahren Fahrten des Verkehrsunternehmens zwischen einigen derselben aufeinanderfolgenden Haltestellen; meist nur zum Teil. Sonst stimmen nur die Namen der Verkehrsunternehmen überein: Linien und Fahrten können sich unterscheiden."
+
+msgid "overlap.kind_contains_service"
+msgstr "überschneidende Fahrten für jedes dort genannte Verkehrsunternehmen"
+
+msgid "overlap.kind_contained_in_service"
+msgstr "überschneidende Fahrten für alle hier genannten Verkehrsunternehmen"
+
+msgid "overlap.kind_shares_service"
+msgstr "überschneidende Fahrten für einige derselben Verkehrsunternehmen"
+
+msgid "overlap.agencies_service"
+msgstr "Überschneidende Fahrten: {agencies}"
+
+msgid "overlap.route_service"
+msgstr "{agency} hat überschneidende Fahrten in: {feeds}."
+
 msgid "field.sha256"
 msgstr "SHA-256 der ZIP-Datei"

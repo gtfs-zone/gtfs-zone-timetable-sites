@@ -1255,5 +1255,34 @@ msgstr[1] "Trafikföretag som anges i båda: {agencies}"
 msgid "overlap.route"
 msgstr "{agency} anges också som trafikföretag i: {feeds}."
 
+msgid "overlap.part_of_service"
+msgstr "Alla trafikföretag här har överlappande trafik i: {feeds}."
+
+msgid "overlap.holds_service"
+msgstr "Har överlappande trafik för alla trafikföretag i: {feeds}."
+
+msgid "overlap.shares_service"
+msgid_plural "overlap.shares_service"
+msgstr[0] "Överlappande trafik med {n} annat flöde"
+msgstr[1] "Överlappande trafik med {n} andra flöden"
+
+msgid "overlap.intro_service"
+msgstr "Andra flöden i gtfs.zones katalog som anger ett trafikföretag med samma namn där deras hållplatser överlappar detta flödes. Överlappande trafik: i båda flödena går trafikföretagets turer mellan några av samma hållplatser i följd; oftast bara delvis. Annars stämmer bara trafikföretagens namn överens: linjer och turer kan skilja sig."
+
+msgid "overlap.kind_contains_service"
+msgstr "överlappande trafik för alla trafikföretag det anger"
+
+msgid "overlap.kind_contained_in_service"
+msgstr "överlappande trafik för alla trafikföretag som anges här"
+
+msgid "overlap.kind_shares_service"
+msgstr "överlappande trafik för några av samma trafikföretag"
+
+msgid "overlap.agencies_service"
+msgstr "Överlappande trafik: {agencies}"
+
+msgid "overlap.route_service"
+msgstr "{agency} har överlappande trafik i: {feeds}."
+
 msgid "field.sha256"
 msgstr "Zipfilens SHA-256"

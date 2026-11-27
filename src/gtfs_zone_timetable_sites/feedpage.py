@@ -439,6 +439,12 @@ KIND_KEYS = {
     CONTAINED_IN: "overlap.kind_contained_in",
     SHARES: "overlap.kind_shares",
 }
+# The same, when every shared agency has overlapping service.
+KIND_SERVICE_KEYS = {
+    CONTAINS: "overlap.kind_contains_service",
+    CONTAINED_IN: "overlap.kind_contained_in_service",
+    SHARES: "overlap.kind_shares_service",
+}
 
 
 @dataclass(frozen=True)
@@ -446,21 +452,62 @@ class OverlapRow:
     link: OverlapLink
     # The kind as a sentence, empty for a kind feeds.json did not have before.
     kind_text: str
-    agencies_text: str
+    # The agencies with overlapping service, then those matched by name only.
+    agencies_texts: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class OverlapsView:
-    # Feeds holding all of this feed's agencies.
+    # Feeds holding all of this feed's agencies, by overlapping service and
+    # by name only.
+    part_of_served: tuple[OverlapLink, ...]
     part_of: tuple[OverlapLink, ...]
-    # Feeds whose agencies this feed all holds.
+    # Feeds whose agencies this feed all holds, likewise.
+    holds_served: tuple[OverlapLink, ...]
     holds: tuple[OverlapLink, ...]
+    shares_served_text: str
     shares_text: str
+    intro: str
     rows: tuple[OverlapRow, ...]
 
 
 def overlap_order(link: OverlapLink) -> tuple[str, str, str]:
     return (link.name.casefold(), link.place, link.slug or "")
+
+
+def all_served(link: OverlapLink) -> bool:
+    """Whether every shared agency of the overlap has overlapping service."""
+    return bool(link.served) and set(link.served) >= set(link.agencies)
+
+
+def kind_text(link: OverlapLink, locale: Locale) -> str:
+    if link.kind not in KIND_KEYS:
+        return ""
+    keys = KIND_SERVICE_KEYS if all_served(link) else KIND_KEYS
+    return t(locale, keys[link.kind])
+
+
+def agencies_texts(link: OverlapLink, locale: Locale) -> tuple[str, ...]:
+    listed = tuple(agency for agency in link.agencies if agency not in link.served)
+    texts = []
+    if link.served:
+        texts.append(
+            t(
+                locale,
+                "overlap.agencies_service",
+                agencies=join_and(link.served, locale),
+            )
+        )
+    if listed:
+        texts.append(
+            t(
+                locale,
+                "overlap.agencies",
+                n=len(listed),
+                agencies=join_and(listed, locale),
+            )
+        )
+    return tuple(texts)
 
 
 def overlaps_view(
@@ -471,23 +518,32 @@ def overlaps_view(
     if not links:
         return None
     ordered = sorted(links, key=overlap_order)
-    shares = sum(1 for link in ordered if link.kind == SHARES)
+
+    def of_kind(kind: str, served: bool) -> tuple[OverlapLink, ...]:
+        return tuple(
+            link for link in ordered if link.kind == kind and all_served(link) == served
+        )
+
+    shares_served = len(of_kind(SHARES, served=True))
+    shares = len(of_kind(SHARES, served=False))
+    any_served = any(link.served for link in ordered)
     return OverlapsView(
-        part_of=tuple(link for link in ordered if link.kind == CONTAINED_IN),
-        holds=tuple(link for link in ordered if link.kind == CONTAINS),
+        part_of_served=of_kind(CONTAINED_IN, served=True),
+        part_of=of_kind(CONTAINED_IN, served=False),
+        holds_served=of_kind(CONTAINS, served=True),
+        holds=of_kind(CONTAINS, served=False),
+        shares_served_text=t(locale, "overlap.shares_service", n=shares_served)
+        if shares_served
+        else "",
         shares_text=t(locale, "overlap.shares", n=shares) if shares else "",
+        intro=t(locale, "overlap.intro_service")
+        if any_served
+        else t(locale, "overlap.intro"),
         rows=tuple(
             OverlapRow(
                 link=link,
-                kind_text=t(locale, KIND_KEYS[link.kind])
-                if link.kind in KIND_KEYS
-                else "",
-                agencies_text=t(
-                    locale,
-                    "overlap.agencies",
-                    n=len(link.agencies),
-                    agencies=join_and(link.agencies, locale),
-                ),
+                kind_text=kind_text(link, locale),
+                agencies_texts=agencies_texts(link, locale),
             )
             for link in ordered
         ),
@@ -496,24 +552,20 @@ def overlaps_view(
 
 def route_overlaps(
     links: tuple[OverlapLink, ...], agencies: tuple[str, ...]
-) -> tuple[tuple[str, tuple[OverlapLink, ...]], ...]:
-    """Per agency of a route (as the feed names it), the overlaps that share
-    it, by name."""
+) -> tuple[tuple[str, tuple[OverlapLink, ...], tuple[OverlapLink, ...]], ...]:
+    """Per agency of a route (as the feed names it), the overlaps with its
+    overlapping service and those listing it by name only, each by name."""
     found = []
     for agency in agencies:
         key = " ".join(agency.split())
-        shared = tuple(
-            sorted(
-                (
-                    link
-                    for link in links
-                    if key in {" ".join(name.split()) for name in link.agencies}
-                ),
-                key=overlap_order,
-            )
-        )
-        if shared:
-            found.append((key, shared))
+        served, listed = [], []
+        for link in sorted(links, key=overlap_order):
+            if key in {" ".join(name.split()) for name in link.served}:
+                served.append(link)
+            elif key in {" ".join(name.split()) for name in link.agencies}:
+                listed.append(link)
+        if served or listed:
+            found.append((key, tuple(served), tuple(listed)))
     return tuple(found)
 
 

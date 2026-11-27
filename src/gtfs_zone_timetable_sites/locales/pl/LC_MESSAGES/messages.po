@@ -1279,5 +1279,35 @@ msgstr[2] "Przewoźnicy podani w obu: {agencies}"
 msgid "overlap.route"
 msgstr "{agency} jest podany jako przewoźnik także w: {feeds}."
 
+msgid "overlap.part_of_service"
+msgstr "Wszyscy podani tu przewoźnicy mają nakładające się kursy w: {feeds}."
+
+msgid "overlap.holds_service"
+msgstr "Ma nakładające się kursy wszystkich przewoźników z: {feeds}."
+
+msgid "overlap.shares_service"
+msgid_plural "overlap.shares_service"
+msgstr[0] "Nakładające się kursy z {n} innym feedem"
+msgstr[1] "Nakładające się kursy z {n} innymi feedami"
+msgstr[2] "Nakładające się kursy z {n} innymi feedami"
+
+msgid "overlap.intro_service"
+msgstr "Inne feedy w katalogu gtfs.zone, które podają przewoźnika o tej samej nazwie tam, gdzie ich przystanki pokrywają się z przystankami tego feedu. Nakładające się kursy: w obu feedach kursy przewoźnika przejeżdżają przez niektóre z tych samych kolejnych przystanków; zwykle tylko częściowo. W przeciwnym razie zgadzają się tylko nazwy przewoźników: linie i kursy mogą się różnić."
+
+msgid "overlap.kind_contains_service"
+msgstr "nakładające się kursy każdego podanego w nim przewoźnika"
+
+msgid "overlap.kind_contained_in_service"
+msgstr "nakładające się kursy wszystkich przewoźników podanych tutaj"
+
+msgid "overlap.kind_shares_service"
+msgstr "nakładające się kursy niektórych z tych samych przewoźników"
+
+msgid "overlap.agencies_service"
+msgstr "Nakładające się kursy: {agencies}"
+
+msgid "overlap.route_service"
+msgstr "{agency} ma nakładające się kursy w: {feeds}."
+
 msgid "field.sha256"
 msgstr "SHA-256 pliku zip"

@@ -1251,5 +1251,34 @@ msgstr[1] "Molemmissa mainitut liikennöitsijät: {agencies}"
 msgid "overlap.route"
 msgstr "{agency} mainitaan liikennöitsijänä myös syötteessä: {feeds}."
 
+msgid "overlap.part_of_service"
+msgstr "Kaikilla tämän syötteen liikennöitsijöillä on päällekkäistä liikennettä syötteessä: {feeds}."
+
+msgid "overlap.holds_service"
+msgstr "Sisältää päällekkäistä liikennettä kaikille liikennöitsijöille syötteestä: {feeds}."
+
+msgid "overlap.shares_service"
+msgid_plural "overlap.shares_service"
+msgstr[0] "Päällekkäistä liikennettä {n} muun syötteen kanssa"
+msgstr[1] "Päällekkäistä liikennettä {n} muun syötteen kanssa"
+
+msgid "overlap.intro_service"
+msgstr "Muut gtfs.zone-luettelon syötteet, jotka mainitsevat samannimisen liikennöitsijän alueella, jossa niiden pysäkit ovat päällekkäin tämän syötteen pysäkkien kanssa. Päällekkäistä liikennettä: molemmissa syötteissä liikennöitsijän vuorot kulkevat osin samojen peräkkäisten pysäkkien kautta; useimmiten vain osittain. Muuten vain liikennöitsijöiden nimet täsmäävät: linjat ja vuorot voivat erota."
+
+msgid "overlap.kind_contains_service"
+msgstr "päällekkäistä liikennettä kaikille sen mainitsemille liikennöitsijöille"
+
+msgid "overlap.kind_contained_in_service"
+msgstr "päällekkäistä liikennettä kaikille tämän syötteen liikennöitsijöille"
+
+msgid "overlap.kind_shares_service"
+msgstr "päällekkäistä liikennettä osalle samoista liikennöitsijöistä"
+
+msgid "overlap.agencies_service"
+msgstr "Päällekkäistä liikennettä: {agencies}"
+
+msgid "overlap.route_service"
+msgstr "Liikennöitsijällä {agency} on päällekkäistä liikennettä syötteessä: {feeds}."
+
 msgid "field.sha256"
 msgstr "Zip-tiedoston SHA-256"

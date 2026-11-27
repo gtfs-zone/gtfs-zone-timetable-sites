@@ -472,7 +472,12 @@ def test_resolve_sites_links_overlaps_to_the_other_feeds_slugs():
                 "f-0000000001",
                 "Metro",
                 overlaps=[
-                    {"feedId": "f-0000000002", "kind": "contains", "agencies": ["A"]},
+                    {
+                        "feedId": "f-0000000002",
+                        "kind": "contains",
+                        "agencies": ["A", "C"],
+                        "scores": [0.5, None],
+                    },
                     {"feedId": "f-0000000003", "kind": "shares", "agencies": ["B"]},
                 ],
             ),
@@ -487,9 +492,11 @@ def test_resolve_sites_links_overlaps_to_the_other_feeds_slugs():
     }
     sites, slugs, _ = resolve_sites(config, doc, {})
     metro = next(site for site in sites if site.slug == "metro")
-    assert [(o.kind, o.agencies, o.name, o.place, o.slug) for o in metro.overlaps] == [
-        ("contains", ("A",), "Town Bus", "Weekdays, X", "town-bus"),
-        ("shares", ("B",), "Region", "", "region"),
+    assert [
+        (o.kind, o.agencies, o.served, o.name, o.place, o.slug) for o in metro.overlaps
+    ] == [
+        ("contains", ("A", "C"), ("A",), "Town Bus", "Weekdays, X", "town-bus"),
+        ("shares", ("B",), (), "Region", "", "region"),
     ]
     assert next(s for s in sites if s.slug == "town-bus").overlaps == ()
     region = feed_sites(config, doc, slugs, sites)

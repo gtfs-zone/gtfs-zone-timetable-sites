@@ -161,8 +161,10 @@ def test_site_index_has_the_feed_card():
     assert b"list.gtfs.zone" not in page
 
 
-def link(name, kind="shares", agencies=("A",), slug=None):
-    return OverlapLink(kind=kind, agencies=agencies, name=name, slug=slug)
+def link(name, kind="shares", agencies=("A",), slug=None, served=()):
+    return OverlapLink(
+        kind=kind, agencies=agencies, name=name, slug=slug, served=served
+    )
 
 
 def test_overlaps_view_groups_kinds_and_sorts_by_name():
@@ -186,14 +188,67 @@ def test_overlaps_view_groups_kinds_and_sorts_by_name():
         ("d", ""),
         ("Z", "lists every agency listed here"),
     ]
-    assert view.rows[0].agencies_text == "Agencies listed in both: A and B"
+    assert view.rows[0].agencies_texts == ("Agencies listed in both: A and B",)
+    assert view.intro.endswith(
+        "Only the agency names are compared: their routes and trips can differ."
+    )
+    assert view.part_of_served == view.holds_served == ()
+    assert view.shares_served_text == ""
     assert overlaps_view((), "en") is None
+
+
+def test_overlaps_view_words_scored_agencies_as_overlapping_service():
+    view = overlaps_view(
+        (
+            link("a", "containedIn", served=("A",)),
+            link("b", "contains", ("A", "B"), served=("A",)),
+            link("c", "shares", served=("A",)),
+            link("d", "shares"),
+        ),
+        "en",
+    )
+    assert [o.name for o in view.part_of_served] == ["a"]
+    assert view.part_of == ()
+    assert view.holds_served == ()
+    assert [o.name for o in view.holds] == ["b"]
+    assert view.shares_served_text == "Overlapping service with 1 other feed"
+    assert view.shares_text == "Lists agencies also listed in 1 other feed"
+    assert "Overlapping service: in both feeds" in view.intro
+    assert [(r.link.name, r.kind_text, r.agencies_texts) for r in view.rows] == [
+        (
+            "a",
+            "overlapping service for every agency listed here",
+            ("Overlapping service: A",),
+        ),
+        (
+            "b",
+            "every agency it lists is also listed here",
+            (
+                "Overlapping service: A",
+                "Agency listed in both: B",
+            ),
+        ),
+        (
+            "c",
+            "overlapping service for some of the same agencies",
+            ("Overlapping service: A",),
+        ),
+        ("d", "lists some of the same agencies", ("Agency listed in both: A",)),
+    ]
 
 
 def test_route_overlaps_match_the_routes_agency():
     links = (link("x", agencies=("DB  AG", "SBB")), link("y", agencies=("SBB",)))
-    assert route_overlaps(links, ("DB AG",)) == (("DB AG", (links[0],)),)
+    assert route_overlaps(links, ("DB AG",)) == (("DB AG", (), (links[0],)),)
     assert route_overlaps(links, ("Other",)) == ()
+
+
+def test_route_overlaps_split_overlapping_service_from_names():
+    links = (
+        link("x", agencies=("SBB",), served=("SBB",)),
+        link("y", agencies=("SBB",)),
+    )
+    assert route_overlaps(links, ("SBB",)) == (("SBB", (links[0],), (links[1],)),)
 
 
 def test_feed_page_shows_overlaps():

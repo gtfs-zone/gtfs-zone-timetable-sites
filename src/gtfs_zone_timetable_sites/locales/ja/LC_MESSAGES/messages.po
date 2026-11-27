@@ -1213,5 +1213,33 @@ msgstr[0] "両方に記載の事業者：{agencies}"
 msgid "overlap.route"
 msgstr "{agency}は次のフィードにも事業者として記載：{feeds}。"
 
+msgid "overlap.part_of_service"
+msgstr "このフィードの事業者はすべて次のフィードと運行が重複：{feeds}。"
+
+msgid "overlap.holds_service"
+msgstr "次のフィードの事業者すべてと運行が重複：{feeds}。"
+
+msgid "overlap.shares_service"
+msgid_plural "overlap.shares_service"
+msgstr[0] "ほか{n}件のフィードと運行が重複"
+
+msgid "overlap.intro_service"
+msgstr "gtfs.zoneカタログのうち、停留所がこのフィードと重なる範囲で同じ名前の事業者を記載しているほかのフィード。運行の重複とは、両方のフィードでその事業者の便が同じ連続した停留所の一部を通ることで、ほとんどは部分的な重複です。重複がない場合は事業者名が一致するだけで、路線や便は異なる場合があります。"
+
+msgid "overlap.kind_contains_service"
+msgstr "記載の事業者すべてで運行が重複"
+
+msgid "overlap.kind_contained_in_service"
+msgstr "このフィードの事業者すべてで運行が重複"
+
+msgid "overlap.kind_shares_service"
+msgstr "一部の同じ事業者で運行が重複"
+
+msgid "overlap.agencies_service"
+msgstr "運行が重複する事業者：{agencies}"
+
+msgid "overlap.route_service"
+msgstr "{agency}は次のフィードと運行が重複：{feeds}。"
+
 msgid "field.sha256"
 msgstr "zipのSHA-256"

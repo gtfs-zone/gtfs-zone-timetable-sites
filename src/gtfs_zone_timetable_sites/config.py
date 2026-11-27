@@ -136,6 +136,19 @@ class Overlap(BaseModel):
     kind: str = "shares"
     # The shared agencies, named as this feed names them.
     agencies: tuple[str, ...] = ()
+    # Per agency, its fingerprint edge containment; None when unscored, empty
+    # when no agency was scored.
+    scores: tuple[float | None, ...] = ()
+
+    def served(self) -> tuple[str, ...]:
+        """The agencies whose service overlaps: those with a score."""
+        if not self.scores:
+            return ()
+        return tuple(
+            agency
+            for agency, score in zip(self.agencies, self.scores, strict=True)
+            if score is not None
+        )
 
 
 class CatalogFeed(BaseModel):
@@ -211,6 +224,9 @@ class OverlapLink(Strict):
     kind: str
     agencies: tuple[str, ...]
     name: str
+    # The agencies whose service overlaps, a subset of `agencies`; the rest
+    # match by name only.
+    served: tuple[str, ...] = ()
     place: str = ""
     slug: str | None = None
 

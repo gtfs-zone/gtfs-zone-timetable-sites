@@ -1424,6 +1424,13 @@ def test_overlaps_on_the_index_and_the_routes_of_their_agency():
                 kind="containedIn", agencies=("Test Transit",), name="All", slug="all"
             ),
             OverlapLink(kind="shares", agencies=("Other",), name="Near"),
+            OverlapLink(
+                kind="shares",
+                agencies=("Test Transit",),
+                served=("Test Transit",),
+                name="Copy",
+                slug="copy",
+            ),
         ),
     )
     files = build_site(fixture_zip("branching"), site, MONDAY)
@@ -1437,6 +1444,11 @@ def test_overlaps_on_the_index_and_the_routes_of_their_agency():
         "Lists agencies also listed in 1 other feed</a>" in home
     )
     assert "Agency listed in both: Other" in home
+    assert (
+        '<a class="link" href="#overlaps">Overlapping service with 1 other feed</a>'
+        in home
+    )
+    assert "Overlapping service: Test Transit" in home
     route = next(
         body.decode()
         for path, body in files.items()
@@ -1445,6 +1457,10 @@ def test_overlaps_on_the_index_and_the_routes_of_their_agency():
     assert (
         "Test Transit is also listed as an agency in: "
         '<a class="link" href="../../all/">All</a>.' in route
+    )
+    assert (
+        "Test Transit has overlapping service in: "
+        '<a class="link" href="../../copy/">Copy</a>.' in route
     )
     assert "Near" not in route
 

@@ -1268,5 +1268,34 @@ msgstr[1] "Operadores nombrados en ambos: {agencies}"
 msgid "overlap.route"
 msgstr "{agency} también figura como operador en: {feeds}."
 
+msgid "overlap.part_of_service"
+msgstr "Todos los operadores de aquí tienen servicio superpuesto en: {feeds}."
+
+msgid "overlap.holds_service"
+msgstr "Tiene servicio superpuesto para todos los operadores de: {feeds}."
+
+msgid "overlap.shares_service"
+msgid_plural "overlap.shares_service"
+msgstr[0] "Servicio superpuesto con {n} feed más"
+msgstr[1] "Servicio superpuesto con {n} feeds más"
+
+msgid "overlap.intro_service"
+msgstr "Otros feeds del catálogo de gtfs.zone que nombran un operador con el mismo nombre donde sus paradas se solapan con las de este feed. Servicio superpuesto: en ambos feeds, los viajes del operador pasan por algunas de las mismas paradas consecutivas; casi siempre solo en parte. Si no, solo coinciden los nombres de los operadores: sus líneas y viajes pueden ser distintos."
+
+msgid "overlap.kind_contains_service"
+msgstr "servicio superpuesto para todos los operadores que nombra"
+
+msgid "overlap.kind_contained_in_service"
+msgstr "servicio superpuesto para todos los operadores de aquí"
+
+msgid "overlap.kind_shares_service"
+msgstr "servicio superpuesto para algunos de los mismos operadores"
+
+msgid "overlap.agencies_service"
+msgstr "Servicio superpuesto: {agencies}"
+
+msgid "overlap.route_service"
+msgstr "{agency} tiene servicio superpuesto en: {feeds}."
+
 msgid "field.sha256"
 msgstr "SHA-256 del zip"

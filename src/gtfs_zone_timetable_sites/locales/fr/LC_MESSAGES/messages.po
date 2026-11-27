@@ -1257,5 +1257,34 @@ msgstr[1] "Organismes cités dans les deux : {agencies}"
 msgid "overlap.route"
 msgstr "{agency} figure aussi comme organisme dans : {feeds}."
 
+msgid "overlap.part_of_service"
+msgstr "Tous les organismes cités ici ont des dessertes qui se recoupent dans : {feeds}."
+
+msgid "overlap.holds_service"
+msgstr "A des dessertes qui recoupent tous les organismes de : {feeds}."
+
+msgid "overlap.shares_service"
+msgid_plural "overlap.shares_service"
+msgstr[0] "Dessertes qui se recoupent avec {n} autre flux"
+msgstr[1] "Dessertes qui se recoupent avec {n} autres flux"
+
+msgid "overlap.intro_service"
+msgstr "Autres flux du catalogue gtfs.zone qui citent un organisme du même nom là où leurs arrêts recoupent ceux de ce flux. Dessertes qui se recoupent : dans les deux flux, les courses de l'organisme passent par certains des mêmes arrêts successifs ; le plus souvent en partie seulement. Sinon, seuls les noms des organismes correspondent : leurs lignes et leurs courses peuvent différer."
+
+msgid "overlap.kind_contains_service"
+msgstr "dessertes qui se recoupent pour chaque organisme qu'il cite"
+
+msgid "overlap.kind_contained_in_service"
+msgstr "dessertes qui se recoupent pour tous les organismes cités ici"
+
+msgid "overlap.kind_shares_service"
+msgstr "dessertes qui se recoupent pour certains des mêmes organismes"
+
+msgid "overlap.agencies_service"
+msgstr "Dessertes qui se recoupent : {agencies}"
+
+msgid "overlap.route_service"
+msgstr "{agency} a des dessertes qui se recoupent dans : {feeds}."
+
 msgid "field.sha256"
 msgstr "SHA-256 du zip"
