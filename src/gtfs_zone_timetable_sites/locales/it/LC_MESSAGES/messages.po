@@ -1233,57 +1233,32 @@ msgid_plural "overlap.shares"
 msgstr[0] "Indica aziende che figurano anche in {n} altro feed"
 msgstr[1] "Indica aziende che figurano anche in altri {n} feed"
 
-msgid "overlap.heading"
-msgstr "Feed che indicano le stesse aziende"
-
-msgid "overlap.intro"
-msgstr "Altri feed del catalogo di gtfs.zone che indicano un'azienda con lo stesso nome dove le loro fermate si sovrappongono a quelle di questo feed. Si confrontano solo i nomi delle aziende: linee e corse possono essere diverse."
-
-msgid "overlap.kind_contains"
-msgstr "ogni azienda che indica figura anche qui"
-
-msgid "overlap.kind_contained_in"
-msgstr "indica tutte le aziende indicate qui"
-
-msgid "overlap.kind_shares"
-msgstr "indica alcune delle stesse aziende"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Azienda indicata in entrambi: {agencies}"
-msgstr[1] "Aziende indicate in entrambi: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} figura anche come azienda in: {feeds}."
 
-msgid "overlap.part_of_service"
-msgstr "Tutte le aziende indicate qui hanno un servizio sovrapposto in: {feeds}."
-
-msgid "overlap.holds_service"
-msgstr "Ha un servizio sovrapposto per tutte le aziende di: {feeds}."
-
-msgid "overlap.shares_service"
-msgid_plural "overlap.shares_service"
-msgstr[0] "Servizio sovrapposto con {n} altro feed"
-msgstr[1] "Servizio sovrapposto con altri {n} feed"
-
-msgid "overlap.intro_service"
-msgstr "Altri feed del catalogo di gtfs.zone che indicano un'azienda con lo stesso nome dove le loro fermate si sovrappongono a quelle di questo feed. Servizio sovrapposto: in entrambi i feed, le corse dell'azienda passano per alcune delle stesse fermate consecutive; quasi sempre solo in parte. Altrimenti coincidono solo i nomi delle aziende: linee e corse possono essere diverse."
-
-msgid "overlap.kind_contains_service"
-msgstr "servizio sovrapposto per ogni azienda che indica"
-
-msgid "overlap.kind_contained_in_service"
-msgstr "servizio sovrapposto per tutte le aziende indicate qui"
-
-msgid "overlap.kind_shares_service"
-msgstr "servizio sovrapposto per alcune delle stesse aziende"
-
-msgid "overlap.agencies_service"
-msgstr "Servizio sovrapposto: {agencies}"
-
-msgid "overlap.route_service"
-msgstr "{agency} ha un servizio sovrapposto in: {feeds}."
-
 msgid "field.sha256"
 msgstr "SHA-256 dello zip"
+
+msgid "overlap.heading"
+msgstr "Dove figura ogni azienda"
+
+msgid "overlap.intro"
+msgstr "Altri feed del catalogo di gtfs.zone che indicano un'azienda di questo feed con lo stesso nome dove le loro fermate sono vicine a quelle di questo feed. Un tratto è una corsa da una fermata alla successiva. Una fermata o un estremo di tratto è in entrambi i feed quando l'altro feed ne ha una nella stessa cella di una griglia di 150 m o in una adiacente."
+
+msgid "overlap.agencies_both"
+msgstr "Aziende in entrambi: {shared} su {here} di questo feed, {shared} su {there} dell'altro"
+
+msgid "overlap.segments_both"
+msgstr "Tratti in entrambi: {here} su {here_total} di questo feed ({here_share}), {there} su {there_total} dell'altro ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Fermate in entrambi: {here} su {here_total} di questo feed ({here_share}), {there} su {there_total} dell'altro ({there_share})"
+
+msgid "overlap.score"
+msgstr "Tratti in entrambi: {share} di quelli del feed che ne ha meno"
+
+msgid "overlap.not_compared"
+msgstr "Servizio non confrontato: coincide solo il nome dell'azienda"
+
+msgid "overlap.compare"
+msgstr "Confronta"

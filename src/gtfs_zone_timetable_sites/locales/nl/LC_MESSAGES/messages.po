@@ -1234,57 +1234,32 @@ msgid_plural "overlap.shares"
 msgstr[0] "Noemt vervoerders die ook in {n} andere feed staan"
 msgstr[1] "Noemt vervoerders die ook in {n} andere feeds staan"
 
-msgid "overlap.heading"
-msgstr "Feeds die dezelfde vervoerders noemen"
-
-msgid "overlap.intro"
-msgstr "Andere feeds in de catalogus van gtfs.zone die een vervoerder met dezelfde naam noemen waar hun haltes die van deze feed overlappen. Alleen de namen van de vervoerders worden vergeleken: lijnen en ritten kunnen verschillen."
-
-msgid "overlap.kind_contains"
-msgstr "elke vervoerder die het noemt staat ook hier"
-
-msgid "overlap.kind_contained_in"
-msgstr "noemt alle vervoerders van hier"
-
-msgid "overlap.kind_shares"
-msgstr "noemt enkele van dezelfde vervoerders"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Vervoerder in beide genoemd: {agencies}"
-msgstr[1] "Vervoerders in beide genoemd: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} staat ook als vervoerder in: {feeds}."
 
-msgid "overlap.part_of_service"
-msgstr "Alle vervoerders hier hebben overlappende ritten in: {feeds}."
-
-msgid "overlap.holds_service"
-msgstr "Heeft overlappende ritten voor alle vervoerders van: {feeds}."
-
-msgid "overlap.shares_service"
-msgid_plural "overlap.shares_service"
-msgstr[0] "Overlappende ritten met {n} andere feed"
-msgstr[1] "Overlappende ritten met {n} andere feeds"
-
-msgid "overlap.intro_service"
-msgstr "Andere feeds in de catalogus van gtfs.zone die een vervoerder met dezelfde naam noemen waar hun haltes die van deze feed overlappen. Overlappende ritten: in beide feeds rijden ritten van de vervoerder tussen enkele van dezelfde opeenvolgende haltes; meestal maar gedeeltelijk. Anders komen alleen de namen van de vervoerders overeen: lijnen en ritten kunnen verschillen."
-
-msgid "overlap.kind_contains_service"
-msgstr "overlappende ritten voor elke vervoerder die het noemt"
-
-msgid "overlap.kind_contained_in_service"
-msgstr "overlappende ritten voor alle vervoerders van hier"
-
-msgid "overlap.kind_shares_service"
-msgstr "overlappende ritten voor enkele van dezelfde vervoerders"
-
-msgid "overlap.agencies_service"
-msgstr "Overlappende ritten: {agencies}"
-
-msgid "overlap.route_service"
-msgstr "{agency} heeft overlappende ritten in: {feeds}."
-
 msgid "field.sha256"
 msgstr "SHA-256 van de zip"
+
+msgid "overlap.heading"
+msgstr "Waar elke vervoerder staat"
+
+msgid "overlap.intro"
+msgstr "Andere feeds in de catalogus van gtfs.zone die een vervoerder van deze feed onder dezelfde naam noemen waar hun haltes dicht bij die van deze feed liggen. Een traject is een rit van de ene halte naar de volgende. Een halte of trajecteinde zit in beide feeds als de andere feed er een heeft in hetzelfde of een aangrenzend vak van een raster van 150 m."
+
+msgid "overlap.agencies_both"
+msgstr "Vervoerders in beide: {shared} van de {here} van deze feed, {shared} van de {there} van de andere"
+
+msgid "overlap.segments_both"
+msgstr "Trajecten in beide: {here} van de {here_total} van deze feed ({here_share}), {there} van de {there_total} van de andere ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Haltes in beide: {here} van de {here_total} van deze feed ({here_share}), {there} van de {there_total} van de andere ({there_share})"
+
+msgid "overlap.score"
+msgstr "Trajecten in beide: {share} van die van de feed met de minste"
+
+msgid "overlap.not_compared"
+msgstr "Ritten niet vergeleken: alleen de naam van de vervoerder komt overeen"
+
+msgid "overlap.compare"
+msgstr "Vergelijken"

@@ -1,4 +1,5 @@
 {# Other catalog feeds with the same agencies, from feedpage.OverlapsView. #}
+{% from "cards.html" import agency_card, feed_row with context %}
 {% macro overlap_link(link) -%}
 {% if link.slug %}<a class="link" href="{{ assets | default("") }}../{{ link.slug }}/">{{ link.name }}</a>{% else %}{{ link.name }}{% endif %}{% if link.place %} ({{ link.place }}){% endif %}
 {%- endmacro %}
@@ -10,40 +11,36 @@
 {# The note at the top of a site's index or feed page. #}
 {% macro overlap_hatnote(overlaps) %}
 <div class="space-y-1 border-l-4 border-base-300 pl-3 text-base-content/80">
-{% if overlaps.part_of_served %}<p>{{ t("overlap.part_of_service", feeds=overlap_links(overlaps.part_of_served)) }}</p>{% endif %}
 {% if overlaps.part_of %}<p>{{ t("overlap.part_of", feeds=overlap_links(overlaps.part_of)) }}</p>{% endif %}
-{% if overlaps.holds_served %}<p>{{ t("overlap.holds_service", feeds=overlap_links(overlaps.holds_served)) }}</p>{% endif %}
 {% if overlaps.holds %}<p>{{ t("overlap.holds", feeds=overlap_links(overlaps.holds)) }}</p>{% endif %}
-{% if overlaps.shares_served_text %}<p><a class="link" href="#overlaps">{{ overlaps.shares_served_text }}</a></p>{% endif %}
 {% if overlaps.shares_text %}<p><a class="link" href="#overlaps">{{ overlaps.shares_text }}</a></p>{% endif %}
 </div>
 {% endmacro %}
 
-{# Every overlapping feed with its kind and the agencies both have. #}
+{# Per agency of the feed, the other feeds listing it, with what both have. #}
 {% macro overlap_section(overlaps) %}
 <section class="card bg-base-100 shadow-sm" id="overlaps">
 <div class="card-body space-y-3 p-4">
 <h2 class="card-title">{{ t("overlap.heading") }}</h2>
-<p class="text-sm text-base-content/70">{{ overlaps.intro }}</p>
-<ul class="space-y-2">
-{% for row in overlaps.rows %}
-<li><details>
-<summary class="cursor-pointer">{{ overlap_link(row.link) }}: {% if row.kind_text %}{{ row.kind_text }}{% else %}<code>{{ row.link.kind }}</code>{% endif %}</summary>
-{% for text in row.agencies_texts %}<p class="mt-1 text-sm text-base-content/70">{{ text }}</p>
-{% endfor %}
-</details></li>
+<p class="text-sm text-base-content/70">{{ t("overlap.intro") }}</p>
+{% for group in overlaps.groups %}
+<div class="scroll-mt-4 space-y-2" id="{{ group.anchor }}">
+{{ agency_card(group.agency) }}
+<ul class="list rounded-box bg-base-200/40">
+{% for row in group.rows %}
+<li>{{ feed_row(row.row, (assets | default("")) ~ "../" ~ row.row.href, row.lines) }}</li>
 {% endfor %}
 </ul>
+</div>
+{% endfor %}
 </div>
 </section>
 {% endmacro %}
 
-{# The note on a route page: other feeds with the route's agency, by overlapping service, then by name. #}
+{# The note on a route page: other feeds that also list the route's agency. #}
 {% macro route_hatnote(shared) %}
 <div class="space-y-1 border-l-4 border-base-300 pl-3 text-base-content/80">
-{% for agency, served, listed in shared %}
-{% if served %}<p>{{ t("overlap.route_service", agency=agency, feeds=overlap_links(served)) }}</p>{% endif %}
-{% if listed %}<p>{{ t("overlap.route", agency=agency, feeds=overlap_links(listed)) }}</p>{% endif %}
+{% for agency, anchor, links in shared %}<p>{{ t("overlap.route", agency=agency, feeds=overlap_links(links)) }} <a class="link" href="../#{{ anchor }}">{{ t("overlap.compare") }}</a></p>
 {% endfor %}
 </div>
 {% endmacro %}

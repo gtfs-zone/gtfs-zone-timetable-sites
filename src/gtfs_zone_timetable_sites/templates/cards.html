@@ -1,0 +1,36 @@
+{# A feed as a list row, from status.site_row: status dot, title, source, routes and dates, or why it is unavailable. `extra` adds lines under it. #}
+{% macro feed_row(site, href, extra=()) %}
+{% set statuses = {
+  "ok": ("bg-success", t("status.ok"), ""),
+  "expiring": ("bg-warning", t("status.expiring"), "badge-warning"),
+  "stale": ("bg-warning", t("status.stale"), "badge-warning"),
+  "expired": ("bg-error", t("status.expired"), "badge-error"),
+  "unavailable": ("bg-base-300", t("status.unavailable"), "badge-ghost"),
+} %}
+{% set status = statuses[site.status] %}
+{% set tag = "a" if site.linked else "div" %}
+<{{ tag }} class="flex min-h-11 items-center gap-3 rounded-box px-4 py-2{% if tag == "a" %} hover:bg-base-200{% endif %}{% if site.status == "unavailable" %} opacity-70{% endif %}"{% if tag == "a" %} href="{{ href }}"{% endif %}>
+<span class="size-3 shrink-0 rounded-full {{ status[0] }}" title="{{ status[1] }}"><span class="sr-only">{{ status[1] }}</span></span>
+<span class="flex min-w-0 flex-1 flex-col">
+<span class="font-semibold">{{ site.title }}</span>
+{% if site.source %}<span class="break-all text-sm text-base-content/70">{{ site.source }}</span>{% endif %}
+<span class="text-sm text-base-content/70">
+{%- if site.reason %}{{ site.reason }}
+{%- else %}{{ t("country.routes", n=site.routes) }}
+{%- if site.expired_routes %} {{ t("country.expired_routes", n=site.expired_routes) }}{% endif %}
+{%- if site.dates %}, {{ site.dates }}{% endif %}
+{%- endif %}</span>
+{% for line in extra %}<span class="text-sm">{{ line }}</span>
+{% endfor %}
+</span>
+{% if status[2] %}<span class="badge badge-sm {{ status[2] }} shrink-0">{{ status[1] }}</span>{% endif %}
+</{{ tag }}>
+{%- endmacro %}
+
+{# An agency's name, website and phone. #}
+{% macro agency_card(agency) %}
+<p><span class="font-semibold">{{ agency.name }}</span>
+{% if agency.url %}<br><a class="link" href="{{ agency.url }}" target="_blank" rel="noopener">{{ t("index.website") }}</a>{% endif %}
+{% if agency.phone %}<br><a class="link" href="tel:{{ agency.phone | replace(' ', '') }}">{{ agency.phone }}</a>{% endif %}
+</p>
+{%- endmacro %}

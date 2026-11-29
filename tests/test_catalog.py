@@ -477,11 +477,35 @@ def test_resolve_sites_links_overlaps_to_the_other_feeds_slugs():
                         "kind": "contains",
                         "agencies": ["A", "C"],
                         "scores": [0.5, None],
+                        "counts": [
+                            {
+                                "here": {
+                                    "segments": 4,
+                                    "segmentsFound": 2,
+                                    "stops": 5,
+                                    "stopsFound": 3,
+                                },
+                                "there": {
+                                    "segments": 2,
+                                    "segmentsFound": 2,
+                                    "stops": 3,
+                                    "stopsFound": 3,
+                                },
+                            },
+                            None,
+                        ],
                     },
                     {"feedId": "f-0000000003", "kind": "shares", "agencies": ["B"]},
                 ],
             ),
-            feed("f-0000000002", "Town Bus", subtitle="Weekdays", municipality="X"),
+            feed(
+                "f-0000000002",
+                "Town Bus",
+                subtitle="Weekdays",
+                municipality="X",
+                agencyCount=1,
+                content={"routes": 3},
+            ),
             feed(
                 "f-0000000003",
                 "Region",
@@ -493,11 +517,24 @@ def test_resolve_sites_links_overlaps_to_the_other_feeds_slugs():
     sites, slugs, _ = resolve_sites(config, doc, {})
     metro = next(site for site in sites if site.slug == "metro")
     assert [
-        (o.kind, o.agencies, o.served, o.name, o.place, o.slug) for o in metro.overlaps
+        (o.kind, o.names(), o.name, o.place, o.slug, o.agency_count, o.content)
+        for o in metro.overlaps
     ] == [
-        ("contains", ("A", "C"), ("A",), "Town Bus", "Weekdays, X", "town-bus"),
-        ("shares", ("B",), (), "Region", "", "region"),
+        (
+            "contains",
+            ("A", "C"),
+            "Town Bus",
+            "Weekdays, X",
+            "town-bus",
+            1,
+            {"routes": 3},
+        ),
+        ("shares", ("B",), "Region", "", "region", 0, {}),
     ]
+    a, c = metro.overlaps[0].agencies
+    assert (a.score, a.counts.here.segments_found, a.counts.there.stops) == (0.5, 2, 3)
+    assert (c.score, c.counts) == (None, None)
+    assert metro.overlaps[1].agencies[0].score is None
     assert next(s for s in sites if s.slug == "town-bus").overlaps == ()
     region = feed_sites(config, doc, slugs, sites)
     assert region[0].slug == "region"

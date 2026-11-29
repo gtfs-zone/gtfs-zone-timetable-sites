@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "cards.html" import agency_card with context %}
 {% from "feed_card.html" import feed_details with context %}
 {% from "overlaps.html" import overlap_hatnote, overlap_section with context %}
 {% block title %}{{ t("index.title_place", site=site_title, place=place) if place else t("index.title", site=site_title) }}{% endblock %}
@@ -62,10 +63,7 @@
 <div class="card-body space-y-1 p-4">
 <h2 class="card-title">{{ t("index.about") }}</h2>
 {% for agency in agencies %}
-<p><span class="font-semibold">{{ agency.name }}</span>
-{% if agency.url %}<br><a class="link" href="{{ agency.url }}" target="_blank" rel="noopener">{{ t("index.website") }}</a>{% endif %}
-{% if agency.phone %}<br><a class="link" href="tel:{{ agency.phone | replace(' ', '') }}">{{ agency.phone }}</a>{% endif %}
-</p>
+{{ agency_card(agency) }}
 {% endfor %}
 {% if valid %}
 <p>{{ t("index.valid", range=valid) }}</p>

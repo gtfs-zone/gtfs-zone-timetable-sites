@@ -45,7 +45,6 @@ from gtfs_zone_feed_fetch.store import (
 )
 
 from gtfs_zone_timetable_sites.build import (
-    UNUSABLE,
     EmptyFeed,
     build_feed_page,
     build_root,
@@ -57,6 +56,7 @@ from gtfs_zone_timetable_sites.build import (
 from gtfs_zone_timetable_sites.config import ROOT_UPLOAD_WORKERS, UPLOAD_WORKERS, Site
 from gtfs_zone_timetable_sites.facts import sniff
 from gtfs_zone_timetable_sites.gtfs.reader import MissingFiles
+from gtfs_zone_timetable_sites.status import UNUSABLE
 
 if TYPE_CHECKING:
     import httpx

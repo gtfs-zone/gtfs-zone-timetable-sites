@@ -1,4 +1,5 @@
 import hashlib
+import html
 import io
 import json
 import re
@@ -16,18 +17,23 @@ from gtfs_zone_timetable_sites.build import (
     merge_routes,
     page_digest,
     site_feed,
-    site_status,
     site_timetables,
     site_title,
     source_label,
-    unavailable_reason,
     window_services,
 )
 from gtfs_zone_timetable_sites.catalog import shard_of
-from gtfs_zone_timetable_sites.config import CatalogFeed, OverlapLink, Site
+from gtfs_zone_timetable_sites.config import (
+    CatalogFeed,
+    OverlapCounts,
+    OverlapLink,
+    SharedAgency,
+    Site,
+)
 from gtfs_zone_timetable_sites.gtfs.reader import read_feed
 from gtfs_zone_timetable_sites.pages import date_range
 from gtfs_zone_timetable_sites.sources import sources_page
+from gtfs_zone_timetable_sites.status import site_status, unavailable_reason
 
 MONDAY = date(2026, 10, 5)
 # The root page in each UI language.
@@ -1414,22 +1420,47 @@ def test_flex_route_pages_show_areas_windows_and_booking():
 
 
 def test_overlaps_on_the_index_and_the_routes_of_their_agency():
-    feed = CatalogFeed(feedId="f-0123456789", name="Test")
+    feed = CatalogFeed(feedId="f-0123456789", name="Test", agencyCount=1)
+    copy = SharedAgency(
+        name="Test Transit",
+        score=1.0,
+        counts=OverlapCounts.model_validate(
+            {
+                "here": {
+                    "segments": 8,
+                    "segmentsFound": 8,
+                    "stops": 9,
+                    "stopsFound": 9,
+                },
+                "there": {
+                    "segments": 10,
+                    "segmentsFound": 8,
+                    "stops": 12,
+                    "stopsFound": 9,
+                },
+            }
+        ),
+    )
     site = Site(
         slug="test",
         feed=feed.feed_id,
         catalog=feed,
         overlaps=(
             OverlapLink(
-                kind="containedIn", agencies=("Test Transit",), name="All", slug="all"
+                kind="containedIn",
+                agencies=(SharedAgency(name="Test Transit"),),
+                name="All",
+                slug="all",
             ),
-            OverlapLink(kind="shares", agencies=("Other",), name="Near"),
+            OverlapLink(
+                kind="shares", agencies=(SharedAgency(name="Other"),), name="Near"
+            ),
             OverlapLink(
                 kind="shares",
-                agencies=("Test Transit",),
-                served=("Test Transit",),
+                agencies=(copy,),
                 name="Copy",
                 slug="copy",
+                agency_count=2,
             ),
         ),
     )
@@ -1441,14 +1472,18 @@ def test_overlaps_on_the_index_and_the_routes_of_their_agency():
     )
     assert (
         '<a class="link" href="#overlaps">'
-        "Lists agencies also listed in 1 other feed</a>" in home
+        "Lists agencies also listed in 2 other feeds</a>" in home
     )
-    assert "Agency listed in both: Other" in home
-    assert (
-        '<a class="link" href="#overlaps">Overlapping service with 1 other feed</a>'
-        in home
+    section = html.unescape(home[home.index('id="overlaps"') :])
+    # The feed's own agency, with its website, then the one only feeds.json names.
+    assert section.index('id="overlaps-test-transit"') < section.index(
+        'id="overlaps-other"'
     )
-    assert "Overlapping service: Test Transit" in home
+    assert "https://example.org" in section.split('id="overlaps-other"')[0]
+    assert section.index("Copy") < section.index("All")
+    assert "Agencies in both: 1 of this feed's 1, 1 of its 2" in section
+    assert "Segments in both: 8 of this feed's 8 (100%), 8 of its 10 (80%)" in section
+    assert "Stops in both: 9 of this feed's 9 (100%), 9 of its 12 (75%)" in section
     route = next(
         body.decode()
         for path, body in files.items()
@@ -1456,11 +1491,9 @@ def test_overlaps_on_the_index_and_the_routes_of_their_agency():
     )
     assert (
         "Test Transit is also listed as an agency in: "
-        '<a class="link" href="../../all/">All</a>.' in route
-    )
-    assert (
-        "Test Transit has overlapping service in: "
-        '<a class="link" href="../../copy/">Copy</a>.' in route
+        '<a class="link" href="../../all/">All</a>, '
+        '<a class="link" href="../../copy/">Copy</a>. '
+        '<a class="link" href="../#overlaps-test-transit">Compare</a>' in route
     )
     assert "Near" not in route
 

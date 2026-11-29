@@ -1,14 +1,22 @@
 from datetime import date
 
 from gtfs_zone_timetable_sites.build import build_feed_page, feed_indexable
-from gtfs_zone_timetable_sites.config import CatalogFeed, OverlapLink, Site
+from gtfs_zone_timetable_sites.config import (
+    CatalogFeed,
+    OverlapCounts,
+    OverlapLink,
+    SharedAgency,
+    Site,
+)
 from gtfs_zone_timetable_sites.feedpage import (
+    AgencyCard,
     check_text,
     dataset,
     editor_url,
     feed_view,
     overlaps_view,
     route_overlaps,
+    share,
     viewer_url,
 )
 
@@ -161,13 +169,26 @@ def test_site_index_has_the_feed_card():
     assert b"list.gtfs.zone" not in page
 
 
-def link(name, kind="shares", agencies=("A",), slug=None, served=()):
-    return OverlapLink(
-        kind=kind, agencies=agencies, name=name, slug=slug, served=served
+def counts(here, there):
+    """OverlapCounts from (segments, found, stops, found) per side."""
+    keys = ("segments", "segmentsFound", "stops", "stopsFound")
+    return OverlapCounts.model_validate(
+        {
+            "here": dict(zip(keys, here, strict=True)),
+            "there": dict(zip(keys, there, strict=True)),
+        }
     )
 
 
-def test_overlaps_view_groups_kinds_and_sorts_by_name():
+def link(name, kind="shares", agencies=("A",), slug=None, **fields):
+    shared = tuple(
+        agency if isinstance(agency, SharedAgency) else SharedAgency(name=agency)
+        for agency in agencies
+    )
+    return OverlapLink(kind=kind, agencies=shared, name=name, slug=slug, **fields)
+
+
+def test_overlaps_view_hatnote_by_kind():
     view = overlaps_view(
         (
             link("b", "contains", slug="b"),
@@ -177,78 +198,98 @@ def test_overlaps_view_groups_kinds_and_sorts_by_name():
             link("d", "later"),
         ),
         "en",
+        TODAY,
     )
     assert [o.name for o in view.part_of] == ["Z"]
     assert [o.name for o in view.holds] == ["b"]
     assert view.shares_text == "Lists agencies also listed in 2 other feeds"
-    assert [(r.link.name, r.kind_text) for r in view.rows] == [
-        ("a", "lists some of the same agencies"),
-        ("b", "every agency it lists is also listed here"),
-        ("c", "lists some of the same agencies"),
-        ("d", ""),
-        ("Z", "lists every agency listed here"),
-    ]
-    assert view.rows[0].agencies_texts == ("Agencies listed in both: A and B",)
-    assert view.intro.endswith(
-        "Only the agency names are compared: their routes and trips can differ."
-    )
-    assert view.part_of_served == view.holds_served == ()
-    assert view.shares_served_text == ""
-    assert overlaps_view((), "en") is None
+    assert overlaps_view((), "en", TODAY) is None
 
 
-def test_overlaps_view_words_scored_agencies_as_overlapping_service():
+def test_overlaps_view_groups_by_agency_with_the_feeds_agencies_first():
     view = overlaps_view(
         (
-            link("a", "containedIn", served=("A",)),
-            link("b", "contains", ("A", "B"), served=("A",)),
-            link("c", "shares", served=("A",)),
-            link("d", "shares"),
+            link("x", agencies=("Bus Co", "Rail Co")),
+            link("y", agencies=("Ferry",)),
+            link("z", agencies=("bus co.",)),
         ),
         "en",
+        TODAY,
+        [AgencyCard("Rail Co", "https://rail.example"), AgencyCard("Bus Co")],
     )
-    assert [o.name for o in view.part_of_served] == ["a"]
-    assert view.part_of == ()
-    assert view.holds_served == ()
-    assert [o.name for o in view.holds] == ["b"]
-    assert view.shares_served_text == "Overlapping service with 1 other feed"
-    assert view.shares_text == "Lists agencies also listed in 1 other feed"
-    assert "Overlapping service: in both feeds" in view.intro
-    assert [(r.link.name, r.kind_text, r.agencies_texts) for r in view.rows] == [
-        (
-            "a",
-            "overlapping service for every agency listed here",
-            ("Overlapping service: A",),
-        ),
-        (
-            "b",
-            "every agency it lists is also listed here",
-            (
-                "Overlapping service: A",
-                "Agency listed in both: B",
-            ),
-        ),
-        (
-            "c",
-            "overlapping service for some of the same agencies",
-            ("Overlapping service: A",),
-        ),
-        ("d", "lists some of the same agencies", ("Agency listed in both: A",)),
+    assert [(g.agency, g.anchor) for g in view.groups] == [
+        (AgencyCard("Rail Co", "https://rail.example"), "overlaps-rail-co"),
+        (AgencyCard("Bus Co"), "overlaps-bus-co"),
+        (AgencyCard("Ferry"), "overlaps-ferry"),
     ]
+    assert [[r.link.name for r in g.rows] for g in view.groups] == [
+        ["x"],
+        ["x", "z"],
+        ["y"],
+    ]
+
+
+def test_overlap_rows_give_the_counts_of_both_feeds_most_in_both_first():
+    scored = SharedAgency(
+        name="A", score=0.92, counts=counts((230, 212, 151, 140), (1400, 215, 900, 141))
+    )
+    view = overlaps_view(
+        (
+            link(
+                "Big",
+                agencies=(scored,),
+                slug="big",
+                place="Hyannis, Massachusetts",
+                agency_count=3,
+                content={
+                    "state": "ok",
+                    "routes": 14,
+                    "serviceStart": "2026-01-05",
+                    "serviceEnd": "2026-12-31",
+                },
+            ),
+            link("Bare", agency_count=1),
+            link("Half", agencies=(SharedAgency(name="A", score=0.5),)),
+        ),
+        "en",
+        TODAY,
+        [AgencyCard("A")],
+        agency_count=1,
+    )
+    (group,) = view.groups
+    assert [r.link.name for r in group.rows] == ["Big", "Half", "Bare"]
+    big, half, bare = group.rows
+    assert big.lines == (
+        "Agencies in both: 1 of this feed's 1, 1 of its 3",
+        "Segments in both: 212 of this feed's 230 (92%), 215 of its 1,400 (15%)",
+        "Stops in both: 140 of this feed's 151 (92%), 141 of its 900 (15%)",
+    )
+    assert big.row["status"] == "ok" and big.row["linked"]
+    assert big.row["href"] == "big/"
+    assert big.row["source"] == "Hyannis, Massachusetts"
+    assert big.row["routes"] == 14 and big.row["dates"]
+    assert half.lines == ("Segments in both: 50% of those of the feed with fewer",)
+    assert bare.lines == (
+        "Agencies in both: 1 of this feed's 1, 1 of its 1",
+        "Service not compared: only the agency name matches",
+    )
+    assert bare.row["status"] == "unavailable" and not bare.row["linked"]
+
+
+def test_overlap_shares_round_down_and_keep_a_decimal_below_one_percent():
+    assert share(229, 230, "en") == "99%"
+    assert share(230, 230, "en") == "100%"
+    assert share(3, 1000, "en") == "0.3%"
+    assert share(0, 10, "en") == "0%"
+    assert share(0, 0, "en") == "0%"
 
 
 def test_route_overlaps_match_the_routes_agency():
     links = (link("x", agencies=("DB  AG", "SBB")), link("y", agencies=("SBB",)))
-    assert route_overlaps(links, ("DB AG",)) == (("DB AG", (), (links[0],)),)
-    assert route_overlaps(links, ("Other",)) == ()
-
-
-def test_route_overlaps_split_overlapping_service_from_names():
-    links = (
-        link("x", agencies=("SBB",), served=("SBB",)),
-        link("y", agencies=("SBB",)),
+    assert route_overlaps(links, ("DB AG",)) == (
+        ("DB AG", "overlaps-db-ag", (links[0],)),
     )
-    assert route_overlaps(links, ("SBB",)) == (("SBB", (links[0],), (links[1],)),)
+    assert route_overlaps(links, ("Other",)) == ()
 
 
 def test_feed_page_shows_overlaps():
@@ -264,3 +305,6 @@ def test_feed_page_shows_overlaps():
         '<a class="link" href="../region/">Region</a>.' in page
     )
     assert 'id="overlaps"' in page
+    assert 'id="overlaps-a"' in page
+    assert 'opacity-70" href="../region/">' in page
+    assert "Service not compared: only the agency name matches" in page
