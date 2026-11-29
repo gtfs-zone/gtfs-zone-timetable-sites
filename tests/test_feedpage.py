@@ -14,6 +14,7 @@ from gtfs_zone_timetable_sites.feedpage import (
     dataset,
     editor_url,
     feed_view,
+    overlap_lines,
     overlaps_view,
     route_overlaps,
     share,
@@ -260,7 +261,7 @@ def test_overlap_rows_give_the_counts_of_both_feeds_most_in_both_first():
     assert [r.link.name for r in group.rows] == ["Big", "Half", "Bare"]
     big, half, bare = group.rows
     assert big.lines == (
-        "Agencies in both: 1 of this feed's 1, 1 of its 3",
+        "Agencies in both: this feed's only one, 1 of its 3",
         "Segments in both: 212 of this feed's 230 (92%), 215 of its 1,400 (15%)",
         "Stops in both: 140 of this feed's 151 (92%), 141 of its 900 (15%)",
     )
@@ -268,12 +269,23 @@ def test_overlap_rows_give_the_counts_of_both_feeds_most_in_both_first():
     assert big.row["href"] == "big/"
     assert big.row["source"] == "Hyannis, Massachusetts"
     assert big.row["routes"] == 14 and big.row["dates"]
-    assert half.lines == ("Segments in both: 50% of those of the feed with fewer",)
+    assert half.lines == ("Segments in both: 50% of the smaller feed's",)
     assert bare.lines == (
-        "Agencies in both: 1 of this feed's 1, 1 of its 1",
+        "Agencies in both: the only one in each feed",
         "Service not compared: only the agency name matches",
     )
     assert bare.row["status"] == "unavailable" and not bare.row["linked"]
+
+
+def test_overlap_agencies_say_only_one_for_a_single_agency_side():
+    def agencies(here, there):
+        shared = link("x", agencies=("A", "B")[: min(here, there)], agency_count=there)
+        return overlap_lines(shared, shared.agencies[0], here, "en")[0]
+
+    assert agencies(2, 3) == "Agencies in both: 2 of this feed's 2, 2 of its 3"
+    assert agencies(2, 1) == "Agencies in both: 1 of this feed's 2, its only one"
+    assert agencies(1, 3) == "Agencies in both: this feed's only one, 1 of its 3"
+    assert agencies(1, 1) == "Agencies in both: the only one in each feed"
 
 
 def test_overlap_shares_round_down_and_keep_a_decimal_below_one_percent():

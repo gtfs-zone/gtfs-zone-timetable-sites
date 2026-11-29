@@ -1206,6 +1206,15 @@ msgstr "gtfs.zoneカタログのうち、停留所がこのフィードの停留
 msgid "overlap.agencies_both"
 msgstr "両方にある事業者：このフィードの{here}件中{shared}件、相手の{there}件中{shared}件"
 
+msgid "overlap.agencies_only"
+msgstr "両方にある事業者：どちらのフィードでも唯一の事業者"
+
+msgid "overlap.agencies_here_only"
+msgstr "両方にある事業者：このフィードの唯一の事業者、相手の{there}件中{shared}件"
+
+msgid "overlap.agencies_there_only"
+msgstr "両方にある事業者：このフィードの{here}件中{shared}件、相手の唯一の事業者"
+
 msgid "overlap.segments_both"
 msgstr "両方にある区間：このフィードの{here_total}件中{here}件（{here_share}）、相手の{there_total}件中{there}件（{there_share}）"
 
@@ -1213,7 +1222,7 @@ msgid "overlap.stops_both"
 msgstr "両方にある停留所：このフィードの{here_total}件中{here}件（{here_share}）、相手の{there_total}件中{there}件（{there_share}）"
 
 msgid "overlap.score"
-msgstr "両方にある区間：区間が少ないほうのフィードの{share}"
+msgstr "両方にある区間：小さいほうのフィードの{share}"
 
 msgid "overlap.not_compared"
 msgstr "運行は未比較：事業者名が一致するだけです"

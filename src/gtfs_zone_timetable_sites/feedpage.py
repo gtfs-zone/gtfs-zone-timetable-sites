@@ -536,10 +536,16 @@ def overlap_lines(
     shared = len(link.agencies)
     lines = []
     if agency_count and link.agency_count:
+        # A side with a single agency reads "only one" instead of "1 of 1".
+        key = {
+            (True, True): "overlap.agencies_only",
+            (True, False): "overlap.agencies_here_only",
+            (False, True): "overlap.agencies_there_only",
+        }.get((agency_count == 1, link.agency_count == 1), "overlap.agencies_both")
         lines.append(
             t(
                 locale,
-                "overlap.agencies_both",
+                key,
                 shared=number(shared, locale),
                 here=number(agency_count, locale),
                 there=number(link.agency_count, locale),

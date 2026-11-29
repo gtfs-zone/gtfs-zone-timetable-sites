@@ -1260,6 +1260,15 @@ msgstr "Otros feeds del catálogo de gtfs.zone que nombran un operador de este f
 msgid "overlap.agencies_both"
 msgstr "Operadores en ambos: {shared} de los {here} de este feed, {shared} de los {there} del otro"
 
+msgid "overlap.agencies_only"
+msgstr "Operadores en ambos: el único de cada feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Operadores en ambos: el único de este feed, {shared} de los {there} del otro"
+
+msgid "overlap.agencies_there_only"
+msgstr "Operadores en ambos: {shared} de los {here} de este feed, el único del otro"
+
 msgid "overlap.segments_both"
 msgstr "Tramos en ambos: {here} de los {here_total} de este feed ({here_share}), {there} de los {there_total} del otro ({there_share})"
 
@@ -1267,7 +1276,7 @@ msgid "overlap.stops_both"
 msgstr "Paradas en ambos: {here} de las {here_total} de este feed ({here_share}), {there} de las {there_total} del otro ({there_share})"
 
 msgid "overlap.score"
-msgstr "Tramos en ambos: {share} de los del feed con menos"
+msgstr "Tramos en ambos: {share} de los del feed más pequeño"
 
 msgid "overlap.not_compared"
 msgstr "Servicio no comparado: solo coincide el nombre del operador"

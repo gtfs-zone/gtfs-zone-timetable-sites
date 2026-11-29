@@ -1481,7 +1481,7 @@ def test_overlaps_on_the_index_and_the_routes_of_their_agency():
     )
     assert "https://example.org" in section.split('id="overlaps-other"')[0]
     assert section.index("Copy") < section.index("All")
-    assert "Agencies in both: 1 of this feed's 1, 1 of its 2" in section
+    assert "Agencies in both: this feed's only one, 1 of its 2" in section
     assert "Segments in both: 8 of this feed's 8 (100%), 8 of its 10 (80%)" in section
     assert "Stops in both: 9 of this feed's 9 (100%), 9 of its 12 (75%)" in section
     route = next(

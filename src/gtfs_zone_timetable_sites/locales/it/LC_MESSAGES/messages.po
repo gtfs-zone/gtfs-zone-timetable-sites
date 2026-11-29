@@ -1248,6 +1248,15 @@ msgstr "Altri feed del catalogo di gtfs.zone che indicano un'azienda di questo f
 msgid "overlap.agencies_both"
 msgstr "Aziende in entrambi: {shared} su {here} di questo feed, {shared} su {there} dell'altro"
 
+msgid "overlap.agencies_only"
+msgstr "Aziende in entrambi: l'unica di ciascun feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Aziende in entrambi: l'unica di questo feed, {shared} su {there} dell'altro"
+
+msgid "overlap.agencies_there_only"
+msgstr "Aziende in entrambi: {shared} su {here} di questo feed, l'unica dell'altro"
+
 msgid "overlap.segments_both"
 msgstr "Tratti in entrambi: {here} su {here_total} di questo feed ({here_share}), {there} su {there_total} dell'altro ({there_share})"
 
@@ -1255,7 +1264,7 @@ msgid "overlap.stops_both"
 msgstr "Fermate in entrambi: {here} su {here_total} di questo feed ({here_share}), {there} su {there_total} dell'altro ({there_share})"
 
 msgid "overlap.score"
-msgstr "Tratti in entrambi: {share} di quelli del feed che ne ha meno"
+msgstr "Tratti in entrambi: {share} di quelli del feed più piccolo"
 
 msgid "overlap.not_compared"
 msgstr "Servizio non confrontato: coincide solo il nome dell'azienda"

@@ -1247,6 +1247,15 @@ msgstr "Andra flöden i gtfs.zones katalog som anger ett trafikföretag i detta 
 msgid "overlap.agencies_both"
 msgstr "Trafikföretag i båda: {shared} av detta flödes {here}, {shared} av det andras {there}"
 
+msgid "overlap.agencies_only"
+msgstr "Trafikföretag i båda: det enda i varje flöde"
+
+msgid "overlap.agencies_here_only"
+msgstr "Trafikföretag i båda: detta flödes enda, {shared} av det andras {there}"
+
+msgid "overlap.agencies_there_only"
+msgstr "Trafikföretag i båda: {shared} av detta flödes {here}, det andras enda"
+
 msgid "overlap.segments_both"
 msgstr "Sträckor i båda: {here} av detta flödes {here_total} ({here_share}), {there} av det andras {there_total} ({there_share})"
 
@@ -1254,7 +1263,7 @@ msgid "overlap.stops_both"
 msgstr "Hållplatser i båda: {here} av detta flödes {here_total} ({here_share}), {there} av det andras {there_total} ({there_share})"
 
 msgid "overlap.score"
-msgstr "Sträckor i båda: {share} av sträckorna i flödet med färre"
+msgstr "Sträckor i båda: {share} av sträckorna i det mindre flödet"
 
 msgid "overlap.not_compared"
 msgstr "Trafiken inte jämförd: bara trafikföretagets namn stämmer"

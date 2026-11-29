@@ -1270,6 +1270,15 @@ msgstr "Inne feedy w katalogu gtfs.zone, które podają przewoźnika tego feedu 
 msgid "overlap.agencies_both"
 msgstr "Przewoźnicy w obu: {shared} z {here} w tym feedzie, {shared} z {there} w drugim"
 
+msgid "overlap.agencies_only"
+msgstr "Przewoźnicy w obu: jedyny w każdym feedzie"
+
+msgid "overlap.agencies_here_only"
+msgstr "Przewoźnicy w obu: jedyny w tym feedzie, {shared} z {there} w drugim"
+
+msgid "overlap.agencies_there_only"
+msgstr "Przewoźnicy w obu: {shared} z {here} w tym feedzie, jedyny w drugim"
+
 msgid "overlap.segments_both"
 msgstr "Odcinki w obu: {here} z {here_total} w tym feedzie ({here_share}), {there} z {there_total} w drugim ({there_share})"
 
@@ -1277,7 +1286,7 @@ msgid "overlap.stops_both"
 msgstr "Przystanki w obu: {here} z {here_total} w tym feedzie ({here_share}), {there} z {there_total} w drugim ({there_share})"
 
 msgid "overlap.score"
-msgstr "Odcinki w obu: {share} odcinków feedu, który ma ich mniej"
+msgstr "Odcinki w obu: {share} odcinków mniejszego feedu"
 
 msgid "overlap.not_compared"
 msgstr "Kursy nieporównane: zgadza się tylko nazwa przewoźnika"

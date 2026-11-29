@@ -1249,6 +1249,15 @@ msgstr "Andere feeds in de catalogus van gtfs.zone die een vervoerder van deze f
 msgid "overlap.agencies_both"
 msgstr "Vervoerders in beide: {shared} van de {here} van deze feed, {shared} van de {there} van de andere"
 
+msgid "overlap.agencies_only"
+msgstr "Vervoerders in beide: de enige van elke feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Vervoerders in beide: de enige van deze feed, {shared} van de {there} van de andere"
+
+msgid "overlap.agencies_there_only"
+msgstr "Vervoerders in beide: {shared} van de {here} van deze feed, de enige van de andere"
+
 msgid "overlap.segments_both"
 msgstr "Trajecten in beide: {here} van de {here_total} van deze feed ({here_share}), {there} van de {there_total} van de andere ({there_share})"
 
@@ -1256,7 +1265,7 @@ msgid "overlap.stops_both"
 msgstr "Haltes in beide: {here} van de {here_total} van deze feed ({here_share}), {there} van de {there_total} van de andere ({there_share})"
 
 msgid "overlap.score"
-msgstr "Trajecten in beide: {share} van die van de feed met de minste"
+msgstr "Trajecten in beide: {share} van die van de kleinste feed"
 
 msgid "overlap.not_compared"
 msgstr "Ritten niet vergeleken: alleen de naam van de vervoerder komt overeen"

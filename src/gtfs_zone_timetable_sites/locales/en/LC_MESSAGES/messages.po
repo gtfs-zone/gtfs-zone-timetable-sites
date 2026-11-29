@@ -1245,6 +1245,15 @@ msgstr "Other feeds in the gtfs.zone catalog that list an agency of this feed un
 msgid "overlap.agencies_both"
 msgstr "Agencies in both: {shared} of this feed's {here}, {shared} of its {there}"
 
+msgid "overlap.agencies_only"
+msgstr "Agencies in both: the only one in each feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Agencies in both: this feed's only one, {shared} of its {there}"
+
+msgid "overlap.agencies_there_only"
+msgstr "Agencies in both: {shared} of this feed's {here}, its only one"
+
 msgid "overlap.segments_both"
 msgstr "Segments in both: {here} of this feed's {here_total} ({here_share}), {there} of its {there_total} ({there_share})"
 
@@ -1252,7 +1261,7 @@ msgid "overlap.stops_both"
 msgstr "Stops in both: {here} of this feed's {here_total} ({here_share}), {there} of its {there_total} ({there_share})"
 
 msgid "overlap.score"
-msgstr "Segments in both: {share} of those of the feed with fewer"
+msgstr "Segments in both: {share} of the smaller feed's"
 
 msgid "overlap.not_compared"
 msgstr "Service not compared: only the agency name matches"

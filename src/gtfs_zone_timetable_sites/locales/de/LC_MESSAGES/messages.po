@@ -1256,6 +1256,15 @@ msgstr "Andere Feeds im Katalog von gtfs.zone, die ein Verkehrsunternehmen diese
 msgid "overlap.agencies_both"
 msgstr "Verkehrsunternehmen in beiden: {shared} von {here} dieses Feeds, {shared} von {there} des anderen"
 
+msgid "overlap.agencies_only"
+msgstr "Verkehrsunternehmen in beiden: das einzige in jedem Feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Verkehrsunternehmen in beiden: das einzige dieses Feeds, {shared} von {there} des anderen"
+
+msgid "overlap.agencies_there_only"
+msgstr "Verkehrsunternehmen in beiden: {shared} von {here} dieses Feeds, das einzige des anderen"
+
 msgid "overlap.segments_both"
 msgstr "Abschnitte in beiden: {here} von {here_total} dieses Feeds ({here_share}), {there} von {there_total} des anderen ({there_share})"
 
@@ -1263,7 +1272,7 @@ msgid "overlap.stops_both"
 msgstr "Haltestellen in beiden: {here} von {here_total} dieses Feeds ({here_share}), {there} von {there_total} des anderen ({there_share})"
 
 msgid "overlap.score"
-msgstr "Abschnitte in beiden: {share} derer des Feeds mit weniger"
+msgstr "Abschnitte in beiden: {share} des kleineren Feeds"
 
 msgid "overlap.not_compared"
 msgstr "Fahrten nicht verglichen: nur der Name des Verkehrsunternehmens stimmt überein"

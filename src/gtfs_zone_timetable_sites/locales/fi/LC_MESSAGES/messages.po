@@ -1243,6 +1243,15 @@ msgstr "Muut gtfs.zone-luettelon syötteet, jotka mainitsevat tämän syötteen 
 msgid "overlap.agencies_both"
 msgstr "Liikennöitsijät molemmissa: {shared}/{here} tämän syötteen, {shared}/{there} toisen"
 
+msgid "overlap.agencies_only"
+msgstr "Liikennöitsijät molemmissa: kummankin syötteen ainoa"
+
+msgid "overlap.agencies_here_only"
+msgstr "Liikennöitsijät molemmissa: tämän syötteen ainoa, {shared}/{there} toisen"
+
+msgid "overlap.agencies_there_only"
+msgstr "Liikennöitsijät molemmissa: {shared}/{here} tämän syötteen, toisen ainoa"
+
 msgid "overlap.segments_both"
 msgstr "Osuudet molemmissa: {here}/{here_total} tämän syötteen ({here_share}), {there}/{there_total} toisen ({there_share})"
 
@@ -1250,7 +1259,7 @@ msgid "overlap.stops_both"
 msgstr "Pysäkit molemmissa: {here}/{here_total} tämän syötteen ({here_share}), {there}/{there_total} toisen ({there_share})"
 
 msgid "overlap.score"
-msgstr "Osuudet molemmissa: {share} sen syötteen osuuksista, jossa niitä on vähemmän"
+msgstr "Osuudet molemmissa: {share} pienemmän syötteen osuuksista"
 
 msgid "overlap.not_compared"
 msgstr "Liikennettä ei verrattu: vain liikennöitsijän nimi täsmää"
