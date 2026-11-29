@@ -860,7 +860,7 @@ msgstr ""
 "Kontrollera med trafikföretaget före resan."
 
 msgid "root.found_through"
-msgstr "Flöden hittade via {list}, från {atlas} ({license}) och {mdb}."
+msgstr "Flöden hittade via {list}, från {atlas} ({license}), {mdb}, {ntd} och {transitous}."
 
 msgid "root.borders"
 msgstr "Landsgränser från {link}."

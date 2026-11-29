@@ -869,9 +869,7 @@ msgstr ""
 "Consulte con el operador antes de viajar."
 
 msgid "root.found_through"
-msgstr ""
-"Feeds encontrados a través de {list}, del {atlas} ({license}) y de la "
-"{mdb}."
+msgstr "Feeds encontrados a través de {list}, del {atlas} ({license}), de la {mdb}, de la {ntd} y de {transitous}."
 
 msgid "root.borders"
 msgstr "Fronteras de {link}."

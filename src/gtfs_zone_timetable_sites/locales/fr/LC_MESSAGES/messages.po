@@ -858,9 +858,7 @@ msgstr ""
 "Vérifiez auprès de l'organisme avant de partir."
 
 msgid "root.found_through"
-msgstr ""
-"Flux trouvés grâce à {list}, à partir du {atlas} ({license}) et de la "
-"{mdb}."
+msgstr "Flux trouvés grâce à {list}, à partir du {atlas} ({license}), de la {mdb}, de la {ntd} et de {transitous}."
 
 msgid "root.borders"
 msgstr "Frontières des pays : {link}."

@@ -99,6 +99,17 @@ def test_feed_view_reads_state_urls_checks_and_rows():
     assert [c.name for c in view.credits] == ["Transitland Atlas", "Mobility Database"]
 
 
+def test_transitous_row_links_its_region_file_and_is_credited():
+    rows = [
+        row("transitous:de/VBB:static", "transitous", scheduledUrl="https://x/g.zip")
+    ]
+    view = feed_view(metro(rows=rows), "en")
+    assert [r.href for r in view.rows] == [
+        "https://github.com/public-transport/transitous/blob/main/feeds/de.json"
+    ]
+    assert [c.name for c in view.credits] == ["Transitous"]
+
+
 def test_feed_view_in_french():
     view = feed_view(metro(), "fr")
     assert view.state_text == "Partiel depuis le 23 sept. 2026"

@@ -871,7 +871,7 @@ msgstr ""
 "Przed podróżą sprawdź informacje u przewoźnika."
 
 msgid "root.found_through"
-msgstr "Feedy znalezione przez {list}, z {atlas} ({license}) i {mdb}."
+msgstr "Feedy znalezione przez {list}, z {atlas} ({license}), {mdb}, {ntd} i {transitous}."
 
 msgid "root.borders"
 msgstr "Granice krajów: {link}."
