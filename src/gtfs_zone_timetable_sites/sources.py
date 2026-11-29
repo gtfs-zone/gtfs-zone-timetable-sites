@@ -8,7 +8,7 @@ CATALOGS = {
     "transitland": ("Transitland", "https://github.com/transitland/transitland-atlas"),
     "mobilitydatabase": ("Mobility Database", "https://mobilitydatabase.org"),
     "ntd": ("National Transit Database", "https://www.transit.dot.gov/ntd"),
-    "gtfszone": ("rt.gtfs.zone", "https://rt.gtfs.zone"),
+    "transitous": ("Transitous", "https://github.com/public-transport/transitous"),
 }
 # Outcomes and evidence kinds with a `sources.<group>.<key>` text; others
 # show their key.

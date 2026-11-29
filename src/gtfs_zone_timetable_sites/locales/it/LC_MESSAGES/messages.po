@@ -859,7 +859,7 @@ msgstr ""
 "con l'azienda prima di viaggiare."
 
 msgid "root.found_through"
-msgstr "Feed trovati tramite {list}, dal {atlas} ({license}) e dal {mdb}."
+msgstr "Feed trovati tramite {list}, dal {atlas} ({license}), dal {mdb}, dal {ntd} e da {transitous}."
 
 msgid "root.borders"
 msgstr "Confini dei paesi da {link}."

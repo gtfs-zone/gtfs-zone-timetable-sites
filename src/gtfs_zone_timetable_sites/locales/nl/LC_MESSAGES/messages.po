@@ -860,7 +860,7 @@ msgstr ""
 "Controleer bij de vervoerder voordat u reist."
 
 msgid "root.found_through"
-msgstr "Feeds gevonden via {list}, uit de {atlas} ({license}) en de {mdb}."
+msgstr "Feeds gevonden via {list}, uit de {atlas} ({license}), de {mdb}, de {ntd} en {transitous}."
 
 msgid "root.borders"
 msgstr "Landsgrenzen van {link}."

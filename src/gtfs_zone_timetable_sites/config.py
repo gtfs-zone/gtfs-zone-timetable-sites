@@ -104,7 +104,7 @@ class CatalogRow(BaseModel):
     feed_id: str = Field("", alias="feedId")
     name: str = ""
     operator_name: str = ""
-    # transitland, mobilitydatabase, gtfszone or ntd.
+    # transitland, mobilitydatabase, ntd or transitous.
     catalog: str = ""
     license_url: str | None = None
     # role to URL.

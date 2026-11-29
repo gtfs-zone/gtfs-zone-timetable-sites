@@ -860,7 +860,7 @@ msgstr ""
 "agency before you travel."
 
 msgid "root.found_through"
-msgstr "Feeds found through {list}, from the {atlas} ({license}) and the {mdb}."
+msgstr "Feeds found through {list}, from the {atlas} ({license}), the {mdb}, the {ntd} and {transitous}."
 
 msgid "root.borders"
 msgstr "Country borders from {link}."

@@ -35,6 +35,9 @@ EDITOR_BASE = "https://edit.gtfs.zone"
 VIEWER_BASE = "https://viz.rt.gtfs.zone"
 TRANSITLAND_FEED_BASE = "https://www.transit.land/feeds/"
 MOBILITYDATABASE_FEED_BASE = "https://mobilitydatabase.org/feeds/"
+TRANSITOUS_REGION_BASE = (
+    "https://github.com/public-transport/transitous/blob/main/feeds/"
+)
 
 STATIC_ROLES = ("scheduled",)
 RT_ROLES = ("vehicles", "trip_updates", "alerts", "realtime")
@@ -57,8 +60,8 @@ ROLE_FORMATS = {
 CATALOG_NAMES = {
     "transitland": "Transitland",
     "mobilitydatabase": "Mobility Database",
-    "gtfszone": "rt.gtfs.zone",
     "ntd": "National Transit Database",
+    "transitous": "Transitous",
 }
 # feed-catalog's artifacts.ATTRIBUTION, by catalog.
 ATTRIBUTION = {
@@ -79,6 +82,12 @@ ATTRIBUTION = {
         "https://data.transportation.gov/d/2u7n-ub22",
         "Public Domain U.S. Government",
         "https://www.usa.gov/government-works",
+    ),
+    "transitous": (
+        "Transitous",
+        "https://github.com/public-transport/transitous",
+        "CC0 1.0",
+        "https://creativecommons.org/publicdomain/zero/1.0/",
     ),
 }
 # Content report outcomes with a label; others read as "error".
@@ -199,6 +208,8 @@ def catalog_url(row: CatalogRow) -> str:
     if row.catalog == "mobilitydatabase":
         kind = "gtfs_rt" if row.kind == "rt" else "gtfs"
         return f"{MOBILITYDATABASE_FEED_BASE}{kind}/{row.feed_id}"
+    if row.catalog == "transitous":
+        return f"{TRANSITOUS_REGION_BASE}{row.feed_id.split('/', 1)[0]}.json"
     return ""
 
 

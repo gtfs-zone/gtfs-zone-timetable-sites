@@ -835,7 +835,7 @@ msgid "root.generated"
 msgstr "{link}が各事業者のGTFSフィードから毎日生成しています。ご利用前に事業者にご確認ください。"
 
 msgid "root.found_through"
-msgstr "フィードの収集：{list}（{atlas}（{license}）および{mdb}から）。"
+msgstr "フィードの収集：{list}（{atlas}（{license}）、{mdb}、{ntd}および{transitous}から）。"
 
 msgid "root.borders"
 msgstr "国境データ：{link}。"

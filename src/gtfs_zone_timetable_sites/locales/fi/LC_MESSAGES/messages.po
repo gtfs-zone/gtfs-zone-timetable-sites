@@ -856,7 +856,7 @@ msgstr ""
 "Tarkista tiedot liikennöitsijältä ennen matkaa."
 
 msgid "root.found_through"
-msgstr "Syötteet löydetty palvelun {list} kautta: {atlas} ({license}) ja {mdb}."
+msgstr "Syötteet löydetty palvelun {list} kautta: {atlas} ({license}), {mdb}, {ntd} ja {transitous}."
 
 msgid "root.borders"
 msgstr "Maiden rajat: {link}."
