@@ -1,3 +1,14 @@
+## v0.30.0 (2026-11-30)
+
+### Feat
+
+- **overlaps**: per agency, the other feeds as country page rows with the segments and stops in both
+- **overlaps**: agencies with a fingerprint score read as overlapping service, the rest as listed by name
+
+### Fix
+
+- **overlaps**: shorter agency and score lines
+
 ## v0.29.0 (2026-11-26)
 
 ### Feat
