@@ -1228,28 +1228,41 @@ msgid_plural "overlap.shares"
 msgstr[0] "Samoja liikennöitsijöitä mainitaan myös {n} muussa syötteessä"
 msgstr[1] "Samoja liikennöitsijöitä mainitaan myös {n} muussa syötteessä"
 
-msgid "overlap.heading"
-msgstr "Syötteet, jotka mainitsevat samat liikennöitsijät"
-
-msgid "overlap.intro"
-msgstr "Muut gtfs.zone-luettelon syötteet, jotka mainitsevat samannimisen liikennöitsijän alueella, jossa niiden pysäkit ovat päällekkäin tämän syötteen pysäkkien kanssa. Vain liikennöitsijöiden nimiä verrataan: linjat ja vuorot voivat erota."
-
-msgid "overlap.kind_contains"
-msgstr "kaikki sen mainitsemat liikennöitsijät mainitaan myös tässä"
-
-msgid "overlap.kind_contained_in"
-msgstr "mainitsee kaikki tämän syötteen liikennöitsijät"
-
-msgid "overlap.kind_shares"
-msgstr "mainitsee osan samoista liikennöitsijöistä"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Molemmissa mainittu liikennöitsijä: {agencies}"
-msgstr[1] "Molemmissa mainitut liikennöitsijät: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} mainitaan liikennöitsijänä myös syötteessä: {feeds}."
 
 msgid "field.sha256"
 msgstr "Zip-tiedoston SHA-256"
+
+msgid "overlap.heading"
+msgstr "Missä kukin liikennöitsijä mainitaan"
+
+msgid "overlap.intro"
+msgstr "Muut gtfs.zone-luettelon syötteet, jotka mainitsevat tämän syötteen liikennöitsijän samalla nimellä alueella, jossa niiden pysäkit ovat lähellä tämän syötteen pysäkkejä. Osuus on vuoron matka pysäkiltä seuraavalle. Pysäkki tai osuuden pää on molemmissa syötteissä, kun toisessa syötteessä on pysäkki samassa tai viereisessä 150 metrin ruudukon ruudussa."
+
+msgid "overlap.agencies_both"
+msgstr "Liikennöitsijät molemmissa: {shared}/{here} tämän syötteen, {shared}/{there} toisen"
+
+msgid "overlap.agencies_only"
+msgstr "Liikennöitsijät molemmissa: kummankin syötteen ainoa"
+
+msgid "overlap.agencies_here_only"
+msgstr "Liikennöitsijät molemmissa: tämän syötteen ainoa, {shared}/{there} toisen"
+
+msgid "overlap.agencies_there_only"
+msgstr "Liikennöitsijät molemmissa: {shared}/{here} tämän syötteen, toisen ainoa"
+
+msgid "overlap.segments_both"
+msgstr "Osuudet molemmissa: {here}/{here_total} tämän syötteen ({here_share}), {there}/{there_total} toisen ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Pysäkit molemmissa: {here}/{here_total} tämän syötteen ({here_share}), {there}/{there_total} toisen ({there_share})"
+
+msgid "overlap.score"
+msgstr "Osuudet molemmissa: {share} pienemmän syötteen osuuksista"
+
+msgid "overlap.not_compared"
+msgstr "Liikennettä ei verrattu: vain liikennöitsijän nimi täsmää"
+
+msgid "overlap.compare"
+msgstr "Vertaa"

@@ -1245,28 +1245,41 @@ msgid_plural "overlap.shares"
 msgstr[0] "Nombra operadores que también figuran en {n} feed más"
 msgstr[1] "Nombra operadores que también figuran en {n} feeds más"
 
-msgid "overlap.heading"
-msgstr "Feeds que nombran los mismos operadores"
-
-msgid "overlap.intro"
-msgstr "Otros feeds del catálogo de gtfs.zone que nombran un operador con el mismo nombre donde sus paradas se solapan con las de este feed. Solo se comparan los nombres de los operadores: sus líneas y viajes pueden ser distintos."
-
-msgid "overlap.kind_contains"
-msgstr "todos los operadores que nombra también figuran aquí"
-
-msgid "overlap.kind_contained_in"
-msgstr "nombra todos los operadores de aquí"
-
-msgid "overlap.kind_shares"
-msgstr "nombra algunos de los mismos operadores"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Operador nombrado en ambos: {agencies}"
-msgstr[1] "Operadores nombrados en ambos: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} también figura como operador en: {feeds}."
 
 msgid "field.sha256"
 msgstr "SHA-256 del zip"
+
+msgid "overlap.heading"
+msgstr "Dónde figura cada operador"
+
+msgid "overlap.intro"
+msgstr "Otros feeds del catálogo de gtfs.zone que nombran un operador de este feed con el mismo nombre donde sus paradas están cerca de las de este feed. Un tramo es un viaje de una parada a la siguiente. Una parada o un extremo de tramo está en ambos feeds cuando el otro feed tiene una en la misma celda de una cuadrícula de 150 m o en una contigua."
+
+msgid "overlap.agencies_both"
+msgstr "Operadores en ambos: {shared} de los {here} de este feed, {shared} de los {there} del otro"
+
+msgid "overlap.agencies_only"
+msgstr "Operadores en ambos: el único de cada feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Operadores en ambos: el único de este feed, {shared} de los {there} del otro"
+
+msgid "overlap.agencies_there_only"
+msgstr "Operadores en ambos: {shared} de los {here} de este feed, el único del otro"
+
+msgid "overlap.segments_both"
+msgstr "Tramos en ambos: {here} de los {here_total} de este feed ({here_share}), {there} de los {there_total} del otro ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Paradas en ambos: {here} de las {here_total} de este feed ({here_share}), {there} de las {there_total} del otro ({there_share})"
+
+msgid "overlap.score"
+msgstr "Tramos en ambos: {share} de los del feed más pequeño"
+
+msgid "overlap.not_compared"
+msgstr "Servicio no comparado: solo coincide el nombre del operador"
+
+msgid "overlap.compare"
+msgstr "Comparar"

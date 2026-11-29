@@ -1255,29 +1255,41 @@ msgstr[0] "Podaje przewoźników podanych także w {n} innym feedzie"
 msgstr[1] "Podaje przewoźników podanych także w {n} innych feedach"
 msgstr[2] "Podaje przewoźników podanych także w {n} innych feedach"
 
-msgid "overlap.heading"
-msgstr "Feedy podające tych samych przewoźników"
-
-msgid "overlap.intro"
-msgstr "Inne feedy w katalogu gtfs.zone, które podają przewoźnika o tej samej nazwie tam, gdzie ich przystanki pokrywają się z przystankami tego feedu. Porównywane są tylko nazwy przewoźników: linie i kursy mogą się różnić."
-
-msgid "overlap.kind_contains"
-msgstr "każdy podany w nim przewoźnik jest podany także tutaj"
-
-msgid "overlap.kind_contained_in"
-msgstr "podaje wszystkich przewoźników podanych tutaj"
-
-msgid "overlap.kind_shares"
-msgstr "podaje niektórych z tych samych przewoźników"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Przewoźnik podany w obu: {agencies}"
-msgstr[1] "Przewoźnicy podani w obu: {agencies}"
-msgstr[2] "Przewoźnicy podani w obu: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} jest podany jako przewoźnik także w: {feeds}."
 
 msgid "field.sha256"
 msgstr "SHA-256 pliku zip"
+
+msgid "overlap.heading"
+msgstr "Gdzie jest podany każdy przewoźnik"
+
+msgid "overlap.intro"
+msgstr "Inne feedy w katalogu gtfs.zone, które podają przewoźnika tego feedu pod tą samą nazwą tam, gdzie ich przystanki leżą blisko przystanków tego feedu. Odcinek to przejazd kursu od jednego przystanku do następnego. Przystanek lub koniec odcinka jest w obu feedach, gdy drugi feed ma przystanek w tym samym lub sąsiednim polu siatki 150 m."
+
+msgid "overlap.agencies_both"
+msgstr "Przewoźnicy w obu: {shared} z {here} w tym feedzie, {shared} z {there} w drugim"
+
+msgid "overlap.agencies_only"
+msgstr "Przewoźnicy w obu: jedyny w każdym feedzie"
+
+msgid "overlap.agencies_here_only"
+msgstr "Przewoźnicy w obu: jedyny w tym feedzie, {shared} z {there} w drugim"
+
+msgid "overlap.agencies_there_only"
+msgstr "Przewoźnicy w obu: {shared} z {here} w tym feedzie, jedyny w drugim"
+
+msgid "overlap.segments_both"
+msgstr "Odcinki w obu: {here} z {here_total} w tym feedzie ({here_share}), {there} z {there_total} w drugim ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Przystanki w obu: {here} z {here_total} w tym feedzie ({here_share}), {there} z {there_total} w drugim ({there_share})"
+
+msgid "overlap.score"
+msgstr "Odcinki w obu: {share} odcinków mniejszego feedu"
+
+msgid "overlap.not_compared"
+msgstr "Kursy nieporównane: zgadza się tylko nazwa przewoźnika"
+
+msgid "overlap.compare"
+msgstr "Porównaj"

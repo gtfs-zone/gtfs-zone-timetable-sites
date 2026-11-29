@@ -1230,28 +1230,41 @@ msgid_plural "overlap.shares"
 msgstr[0] "Lists agencies also listed in {n} other feed"
 msgstr[1] "Lists agencies also listed in {n} other feeds"
 
-msgid "overlap.heading"
-msgstr "Feeds that list the same agencies"
-
-msgid "overlap.intro"
-msgstr "Other feeds in the gtfs.zone catalog that list an agency of the same name where their stops overlap this feed's. Only the agency names are compared: their routes and trips can differ."
-
-msgid "overlap.kind_contains"
-msgstr "every agency it lists is also listed here"
-
-msgid "overlap.kind_contained_in"
-msgstr "lists every agency listed here"
-
-msgid "overlap.kind_shares"
-msgstr "lists some of the same agencies"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Agency listed in both: {agencies}"
-msgstr[1] "Agencies listed in both: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} is also listed as an agency in: {feeds}."
 
 msgid "field.sha256"
 msgstr "Zip SHA-256"
+
+msgid "overlap.heading"
+msgstr "Where each agency is listed"
+
+msgid "overlap.intro"
+msgstr "Other feeds in the gtfs.zone catalog that list an agency of this feed under the same name, where their stops are near this feed's. A segment is a trip going from one stop to the next. A stop or segment end is in both feeds when the other feed has one in the same or a neighbouring cell of a 150 m grid."
+
+msgid "overlap.agencies_both"
+msgstr "Agencies in both: {shared} of this feed's {here}, {shared} of its {there}"
+
+msgid "overlap.agencies_only"
+msgstr "Agencies in both: the only one in each feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Agencies in both: this feed's only one, {shared} of its {there}"
+
+msgid "overlap.agencies_there_only"
+msgstr "Agencies in both: {shared} of this feed's {here}, its only one"
+
+msgid "overlap.segments_both"
+msgstr "Segments in both: {here} of this feed's {here_total} ({here_share}), {there} of its {there_total} ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Stops in both: {here} of this feed's {here_total} ({here_share}), {there} of its {there_total} ({there_share})"
+
+msgid "overlap.score"
+msgstr "Segments in both: {share} of the smaller feed's"
+
+msgid "overlap.not_compared"
+msgstr "Service not compared: only the agency name matches"
+
+msgid "overlap.compare"
+msgstr "Compare"

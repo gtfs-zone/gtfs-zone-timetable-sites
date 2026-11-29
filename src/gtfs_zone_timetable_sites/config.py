@@ -125,6 +125,28 @@ class CatalogRow(BaseModel):
         return data
 
 
+class OverlapSide(BaseModel):
+    """One feed's fingerprint of a shared agency against the other feed's:
+    its segments (a trip going from one stop to the next) and stops, and how
+    many of each are within one 150 m cell of one in the other feed."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True, populate_by_name=True)
+
+    segments: int
+    segments_found: int = Field(alias="segmentsFound")
+    stops: int
+    stops_found: int = Field(alias="stopsFound")
+
+
+class OverlapCounts(BaseModel):
+    """A shared agency's side in this feed (`here`) and in the other."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    here: OverlapSide
+    there: OverlapSide
+
+
 class Overlap(BaseModel):
     """Another feed listing agencies of the same names, as feeds.json `overlaps`
     has it: `contains` when this feed has all of the other's agencies,
@@ -136,6 +158,10 @@ class Overlap(BaseModel):
     kind: str = "shares"
     # The shared agencies, named as this feed names them.
     agencies: tuple[str, ...] = ()
+    # Per agency, its fingerprint edge containment and side counts; None when
+    # unscored, empty when no agency was scored.
+    scores: tuple[float | None, ...] = ()
+    counts: tuple[OverlapCounts | None, ...] = ()
 
 
 class CatalogFeed(BaseModel):
@@ -170,6 +196,8 @@ class CatalogFeed(BaseModel):
     content: dict[str, Any] = {}
     # The member rows, when sources.json was read with feeds.json.
     rows: tuple[CatalogRow, ...] = ()
+    agencies: tuple[str, ...] = ()
+    agency_count: int = Field(0, alias="agencyCount")
     overlaps: tuple[Overlap, ...] = ()
 
 
@@ -204,15 +232,29 @@ def parse_feeds(feeds_doc: dict[str, Any]) -> dict[str, CatalogFeed]:
     return {feed.feed_id: feed for feed in feeds}
 
 
+class SharedAgency(Strict):
+    """An agency both feeds of an overlap list, named as this feed names it,
+    with its score and counts when it was scored."""
+
+    name: str
+    score: float | None = None
+    counts: OverlapCounts | None = None
+
+
 class OverlapLink(Strict):
-    """An overlap with the other feed's name, place and slug (None when it
-    has no page)."""
+    """An overlap with the other feed's name, place, slug (None when it has no
+    page), agency count and last download."""
 
     kind: str
-    agencies: tuple[str, ...]
+    agencies: tuple[SharedAgency, ...]
     name: str
     place: str = ""
     slug: str | None = None
+    agency_count: int = 0
+    content: dict[str, Any] = {}
+
+    def names(self) -> tuple[str, ...]:
+        return tuple(agency.name for agency in self.agencies)
 
 
 class Site(Options):

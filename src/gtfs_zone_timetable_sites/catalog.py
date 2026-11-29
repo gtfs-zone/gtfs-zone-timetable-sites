@@ -16,7 +16,9 @@ from pykakasi import kakasi
 from gtfs_zone_timetable_sites.config import (
     CatalogFeed,
     Config,
+    Overlap,
     OverlapLink,
+    SharedAgency,
     Site,
     parse_feeds,
 )
@@ -160,11 +162,22 @@ def country_options(feed: CatalogFeed) -> dict[str, str]:
     return {"time_format": "12h" if twelve else "24h"}
 
 
+def shared_agencies(overlap: Overlap) -> tuple[SharedAgency, ...]:
+    """The overlap's agencies with their scores and counts, where it has them."""
+    n = len(overlap.agencies)
+    scores = overlap.scores or (None,) * n
+    counts = overlap.counts or (None,) * n
+    return tuple(
+        SharedAgency(name=name, score=score, counts=found)
+        for name, score, found in zip(overlap.agencies, scores, counts, strict=True)
+    )
+
+
 def overlap_links(
     feed: CatalogFeed, feeds: dict[str, CatalogFeed], slugs: dict[str, str]
 ) -> tuple[OverlapLink, ...]:
     """The feed's overlaps with each other feed's name, subtitle and place,
-    and its slug when it has one."""
+    agency count and last download, and its slug when it has one."""
     links = []
     for overlap in feed.overlaps:
         other = feeds.get(overlap.feed_id)
@@ -172,10 +185,12 @@ def overlap_links(
         links.append(
             OverlapLink(
                 kind=overlap.kind,
-                agencies=overlap.agencies,
+                agencies=shared_agencies(overlap),
                 name=" ".join(other.name.split()) if other else overlap.feed_id,
                 place=", ".join(part for part in parts if part),
                 slug=slugs.get(overlap.feed_id),
+                agency_count=other.agency_count if other else 0,
+                content=other.content if other else {},
             )
         )
     return tuple(links)

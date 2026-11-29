@@ -1232,28 +1232,41 @@ msgid_plural "overlap.shares"
 msgstr[0] "Anger trafikföretag som också anges i {n} annat flöde"
 msgstr[1] "Anger trafikföretag som också anges i {n} andra flöden"
 
-msgid "overlap.heading"
-msgstr "Flöden som anger samma trafikföretag"
-
-msgid "overlap.intro"
-msgstr "Andra flöden i gtfs.zones katalog som anger ett trafikföretag med samma namn där deras hållplatser överlappar detta flödes. Bara trafikföretagens namn jämförs: linjer och turer kan skilja sig."
-
-msgid "overlap.kind_contains"
-msgstr "alla trafikföretag det anger anges också här"
-
-msgid "overlap.kind_contained_in"
-msgstr "anger alla trafikföretag som anges här"
-
-msgid "overlap.kind_shares"
-msgstr "anger några av samma trafikföretag"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Trafikföretag som anges i båda: {agencies}"
-msgstr[1] "Trafikföretag som anges i båda: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} anges också som trafikföretag i: {feeds}."
 
 msgid "field.sha256"
 msgstr "Zipfilens SHA-256"
+
+msgid "overlap.heading"
+msgstr "Var varje trafikföretag anges"
+
+msgid "overlap.intro"
+msgstr "Andra flöden i gtfs.zones katalog som anger ett trafikföretag i detta flöde med samma namn där deras hållplatser ligger nära detta flödes. En sträcka är en tur från en hållplats till nästa. En hållplats eller ett sträckslut finns i båda flödena när det andra flödet har en i samma eller en angränsande ruta i ett rutnät på 150 m."
+
+msgid "overlap.agencies_both"
+msgstr "Trafikföretag i båda: {shared} av detta flödes {here}, {shared} av det andras {there}"
+
+msgid "overlap.agencies_only"
+msgstr "Trafikföretag i båda: det enda i varje flöde"
+
+msgid "overlap.agencies_here_only"
+msgstr "Trafikföretag i båda: detta flödes enda, {shared} av det andras {there}"
+
+msgid "overlap.agencies_there_only"
+msgstr "Trafikföretag i båda: {shared} av detta flödes {here}, det andras enda"
+
+msgid "overlap.segments_both"
+msgstr "Sträckor i båda: {here} av detta flödes {here_total} ({here_share}), {there} av det andras {there_total} ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Hållplatser i båda: {here} av detta flödes {here_total} ({here_share}), {there} av det andras {there_total} ({there_share})"
+
+msgid "overlap.score"
+msgstr "Sträckor i båda: {share} av sträckorna i det mindre flödet"
+
+msgid "overlap.not_compared"
+msgstr "Trafiken inte jämförd: bara trafikföretagets namn stämmer"
+
+msgid "overlap.compare"
+msgstr "Jämför"

@@ -1233,28 +1233,41 @@ msgid_plural "overlap.shares"
 msgstr[0] "Indica aziende che figurano anche in {n} altro feed"
 msgstr[1] "Indica aziende che figurano anche in altri {n} feed"
 
-msgid "overlap.heading"
-msgstr "Feed che indicano le stesse aziende"
-
-msgid "overlap.intro"
-msgstr "Altri feed del catalogo di gtfs.zone che indicano un'azienda con lo stesso nome dove le loro fermate si sovrappongono a quelle di questo feed. Si confrontano solo i nomi delle aziende: linee e corse possono essere diverse."
-
-msgid "overlap.kind_contains"
-msgstr "ogni azienda che indica figura anche qui"
-
-msgid "overlap.kind_contained_in"
-msgstr "indica tutte le aziende indicate qui"
-
-msgid "overlap.kind_shares"
-msgstr "indica alcune delle stesse aziende"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Azienda indicata in entrambi: {agencies}"
-msgstr[1] "Aziende indicate in entrambi: {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} figura anche come azienda in: {feeds}."
 
 msgid "field.sha256"
 msgstr "SHA-256 dello zip"
+
+msgid "overlap.heading"
+msgstr "Dove figura ogni azienda"
+
+msgid "overlap.intro"
+msgstr "Altri feed del catalogo di gtfs.zone che indicano un'azienda di questo feed con lo stesso nome dove le loro fermate sono vicine a quelle di questo feed. Un tratto è una corsa da una fermata alla successiva. Una fermata o un estremo di tratto è in entrambi i feed quando l'altro feed ne ha una nella stessa cella di una griglia di 150 m o in una adiacente."
+
+msgid "overlap.agencies_both"
+msgstr "Aziende in entrambi: {shared} su {here} di questo feed, {shared} su {there} dell'altro"
+
+msgid "overlap.agencies_only"
+msgstr "Aziende in entrambi: l'unica di ciascun feed"
+
+msgid "overlap.agencies_here_only"
+msgstr "Aziende in entrambi: l'unica di questo feed, {shared} su {there} dell'altro"
+
+msgid "overlap.agencies_there_only"
+msgstr "Aziende in entrambi: {shared} su {here} di questo feed, l'unica dell'altro"
+
+msgid "overlap.segments_both"
+msgstr "Tratti in entrambi: {here} su {here_total} di questo feed ({here_share}), {there} su {there_total} dell'altro ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Fermate in entrambi: {here} su {here_total} di questo feed ({here_share}), {there} su {there_total} dell'altro ({there_share})"
+
+msgid "overlap.score"
+msgstr "Tratti in entrambi: {share} di quelli del feed più piccolo"
+
+msgid "overlap.not_compared"
+msgstr "Servizio non confrontato: coincide solo il nome dell'azienda"
+
+msgid "overlap.compare"
+msgstr "Confronta"

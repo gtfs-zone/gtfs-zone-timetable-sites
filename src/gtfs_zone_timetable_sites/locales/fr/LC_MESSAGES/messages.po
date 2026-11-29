@@ -1234,28 +1234,41 @@ msgid_plural "overlap.shares"
 msgstr[0] "Cite des organismes cités aussi dans {n} autre flux"
 msgstr[1] "Cite des organismes cités aussi dans {n} autres flux"
 
-msgid "overlap.heading"
-msgstr "Flux qui citent les mêmes organismes"
-
-msgid "overlap.intro"
-msgstr "Autres flux du catalogue gtfs.zone qui citent un organisme du même nom là où leurs arrêts recoupent ceux de ce flux. Seuls les noms des organismes sont comparés : leurs lignes et leurs courses peuvent différer."
-
-msgid "overlap.kind_contains"
-msgstr "chaque organisme qu'il cite figure aussi ici"
-
-msgid "overlap.kind_contained_in"
-msgstr "cite tous les organismes cités ici"
-
-msgid "overlap.kind_shares"
-msgstr "cite certains des mêmes organismes"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "Organisme cité dans les deux : {agencies}"
-msgstr[1] "Organismes cités dans les deux : {agencies}"
-
 msgid "overlap.route"
 msgstr "{agency} figure aussi comme organisme dans : {feeds}."
 
 msgid "field.sha256"
 msgstr "SHA-256 du zip"
+
+msgid "overlap.heading"
+msgstr "Où figure chaque organisme"
+
+msgid "overlap.intro"
+msgstr "Autres flux du catalogue gtfs.zone qui citent un organisme de ce flux sous le même nom là où leurs arrêts sont proches de ceux de ce flux. Un tronçon est le trajet d'une course d'un arrêt au suivant. Un arrêt ou un bout de tronçon est dans les deux flux quand l'autre flux en a un dans la même case d'une grille de 150 m ou dans une case voisine."
+
+msgid "overlap.agencies_both"
+msgstr "Organismes dans les deux : {shared} sur {here} pour ce flux, {shared} sur {there} pour l'autre"
+
+msgid "overlap.agencies_only"
+msgstr "Organismes dans les deux : le seul de chaque flux"
+
+msgid "overlap.agencies_here_only"
+msgstr "Organismes dans les deux : le seul de ce flux, {shared} sur {there} pour l'autre"
+
+msgid "overlap.agencies_there_only"
+msgstr "Organismes dans les deux : {shared} sur {here} pour ce flux, le seul de l'autre"
+
+msgid "overlap.segments_both"
+msgstr "Tronçons dans les deux : {here} sur {here_total} pour ce flux ({here_share}), {there} sur {there_total} pour l'autre ({there_share})"
+
+msgid "overlap.stops_both"
+msgstr "Arrêts dans les deux : {here} sur {here_total} pour ce flux ({here_share}), {there} sur {there_total} pour l'autre ({there_share})"
+
+msgid "overlap.score"
+msgstr "Tronçons dans les deux : {share} de ceux du plus petit flux"
+
+msgid "overlap.not_compared"
+msgstr "Dessertes non comparées : seul le nom de l'organisme correspond"
+
+msgid "overlap.compare"
+msgstr "Comparer"

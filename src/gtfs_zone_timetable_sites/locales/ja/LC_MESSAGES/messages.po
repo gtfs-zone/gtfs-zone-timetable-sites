@@ -1191,27 +1191,41 @@ msgid "overlap.shares"
 msgid_plural "overlap.shares"
 msgstr[0] "ほか{n}件のフィードにも記載の事業者あり"
 
-msgid "overlap.heading"
-msgstr "同じ事業者を記載するフィード"
-
-msgid "overlap.intro"
-msgstr "gtfs.zoneカタログのうち、停留所がこのフィードと重なる範囲で同じ名前の事業者を記載しているほかのフィード。比べているのは事業者名だけで、路線や便は異なる場合があります。"
-
-msgid "overlap.kind_contains"
-msgstr "記載の事業者はすべてこのフィードにも記載"
-
-msgid "overlap.kind_contained_in"
-msgstr "このフィードの事業者をすべて記載"
-
-msgid "overlap.kind_shares"
-msgstr "一部の事業者を共通して記載"
-
-msgid "overlap.agencies"
-msgid_plural "overlap.agencies"
-msgstr[0] "両方に記載の事業者：{agencies}"
-
 msgid "overlap.route"
 msgstr "{agency}は次のフィードにも事業者として記載：{feeds}。"
 
 msgid "field.sha256"
 msgstr "zipのSHA-256"
+
+msgid "overlap.heading"
+msgstr "各事業者が記載されているフィード"
+
+msgid "overlap.intro"
+msgstr "gtfs.zoneカタログのうち、停留所がこのフィードの停留所に近い範囲で、このフィードの事業者を同じ名前で記載しているほかのフィード。区間とは、便がある停留所から次の停留所まで走ることです。停留所や区間の端は、もう一方のフィードの150 mの格子の同じマスか隣のマスにあるものがあれば、両方にあるとみなします。"
+
+msgid "overlap.agencies_both"
+msgstr "両方にある事業者：このフィードの{here}件中{shared}件、相手の{there}件中{shared}件"
+
+msgid "overlap.agencies_only"
+msgstr "両方にある事業者：どちらのフィードでも唯一の事業者"
+
+msgid "overlap.agencies_here_only"
+msgstr "両方にある事業者：このフィードの唯一の事業者、相手の{there}件中{shared}件"
+
+msgid "overlap.agencies_there_only"
+msgstr "両方にある事業者：このフィードの{here}件中{shared}件、相手の唯一の事業者"
+
+msgid "overlap.segments_both"
+msgstr "両方にある区間：このフィードの{here_total}件中{here}件（{here_share}）、相手の{there_total}件中{there}件（{there_share}）"
+
+msgid "overlap.stops_both"
+msgstr "両方にある停留所：このフィードの{here_total}件中{here}件（{here_share}）、相手の{there_total}件中{there}件（{there_share}）"
+
+msgid "overlap.score"
+msgstr "両方にある区間：小さいほうのフィードの{share}"
+
+msgid "overlap.not_compared"
+msgstr "運行は未比較：事業者名が一致するだけです"
+
+msgid "overlap.compare"
+msgstr "比較"
