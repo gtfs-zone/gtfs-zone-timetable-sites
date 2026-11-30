@@ -1,3 +1,9 @@
+## v0.31.0 (2026-11-30)
+
+### Feat
+
+- **catalogs**: Transitous rows link their region file and are credited, gtfszone dropped, footer credits every catalog and the feed-list mirror
+
 ## v0.30.0 (2026-11-30)
 
 ### Feat
