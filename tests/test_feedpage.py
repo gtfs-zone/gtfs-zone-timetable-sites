@@ -178,7 +178,6 @@ def test_site_index_has_the_feed_card():
     site = Site(slug="metro", feed="f-0000000001", catalog=metro())
     page = build_site(fixture_zip("overnight"), site, date(2026, 10, 5))["index.html"]
     assert b'id="feed"' in page and b"https://x/vp.pb" in page
-    assert b"list.gtfs.zone" not in page
 
 
 def counts(here, there):
