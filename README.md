@@ -15,9 +15,9 @@ show predicted times for running trips, from each route's `live.json`
 the cors.gtfs.zone proxy, as rt-viewer does, except rt.gtfs.zone. No
 JavaScript is needed to read a timetable.
 
-The home page and each country page have an agency search (uFuzzy, as on
-list.gtfs.zone) and a map of countries or regions colored by agency count. A
-country page groups its agencies by the region holding each feed's stops.
+The home page and each country page have an agency search (uFuzzy) and a
+map of countries or regions colored by agency count. A country page groups
+its agencies by the region holding each feed's stops.
 
 ## Running Locally
 
