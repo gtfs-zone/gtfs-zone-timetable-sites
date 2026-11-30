@@ -926,14 +926,26 @@ const VEHICLE_RINGS = { white: { focused: 3, normal: 1.5 }, dark: 1 };
 // Sizes as [zoom, value, ...] stops: web-common's (full) and the ones this
 // page drew before (floor; for the casing, the old dot's outer edge, white
 // border included). Where vehicles crowd, full sizes shrink by the crowd
-// scale, never below the floor
+// scale, never below the floor. The crowd is a ground spacing (world, in
+// zoom-0 pixels), so the scale can be built into every zoom stop and follows a
+// zoom as it happens: the on-screen spacing at zoom z is world * 2^z
 const VEHICLE_SIZE = {
   casing: { full: [8, 7, 14, 9.5, 18, 13], floor: [10, 4.25, 12, 5.05, 15, 7.5, 18, 12] },
   arrow: { full: [8, 0.6, 14, 0.85, 18, 1.15], floor: [10, 0.3, 12, 0.36, 15, 0.6, 18, 1] },
   halo: { full: [8, 11, 14, 17, 18, 23], floor: [10, 9, 12, 10, 15, 13, 18, 20] },
   hit: { full: [8, 12, 14, 15, 18, 20], floor: [10, 10, 15, 14, 18, 20] },
 };
-const VEHICLE_ZOOMS = [...new Set(Object.values(VEHICLE_SIZE).flatMap(({ full, floor }) => [...full, ...floor].filter((_, i) => i % 2 === 0)))].sort((a, b) => a - b);
+// Each table zoom, plus one every half zoom across the table so the crowd
+// scale's 2^z curve stays close to linear between stops
+const VEHICLE_ZOOMS = (() => {
+  const table = Object.values(VEHICLE_SIZE).flatMap(({ full, floor }) => [...full, ...floor].filter((_, i) => i % 2 === 0));
+  const steps = [];
+  for (let z = Math.min(...table); z <= Math.max(...table); z += 0.5) steps.push(z);
+  return [...new Set([...table, ...steps])].sort((a, b) => a - b);
+})();
+// Relative change in the vehicles' ground spacing below which their sizes are
+// left as they are
+const RESCALE_TOLERANCE = 0.05;
 
 // The value of [zoom, value, ...] stops at zoom z, linear between stops
 function stopAt(stops, z) {
@@ -944,15 +956,22 @@ function stopAt(stops, z) {
   return stops[stops.length - 1];
 }
 
-// A vehicle size at zoom z: the full size times scale, never below the floor
-function sizeAt(kind, scale, z) {
+// Diameter in pixels of a full-size vehicle hit area at zoom z
+const hitDiameter = (z) => 2 * stopAt(VEHICLE_SIZE.hit.full, z);
+
+// How far to shrink vehicles at zoom z: their on-screen spacing there over the
+// full hit diameter, at most 1. world is Infinity when nothing crowds
+const scaleAt = (world, z) => Math.min(1, (world * 2 ** z) / hitDiameter(z));
+
+// A vehicle size at zoom z: the full size times the crowd scale, never below the floor
+function sizeAt(kind, world, z) {
   const { full, floor } = VEHICLE_SIZE[kind];
-  return Math.max(stopAt(floor, z), stopAt(full, z) * scale);
+  return Math.max(stopAt(floor, z), stopAt(full, z) * scaleAt(world, z));
 }
 
-// A vehicle size by zoom; out wraps each stop's value
-function vehicleSize(kind, scale, out = (v) => v) {
-  return byZoom(...VEHICLE_ZOOMS.flatMap((z) => [z, out(sizeAt(kind, scale, z))]));
+// A vehicle size by zoom at the crowd's ground spacing world; out wraps each stop's value
+function vehicleSize(kind, world, out = (v) => v) {
+  return byZoom(...VEHICLE_ZOOMS.flatMap((z) => [z, out(sizeAt(kind, world, z))]));
 }
 
 // The widest arrow halo an icon-size can draw. MapLibre's SDF shader puts the
@@ -963,38 +982,39 @@ const arrowHalo = (size, width) => Math.max(0, Math.min(width, 6 * size - 0.84))
 // Every vehicle's rings by zoom, the same for dots and arrows: both shrink
 // together to fit the widest halo the arrow can draw at that zoom.
 // f({ white, dark }, z) gives each stop's value
-function vehicleRings(scale, f) {
+function vehicleRings(world, f) {
   const rings = (z, focused) => {
     const white = VEHICLE_RINGS.white[focused ? "focused" : "normal"];
     const total = white + VEHICLE_RINGS.dark;
-    const fit = arrowHalo(sizeAt("arrow", scale, z), total) / total;
+    const fit = arrowHalo(sizeAt("arrow", world, z), total) / total;
     return f({ white: white * fit, dark: VEHICLE_RINGS.dark * fit }, z);
   };
   return byZoom(...VEHICLE_ZOOMS.flatMap((z) => [z, ["case", FOCUSED, rings(z, true), rings(z, false)]]));
 }
 
-// Each sized vehicle property at scale, as [layer, paint or layout, property, value]
-function vehicleSizes(scale) {
+// Each sized vehicle property at the crowd's ground spacing world, as [layer, paint or layout, property, value]
+function vehicleSizes(world) {
   return [
-    ["vehicles-halo", "paint", "circle-radius", vehicleSize("halo", scale, (v) => ["case", FOCUSED, v, 0])],
-    ["vehicles-casing", "paint", "circle-radius", vehicleSize("casing", scale)],
-    ["vehicles-dot", "paint", "circle-radius", vehicleRings(scale, (r, z) => sizeAt("casing", scale, z) - r.white - r.dark)],
-    ["vehicles-dot", "paint", "circle-stroke-width", vehicleRings(scale, (r) => r.white)],
-    ["vehicles-arrow-casing", "layout", "icon-size", vehicleSize("arrow", scale)],
-    ["vehicles-arrow-casing", "paint", "icon-halo-width", vehicleRings(scale, (r) => r.white + r.dark)],
-    ["vehicles-arrow", "layout", "icon-size", vehicleSize("arrow", scale)],
-    ["vehicles-arrow", "paint", "icon-halo-width", vehicleRings(scale, (r) => r.white)],
-    ["vehicles-hit", "paint", "circle-radius", vehicleSize("hit", scale)],
+    ["vehicles-halo", "paint", "circle-radius", vehicleSize("halo", world, (v) => ["case", FOCUSED, v, 0])],
+    ["vehicles-casing", "paint", "circle-radius", vehicleSize("casing", world)],
+    ["vehicles-dot", "paint", "circle-radius", vehicleRings(world, (r, z) => sizeAt("casing", world, z) - r.white - r.dark)],
+    ["vehicles-dot", "paint", "circle-stroke-width", vehicleRings(world, (r) => r.white)],
+    ["vehicles-arrow-casing", "layout", "icon-size", vehicleSize("arrow", world)],
+    ["vehicles-arrow-casing", "paint", "icon-halo-width", vehicleRings(world, (r) => r.white + r.dark)],
+    ["vehicles-arrow", "layout", "icon-size", vehicleSize("arrow", world)],
+    ["vehicles-arrow", "paint", "icon-halo-width", vehicleRings(world, (r) => r.white)],
+    ["vehicles-hit", "paint", "circle-radius", vehicleSize("hit", world)],
   ];
 }
 
-// How far to shrink vehicles where they crowd: the mean spacing between the
-// vehicles in view over the full hit area's diameter d at this zoom, at most
-// 1. Spacing is sqrt(area / count) over the area they occupy, the cells of a
-// d-pixel grid holding a vehicle, so empty parts of the view do not count:
-// sqrt(cells * d^2 / count) / d
-function crowdScale(map, features) {
-  const d = 2 * stopAt(VEHICLE_SIZE.hit.full, map.getZoom());
+// Ground spacing between the vehicles in view, for scaleAt. The on-screen
+// spacing is sqrt(area / count) over the area they occupy, the cells of a
+// d-pixel grid holding a vehicle (d the full hit diameter at this zoom), so
+// empty parts of the view do not count: sqrt(cells * d^2 / count). Infinity
+// when no vehicle is in view
+function crowdWorld(map, features) {
+  const z = map.getZoom();
+  const d = hitDiameter(z);
   const view = map.getBounds();
   const cells = new Set();
   let n = 0;
@@ -1004,7 +1024,7 @@ function crowdScale(map, features) {
     cells.add(`${Math.floor(p.x / d)},${Math.floor(p.y / d)}`);
     n++;
   }
-  return n ? Math.min(1, Math.sqrt(cells.size / n)) : 1;
+  return n ? (d * Math.sqrt(cells.size / n)) / 2 ** z : Infinity;
 }
 
 // A north-pointing arrow as an SDF, so icon-color tints it: each pixel's
@@ -1033,10 +1053,10 @@ function addArrowImage(map) {
   map.addImage("vehicle-arrow", { width: size, height: size, data }, { sdf: true });
 }
 
-function addVehicleLayers(map, data, scale) {
+function addVehicleLayers(map, data, world) {
   addArrowImage(map);
   map.addSource("vehicles", { type: "geojson", data, promoteId: "id" });
-  const size = Object.fromEntries(vehicleSizes(scale).map(([id, , prop, value]) => [`${id} ${prop}`, value]));
+  const size = Object.fromEntries(vehicleSizes(world).map(([id, , prop, value]) => [`${id} ${prop}`, value]));
   map.addLayer({
     id: "vehicles-halo",
     type: "circle",
@@ -1101,9 +1121,9 @@ function addVehicleLayers(map, data, scale) {
   });
 }
 
-// Resizes the vehicle layers to scale
-function setVehicleScale(map, scale) {
-  for (const [id, kind, prop, value] of vehicleSizes(scale)) {
+// Resizes the vehicle layers to the crowd's ground spacing world
+function setVehicleWorld(map, world) {
+  for (const [id, kind, prop, value] of vehicleSizes(world)) {
     if (!map.getLayer(id)) continue;
     if (kind === "paint") map.setPaintProperty(id, prop, value);
     else map.setLayoutProperty(id, prop, value);
@@ -1180,9 +1200,9 @@ function vehicleDrawer(L, map, routeOf, describe, status = null) {
   // The vehicle whose popup is open
   let focused = null;
   let popup = null;
-  // The features last drawn and their crowd scale
+  // The features last drawn and their crowd's ground spacing
   let shown = { type: "FeatureCollection", features: [] };
-  let scale = 1;
+  let world = Infinity;
 
   const features = () => {
     const out = [];
@@ -1201,10 +1221,13 @@ function vehicleDrawer(L, map, routeOf, describe, status = null) {
     if (focused != null && map.getSource("vehicles")) map.setFeatureState({ source: "vehicles", id: focused }, { focused: true });
   };
   const rescale = () => {
-    const next = crowdScale(map, shown.features);
-    if (next === scale) return;
-    scale = next;
-    setVehicleScale(map, scale);
+    // The sizes already follow the zoom, so what is left is the change from
+    // vehicles entering or leaving the view. Skip small ones: icon-size is a
+    // layout property and each update re-lays the symbols out
+    const next = crowdWorld(map, shown.features);
+    if (next === world || Math.abs(next - world) <= RESCALE_TOLERANCE * Math.min(next, world)) return;
+    world = next;
+    setVehicleWorld(map, world);
   };
   const show = () => {
     shown = features();
@@ -1212,7 +1235,7 @@ function vehicleDrawer(L, map, routeOf, describe, status = null) {
     rescale();
   };
   const draw = () => {
-    addVehicleLayers(map, shown, scale);
+    addVehicleLayers(map, shown, world);
     setFocus(focused);
   };
   const refresh = () => {
