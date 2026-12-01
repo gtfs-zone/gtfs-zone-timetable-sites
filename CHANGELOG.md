@@ -1,3 +1,14 @@
+## v0.32.0 (2026-12-01)
+
+### Feat
+
+- **pipeline**: build sites that needed the whole memory cap alone from the start
+
+### Fix
+
+- **pipeline**: skip feeds that ran out of memory alone until they change
+- **timetable**: show an exact_times window over 60 departures as one headway column
+
 ## v0.31.0 (2026-11-30)
 
 ### Feat
