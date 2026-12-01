@@ -598,6 +598,26 @@ def test_run_shard_retries_memory_failures_alone_with_the_whole_cap():
     assert set(results) == {"a", "b"}
 
 
+def test_run_shard_builds_sites_that_needed_the_whole_cap_alone_next_time(caplog):
+    store = FakeStore({})
+    sites = [Site(slug="a", url="u"), Site(slug="b", url="v")]
+    args = (store, 0, sites, needs_3_gib, TODAY)
+    kwargs = {"workers": 2, "max_bytes": 2 * GiB}
+    run_shard(*args, "1", **kwargs)
+    shard = json.loads(store.objects["_shards/00.json"])
+    assert shard["a"]["alone"] == "1" and shard["b"]["alone"] == "1"
+
+    # Same version: straight to the whole cap, no MemoryError on the way.
+    caplog.clear()
+    results, failures, _ = run_shard(*args, "1", **kwargs)
+    assert failures == {} and set(results) == {"a", "b"}
+    assert "MemoryError" not in caplog.text
+
+    # A new version tries the shared workers again.
+    run_shard(*args, "2", **kwargs)
+    assert "MemoryError" in caplog.text
+
+
 def test_run_shard_keeps_memory_failure_when_the_retry_fails_too():
     store = FakeStore({})
     sites = [Site(slug="a", url="u")]
