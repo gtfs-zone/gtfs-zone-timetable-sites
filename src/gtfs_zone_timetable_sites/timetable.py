@@ -284,8 +284,14 @@ def place_kind(feed: Feed, place_id: str) -> str:
     return ""
 
 
+# Departures of an exact_times frequency window listed one column each.
+MAX_EXACT_DEPARTURES = 60
+
+
 def trip_columns(feed: Feed, trip: Trip) -> list[tuple[Headway | None, int]]:
-    """(headway, time shift) per column: one per exact_times departure or window."""
+    """(headway, time shift) per column: one per exact_times departure or window.
+    An exact_times window with more than MAX_EXACT_DEPARTURES departures is one
+    headway column, so a frequent service does not grow a column per run."""
     frequencies = feed.frequencies.get(trip.trip_id)
     if not frequencies:
         return [(None, 0)]
@@ -294,13 +300,9 @@ def trip_columns(feed: Feed, trip: Trip) -> list[tuple[Headway | None, int]]:
     )
     columns: list[tuple[Headway | None, int]] = []
     for frequency in frequencies:
-        if frequency.exact_times:
-            columns += [
-                (None, departure - first)
-                for departure in range(
-                    frequency.start, frequency.end, frequency.headway_secs
-                )
-            ]
+        departures = range(frequency.start, frequency.end, frequency.headway_secs)
+        if frequency.exact_times and len(departures) <= MAX_EXACT_DEPARTURES:
+            columns += [(None, departure - first) for departure in departures]
         else:
             headway = Headway(frequency.start, frequency.end, frequency.headway_secs)
             columns.append((headway, frequency.start - first))

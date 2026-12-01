@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 from conftest import fixture_files, fixture_zip, make_zip
 
+from gtfs_zone_timetable_sites import timetable
 from gtfs_zone_timetable_sites.gtfs.reader import read_feed
 from gtfs_zone_timetable_sites.gtfs.service import day_types
 from gtfs_zone_timetable_sites.timetable import (
@@ -91,6 +92,13 @@ def test_frequencies():
     assert times(table)[0] == ["7:00a", "7:05a"]
     assert [t[0] for t in times(table)[1:]] == ["5:00p", "5:20p", "5:40p"]
     assert all(column.headway is None for column in exact)
+
+
+def test_frequent_exact_times_window_is_one_headway_column(monkeypatch):
+    monkeypatch.setattr(timetable, "MAX_EXACT_DEPARTURES", 2)
+    (table,) = tables("frequencies")
+    assert [c.headway.headway_secs for c in table.columns] == [600, 1200]
+    assert [t[0] for t in times(table)[1:]] == ["5:00p"]
 
 
 def test_branches_split_by_headsign_but_short_turns_stay():
