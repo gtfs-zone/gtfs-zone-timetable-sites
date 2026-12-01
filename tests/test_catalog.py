@@ -416,6 +416,42 @@ def test_resolve_sites_aliases_a_moved_feed_to_the_feed_it_joined():
     assert aliases == {}
 
 
+def test_resolve_sites_hands_a_moved_feeds_slug_to_a_new_feed():
+    pinned = {
+        "f-0000000001": "metro",
+        "f-0000000003": "old-metro",
+        "f-0000000004": "metro-bus",
+    }
+    old = {"old-metro": "f-0000000001", "tram": "f-0000000004"}
+    doc = {
+        "feeds": [feed("f-0000000002", "Metro Transit")],
+        "moved": {
+            "f-0000000001": "f-0000000002",
+            "f-0000000003": "f-0000000002",
+            "f-0000000004": "f-0000000002",
+        },
+    }
+    sites, slugs, aliases = resolve_sites(load_config("catalog: {}"), doc, pinned, old)
+    # The first slug that is not an alias passes on; the others become aliases.
+    assert slugs == {
+        "f-0000000002": "metro",
+        "f-0000000003": "old-metro",
+        "f-0000000004": "metro-bus",
+    }
+    assert aliases == {
+        "old-metro": "f-0000000002",
+        "tram": "f-0000000002",
+        "metro-bus": "f-0000000002",
+    }
+    live = {site.slug for site in sites}
+    assert live == {"metro"}
+    assert redirects(slugs, aliases, live) == dict.fromkeys(aliases, "metro")
+
+    # Stable on the next run.
+    again = resolve_sites(load_config("catalog: {}"), doc, slugs, aliases)
+    assert again[1:] == (slugs, aliases)
+
+
 def test_resolve_sites_rejects_a_slug_taken_by_an_alias():
     config = load_config("sites: [{slug: metro, url: u}]")
     with pytest.raises(ValueError, match="metro"):
