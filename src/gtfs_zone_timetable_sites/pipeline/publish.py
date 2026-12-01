@@ -494,20 +494,31 @@ def run_shard(
         (site for site in sites if site.slug not in skipped),
         key=lambda s: -((s.catalog and s.catalog.static_bytes) or 0),
     )
-    for site, result in run_all(publish, by_size, workers, max_bytes):
+    # Sites last built alone at this version skip the shared workers.
+    heavy = {
+        site.slug
+        for site in by_size
+        if workers > 1 and (old.get(site.slug) or {}).get("alone") == version
+    }
+    shared = [site for site in by_size if site.slug not in heavy]
+    for site, result in run_all(publish, shared, workers, max_bytes):
         if isinstance(result, BaseException):
             failures[site.slug] = str(result)
             log.warning("%s failed: %s", site.slug, failures[site.slug])
         else:
             results[site.slug] = result
-    # Sites that ran out of address space get one more try each, alone, with
-    # every worker's share of the cap.
+    # Heavy sites, and sites that ran out of address space, run one at a time
+    # with every worker's share of the cap. A site built this way is marked
+    # `alone` in its shard entry so the next run at this version starts there.
     retry = [
         site
         for site in by_size
-        if workers > 1
-        and site.slug in failures
-        and classify(failures[site.slug])[0] == "memory"
+        if site.slug in heavy
+        or (
+            workers > 1
+            and site.slug in failures
+            and classify(failures[site.slug])[0] == "memory"
+        )
     ]
     alone = max_bytes * workers if max_bytes else None
     for site in retry:
@@ -516,8 +527,10 @@ def run_shard(
             failures[site.slug] = str(result)
             log.warning("%s failed alone: %s", site.slug, failures[site.slug])
         else:
-            del failures[site.slug]
-            results[site.slug] = result
+            failures.pop(site.slug, None)
+            results[site.slug] = result | {
+                "entry": result["entry"] | {"alone": version}
+            }
     entries = {
         site.slug: results[site.slug]["entry"]
         if site.slug in results
