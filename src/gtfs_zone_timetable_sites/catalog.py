@@ -220,10 +220,29 @@ def resolve_sites(
     them, and not indexed outside `index_countries`; a `sites:` entry for it
     sets its options instead and, when given, its slug, which renames a pinned
     feed and keeps its old slug as an alias. A pinned feed feeds.json lists as
-    `moved` into a listed feed keeps its slug as an alias of that feed."""
+    `moved` into a listed feed with no slug hands that feed its slug (the
+    first by feed id whose slug is not an alias yet); into a feed with a slug,
+    its slug becomes an alias of that feed."""
     feeds = parse_feeds(feeds_doc)
     aliases = dict(aliases or {})
     moved = feeds_doc.get("moved") or {}
+    heirs: dict[str, str] = {}
+    for feed_id, slug in sorted(pinned.items()):
+        target = moved.get(feed_id)
+        if (
+            feed_id not in feeds
+            and target in feeds
+            and target not in pinned
+            and slug not in aliases
+        ):
+            heirs.setdefault(target, feed_id)
+    pinned = dict(pinned)
+    for target, feed_id in heirs.items():
+        pinned[target] = pinned.pop(feed_id)
+    # An alias of a moved feed follows it.
+    for old, feed_id in aliases.items():
+        if feed_id not in feeds and moved.get(feed_id) in feeds:
+            aliases[old] = moved[feed_id]
     for feed_id, slug in pinned.items():
         if feed_id not in feeds and moved.get(feed_id) in feeds:
             aliases[slug] = moved[feed_id]
