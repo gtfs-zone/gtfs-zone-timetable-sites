@@ -610,6 +610,20 @@ def test_run_shard_keeps_memory_failure_when_the_retry_fails_too():
     assert report["outcome"] == "memory"
 
 
+def test_run_shard_skips_memory_failure_until_it_changes():
+    store = FakeStore({})
+    sites = [Site(slug="a", url="u")]
+    run_shard(store, 0, sites, needs_3_gib, TODAY, "1", workers=2, max_bytes=GiB)
+    _, _, skipped = run_shard(
+        store, 0, sites, needs_3_gib, TODAY, "1", workers=2, max_bytes=GiB
+    )
+    assert skipped == ["a"]
+    _, _, skipped = run_shard(
+        store, 0, sites, needs_3_gib, TODAY, "2", workers=2, max_bytes=GiB
+    )
+    assert skipped == []
+
+
 class FakeZips(FakeStore):
     def open(self, key):
         body = self.objects.get(key)

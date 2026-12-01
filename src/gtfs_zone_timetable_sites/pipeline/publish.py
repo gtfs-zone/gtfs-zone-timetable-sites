@@ -19,8 +19,8 @@ page published the same way, under its own slug in the shard of that slug.
 Each shard also keeps `_content/<nn>.json`, per site the outcome of its last
 download (ok or why the feed is unusable) and, when ok, what the zip contains.
 feed-catalog reads these, listed in `_content/index.json`. A feed that was
-unusable is not downloaded again until its catalog HEAD facts or the
-timetable-sites version change, or RETRY_DAYS pass.
+unusable, or ran out of memory even alone, is not downloaded again until its
+catalog HEAD facts or the timetable-sites version change, or RETRY_DAYS pass.
 """
 
 import hashlib
@@ -74,8 +74,9 @@ CONTENT_INDEX = f"{CONTENT_PREFIX}index.json"
 # The sha256 of every root file as last uploaded, by path.
 ROOT_MANIFEST = "_root.json"
 STATE = (SLUGS, ALIASES, SHARD_PREFIX, CONTENT_PREFIX, ROOT_MANIFEST)
-# Outcomes that are the feed's fault; such a feed is skipped until it changes.
-BAD = UNUSABLE
+# Outcomes that are the feed's fault, or that a retry alone with the whole
+# memory cap could not fix; such a feed is skipped until it changes.
+BAD = UNUSABLE | {"memory"}
 RETRY_DAYS = 7
 DETAIL_LENGTH = 200
 # httpx transport failures, by exception name.
