@@ -1,3 +1,9 @@
+## v0.32.1 (2026-12-01)
+
+### Fix
+
+- **catalog**: a moved feed hands its slug to a new feed it moved into
+
 ## v0.32.0 (2026-12-01)
 
 ### Feat
