@@ -1,3 +1,9 @@
+## v0.33.0 (2026-12-02)
+
+### Feat
+
+- **sources**: what each catalog adds and which catalogs list a feed, by level
+
 ## v0.32.1 (2026-12-01)
 
 ### Fix
