@@ -1279,3 +1279,75 @@ msgstr "Fahrten nicht verglichen: nur der Name des Verkehrsunternehmens stimmt �
 
 msgid "overlap.compare"
 msgstr "Vergleichen"
+
+msgid "sources.feed_rules"
+msgstr "Die vollständigen Regeln"
+
+msgid "sources.feed_definition"
+msgstr "Ein Feed ist ein Fahrplan mit seinen Echtzeitdaten, egal wie viele Kataloge ihn führen. Einträge aus verschiedenen Katalogen zählen als ein Feed, wenn sie denselben Download-Link haben, dieselbe Datei liefern oder ein Katalog den Eintrag des anderen nennt. {link}."
+
+msgid "sources.adds_title"
+msgstr "Was jeder Katalog beiträgt"
+
+msgid "sources.adds_note"
+msgstr "Jeder Balken sind die Feeds eines Katalogs, aufgeteilt danach, wie viele Kataloge sie führen. Der erste Teil ist, was nur dieser Katalog führt."
+
+msgid "sources.reach_only"
+msgstr "Nur dieser Katalog"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "In {count} Katalog"
+msgstr[1] "In {count} Katalogen"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count} von {total} Feed ({share})"
+msgstr[1] "{count} von {total} Feeds ({share})"
+
+msgid "sources.listed_title"
+msgstr "Welche Kataloge einen Feed führen"
+
+msgid "sources.listed_note"
+msgstr "Eine Zeile je Kombination von Katalogen: Die Punkte zeigen, welche Kataloge diese Feeds führen, der Balken wie viele Feeds und wie weit sie kommen. Ein Feed zählt beim ersten Schritt, den er nicht schafft:"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} Feed, {share} aktuell"
+msgstr[1] "{count} Feeds, {share} aktuell"
+
+msgid "sources.level.realtime"
+msgstr "Nur Echtzeit"
+
+msgid "sources.level_note.realtime"
+msgstr "kein Fahrplan, nur Echtzeitdaten"
+
+msgid "sources.level.neverUp"
+msgstr "Nie heruntergeladen"
+
+msgid "sources.level_note.neverUp"
+msgstr "noch kein Download des Fahrplans hat funktioniert"
+
+msgid "sources.level.notRead"
+msgstr "Nicht gelesen"
+
+msgid "sources.level_note.notRead"
+msgstr "der Fahrplan wurde schon heruntergeladen, aber nicht gelesen"
+
+msgid "sources.level.readFailed"
+msgstr "Nicht lesbar"
+
+msgid "sources.level_note.readFailed"
+msgstr "der Download ist kein Zip, ihm fehlen Dateien oder er lässt sich nicht lesen"
+
+msgid "sources.level.ended"
+msgstr "Betrieb beendet"
+
+msgid "sources.level_note.ended"
+msgstr "gelesen, und der letzte Betriebstag ist vorbei"
+
+msgid "sources.level.current"
+msgstr "Aktuell"
+
+msgid "sources.level_note.current"
+msgstr "gelesen, und Betrieb ist heute oder später"

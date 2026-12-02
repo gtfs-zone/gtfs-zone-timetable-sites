@@ -1268,3 +1268,75 @@ msgstr "Service not compared: only the agency name matches"
 
 msgid "overlap.compare"
 msgstr "Compare"
+
+msgid "sources.feed_rules"
+msgstr "The full rules"
+
+msgid "sources.feed_definition"
+msgstr "A feed is one timetable and its realtime data, however many catalogs list it. Entries from different catalogs count as one feed when they have the same download link, download the same file, or one catalog names the other's entry. {link}."
+
+msgid "sources.adds_title"
+msgstr "What each catalog adds"
+
+msgid "sources.adds_note"
+msgstr "Each bar is one catalog's feeds, split by how many catalogs list them. The first part is what only that catalog lists."
+
+msgid "sources.reach_only"
+msgstr "Only this catalog"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "Listed by {count} catalog"
+msgstr[1] "Listed by {count} catalogs"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count} of its {total} feed ({share})"
+msgstr[1] "{count} of its {total} feeds ({share})"
+
+msgid "sources.listed_title"
+msgstr "Which catalogs list a feed"
+
+msgid "sources.listed_note"
+msgstr "One row per combination of catalogs: the dots show which catalogs list those feeds, the bar how many feeds and how far they get. A feed counts at the first step it does not pass:"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} feed, {share} current"
+msgstr[1] "{count} feeds, {share} current"
+
+msgid "sources.level.realtime"
+msgstr "Realtime only"
+
+msgid "sources.level_note.realtime"
+msgstr "no schedule, only realtime data"
+
+msgid "sources.level.neverUp"
+msgstr "Never downloaded"
+
+msgid "sources.level_note.neverUp"
+msgstr "no download of the schedule has worked yet"
+
+msgid "sources.level.notRead"
+msgstr "Not read"
+
+msgid "sources.level_note.notRead"
+msgstr "the schedule downloaded before but has not been read"
+
+msgid "sources.level.readFailed"
+msgstr "Unreadable"
+
+msgid "sources.level_note.readFailed"
+msgstr "the download is not a zip, misses files or does not parse"
+
+msgid "sources.level.ended"
+msgstr "Service ended"
+
+msgid "sources.level_note.ended"
+msgstr "read, and its last service day has passed"
+
+msgid "sources.level.current"
+msgstr "Current"
+
+msgid "sources.level_note.current"
+msgstr "read, and service runs today or later"

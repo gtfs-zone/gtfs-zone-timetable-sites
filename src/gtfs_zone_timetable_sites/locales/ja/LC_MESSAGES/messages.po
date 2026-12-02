@@ -1229,3 +1229,72 @@ msgstr "運行は未比較：事業者名が一致するだけです"
 
 msgid "overlap.compare"
 msgstr "比較"
+
+msgid "sources.feed_rules"
+msgstr "詳しいルール"
+
+msgid "sources.feed_definition"
+msgstr "フィードとは、いくつのカタログに載っていても、一つの時刻表とそのリアルタイムデータのことです。異なるカタログのエントリは、ダウンロードリンクが同じとき、同じファイルをダウンロードするとき、または一方のカタログがもう一方のエントリを示すときに、一つのフィードとして数えます。{link}。"
+
+msgid "sources.adds_title"
+msgstr "各カタログが加えるもの"
+
+msgid "sources.adds_note"
+msgstr "各バーは一つのカタログのフィードを、掲載しているカタログの数で分けたものです。最初の部分はそのカタログにしかないフィードです。"
+
+msgid "sources.reach_only"
+msgstr "このカタログのみ"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "{count}つのカタログに掲載"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{total}件中{count}件（{share}）"
+
+msgid "sources.listed_title"
+msgstr "フィードを掲載しているカタログ"
+
+msgid "sources.listed_note"
+msgstr "カタログの組み合わせごとに一行。点はそのフィードを掲載しているカタログ、バーはフィードの数とどこまで進むかを示します。フィードは最初に通過できなかった段階で数えます。"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count}件のフィード、{share}が現行"
+
+msgid "sources.level.realtime"
+msgstr "リアルタイムのみ"
+
+msgid "sources.level_note.realtime"
+msgstr "時刻表がなく、リアルタイムデータのみ"
+
+msgid "sources.level.neverUp"
+msgstr "未ダウンロード"
+
+msgid "sources.level_note.neverUp"
+msgstr "時刻表のダウンロードがまだ一度も成功していない"
+
+msgid "sources.level.notRead"
+msgstr "未読み込み"
+
+msgid "sources.level_note.notRead"
+msgstr "以前ダウンロードできたが、まだ読み込まれていない"
+
+msgid "sources.level.readFailed"
+msgstr "読み込み不可"
+
+msgid "sources.level_note.readFailed"
+msgstr "ダウンロードがzipでない、ファイルが足りない、または読み込めない"
+
+msgid "sources.level.ended"
+msgstr "運行終了"
+
+msgid "sources.level_note.ended"
+msgstr "読み込めたが、最後の運行日が過ぎている"
+
+msgid "sources.level.current"
+msgstr "現行"
+
+msgid "sources.level_note.current"
+msgstr "読み込めて、今日以降も運行がある"

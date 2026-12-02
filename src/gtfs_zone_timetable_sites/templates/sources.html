@@ -25,6 +25,51 @@
 <h1 class="text-3xl font-bold">{{ t("sources.title") }}</h1>
 {% set as_of %}{% if stats.generated %}<time datetime="{{ stats.generated.isoformat() }}">{{ stats.generated | long_date }}</time>{% endif %}{% endset %}
 <p>{{ t("sources.intro", n=stats.feeds, count=stats.feeds | number) }}{% if stats.generated %} {{ t("sources.as_of", date=as_of) }}{% endif %}</p>
+{% set rules %}<a class="link" href="https://github.com/gtfs-zone/gtfs-zone-feed-catalog/blob/main/docs/architecture.md#logical-feeds" target="_blank" rel="noopener">{{ t("sources.feed_rules") }}</a>{% endset %}
+<p>{{ t("sources.feed_definition", link=rules) }}</p>
+{% if stats.reach %}
+<section class="viz flex flex-col gap-3">
+<h2 class="text-xl font-semibold">{{ t("sources.adds_title") }}</h2>
+<p class="text-sm text-base-content/70">{{ t("sources.adds_note") }}</p>
+<div class="rounded-box bg-base-100 p-4 shadow-sm">
+<div class="viz-chart viz-reach">
+{% for row in stats.reach %}
+<div class="viz-row">
+<span class="viz-label">{{ row.name.name }}</span>
+<span class="viz-bar">{% for seg in row.segments %}<span class="viz-seg{% if loop.last %} last{% endif %}" style="width:{{ seg.width }}%;background:var(--reach-{{ seg.catalogs }})" tabindex="0"><span class="viz-tip" role="tooltip"><b>{{ row.name.name }}</b><br>{{ t("sources.reach_tip", n=row.total, count=seg.feeds | number, total=row.total | number, share=(seg.feeds / row.total) | percent) }}<br>{% if seg.catalogs == 1 %}{{ t("sources.reach_only") }}{% else %}{{ t("sources.reach", n=seg.catalogs, count=seg.catalogs) }}{% endif %}</span></span>{% endfor %}</span>
+<span class="viz-total">{{ row.total | number }}</span>
+</div>
+{% endfor %}
+</div>
+<ul class="viz-legend">
+{% for k in range(1, stats.order | length + 1) %}<li><span class="viz-swatch" style="background:var(--reach-{{ k }})"></span>{% if k == 1 %}{{ t("sources.reach_only") }}{% else %}{{ t("sources.reach", n=k, count=k) }}{% endif %}</li>{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}
+{% if stats.listings %}
+<section class="viz flex flex-col gap-3">
+<h2 class="text-xl font-semibold">{{ t("sources.listed_title") }}</h2>
+<p class="text-sm text-base-content/70">{{ t("sources.listed_note") }}</p>
+<ul class="list-disc pl-6 text-sm">
+{% for level in stats.levels %}<li><span class="viz-swatch" style="background:var(--level-{{ level }})"></span><b>{{ t("sources.level." ~ level) }}</b>: {{ t("sources.level_note." ~ level) }}</li>
+{% endfor %}
+</ul>
+<div class="rounded-box bg-base-100 p-4 shadow-sm">
+<div class="viz-chart viz-listings" style="--columns:{{ stats.order | length }}">
+<div class="viz-row viz-head">{% for catalog in stats.order %}<abbr class="viz-dot-head" title="{{ catalog.name }}">{{ catalog.short }}</abbr>{% endfor %}<span></span><span></span></div>
+{% for row in stats.listings %}
+<div class="viz-row">
+{% for on in row.listed %}<span class="viz-dot{% if on %} on{% endif %}"></span>{% endfor %}
+<span class="viz-bar" tabindex="0">{% for level in row.levels %}<span class="viz-seg{% if loop.last %} last{% endif %}" style="width:{{ level.width }}%;background:var(--level-{{ level.key }})"></span>{% endfor %}<span class="viz-tip" role="tooltip"><b>{{ row.catalogs | map(attribute="name") | join(", ") }}</b><br>{{ t("sources.listed_tip", n=row.feeds, count=row.feeds | number, share=row.current | percent) }}<span class="viz-tip-levels">{% for level in row.levels %}<span><span class="viz-swatch" style="background:var(--level-{{ level.key }})"></span>{{ t("sources.level." ~ level.key) }}</span><span>{{ level.feeds | number }}</span>{% endfor %}</span></span></span>
+<span class="viz-total">{{ row.feeds | number }}</span>
+</div>
+{% endfor %}
+</div>
+<p class="mt-2 text-sm text-base-content/70">{% for catalog in stats.order %}{{ catalog.short }}: {{ catalog.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+</div>
+</section>
+{% endif %}
 
 <section class="flex flex-col gap-3">
 <h2 class="text-xl font-semibold">{{ t("sources.catalogs") }}</h2>
@@ -78,7 +123,7 @@
 {% if stats.combinations or stats.pairs %}
 <section class="flex flex-col gap-3">
 <h2 class="text-xl font-semibold">{{ t("sources.overlap") }}</h2>
-{% if stats.combinations %}
+{% if stats.combinations and not stats.listings %}
 <p class="text-sm text-base-content/70">{{ t("sources.combinations_note") }}</p>
 <div class="overflow-x-auto rounded-box bg-base-100 shadow-sm">
 <table class="table table-sm stats-table">

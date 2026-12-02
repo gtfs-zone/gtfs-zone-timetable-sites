@@ -1270,3 +1270,75 @@ msgstr "Trafiken inte jämförd: bara trafikföretagets namn stämmer"
 
 msgid "overlap.compare"
 msgstr "Jämför"
+
+msgid "sources.feed_rules"
+msgstr "Alla regler"
+
+msgid "sources.feed_definition"
+msgstr "Ett flöde är en tidtabell med dess realtidsdata, oavsett hur många kataloger som listar det. Poster från olika kataloger räknas som ett flöde när de har samma nedladdningslänk, laddar ner samma fil eller när en katalog anger den andras post. {link}."
+
+msgid "sources.adds_title"
+msgstr "Vad varje katalog tillför"
+
+msgid "sources.adds_note"
+msgstr "Varje stapel är en katalogs flöden, uppdelade efter hur många kataloger som listar dem. Första delen är det som bara den katalogen listar."
+
+msgid "sources.reach_only"
+msgstr "Bara den här katalogen"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "I {count} katalog"
+msgstr[1] "I {count} kataloger"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count} av {total} flöde ({share})"
+msgstr[1] "{count} av {total} flöden ({share})"
+
+msgid "sources.listed_title"
+msgstr "Vilka kataloger som listar ett flöde"
+
+msgid "sources.listed_note"
+msgstr "En rad per kombination av kataloger: prickarna visar vilka kataloger som listar flödena, stapeln hur många flöden och hur långt de kommer. Ett flöde räknas vid det första steget det inte klarar:"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} flöde, {share} aktuella"
+msgstr[1] "{count} flöden, {share} aktuella"
+
+msgid "sources.level.realtime"
+msgstr "Bara realtid"
+
+msgid "sources.level_note.realtime"
+msgstr "ingen tidtabell, bara realtidsdata"
+
+msgid "sources.level.neverUp"
+msgstr "Aldrig nedladdat"
+
+msgid "sources.level_note.neverUp"
+msgstr "ingen nedladdning av tidtabellen har fungerat än"
+
+msgid "sources.level.notRead"
+msgstr "Inte läst"
+
+msgid "sources.level_note.notRead"
+msgstr "tidtabellen har laddats ner förut men inte lästs"
+
+msgid "sources.level.readFailed"
+msgstr "Oläsbart"
+
+msgid "sources.level_note.readFailed"
+msgstr "nedladdningen är inte en zip-fil, saknar filer eller går inte att läsa"
+
+msgid "sources.level.ended"
+msgstr "Trafiken slut"
+
+msgid "sources.level_note.ended"
+msgstr "läst, och sista trafikdagen har passerat"
+
+msgid "sources.level.current"
+msgstr "Aktuellt"
+
+msgid "sources.level_note.current"
+msgstr "läst, och trafik går i dag eller senare"
