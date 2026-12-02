@@ -1,3 +1,9 @@
+## v0.34.0 (2026-12-02)
+
+### Feat
+
+- **sources**: show only the two charts, without the catalog, outcome, overlap and join tables
+
 ## v0.33.0 (2026-12-02)
 
 ### Feat
