@@ -1293,3 +1293,78 @@ msgstr "Kursy nieporównane: zgadza się tylko nazwa przewoźnika"
 
 msgid "overlap.compare"
 msgstr "Porównaj"
+
+msgid "sources.feed_rules"
+msgstr "Pełne zasady"
+
+msgid "sources.feed_definition"
+msgstr "Feed to jeden rozkład wraz z danymi w czasie rzeczywistym, niezależnie od tego, ile katalogów go wymienia. Wpisy z różnych katalogów liczą się jako jeden feed, gdy mają ten sam link do pobrania, pobierają ten sam plik lub jeden katalog wskazuje wpis drugiego. {link}."
+
+msgid "sources.adds_title"
+msgstr "Co wnosi każdy katalog"
+
+msgid "sources.adds_note"
+msgstr "Każdy pasek to feedy jednego katalogu, podzielone według liczby katalogów, które je wymieniają. Pierwsza część to to, co wymienia tylko ten katalog."
+
+msgid "sources.reach_only"
+msgstr "Tylko ten katalog"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "W {count} katalogu"
+msgstr[1] "W {count} katalogach"
+msgstr[2] "W {count} katalogach"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count} z {total} feedu ({share})"
+msgstr[1] "{count} z {total} feedów ({share})"
+msgstr[2] "{count} z {total} feedów ({share})"
+
+msgid "sources.listed_title"
+msgstr "Które katalogi wymieniają feed"
+
+msgid "sources.listed_note"
+msgstr "Jeden wiersz na kombinację katalogów: kropki pokazują, które katalogi wymieniają te feedy, pasek ile ich jest i jak daleko dochodzą. Feed liczy się na pierwszym kroku, którego nie przechodzi:"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} feed, {share} aktualnych"
+msgstr[1] "{count} feedy, {share} aktualnych"
+msgstr[2] "{count} feedów, {share} aktualnych"
+
+msgid "sources.level.realtime"
+msgstr "Tylko czas rzeczywisty"
+
+msgid "sources.level_note.realtime"
+msgstr "brak rozkładu, tylko dane w czasie rzeczywistym"
+
+msgid "sources.level.neverUp"
+msgstr "Nigdy nie pobrany"
+
+msgid "sources.level_note.neverUp"
+msgstr "żadne pobranie rozkładu jeszcze się nie udało"
+
+msgid "sources.level.notRead"
+msgstr "Nie odczytany"
+
+msgid "sources.level_note.notRead"
+msgstr "rozkład był już pobrany, ale nie został odczytany"
+
+msgid "sources.level.readFailed"
+msgstr "Nieczytelny"
+
+msgid "sources.level_note.readFailed"
+msgstr "pobrany plik nie jest zipem, brakuje w nim plików lub nie da się go odczytać"
+
+msgid "sources.level.ended"
+msgstr "Kursy zakończone"
+
+msgid "sources.level_note.ended"
+msgstr "odczytany, a ostatni dzień kursowania minął"
+
+msgid "sources.level.current"
+msgstr "Aktualny"
+
+msgid "sources.level_note.current"
+msgstr "odczytany, a kursy są dziś lub później"

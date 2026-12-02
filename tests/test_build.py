@@ -1361,6 +1361,14 @@ SOURCE_STATS = {
             "bodies": 0,
         }
     ],
+    "listings": [
+        {"catalogs": ["mobilitydatabase", "ntd"], "feeds": 1, "levels": {"current": 1}},
+        {
+            "catalogs": ["mobilitydatabase"],
+            "feeds": 4,
+            "levels": {"realtime": 1, "neverUp": 2, "current": 1},
+        },
+    ],
     "duplication": {
         "feeds": 5,
         "multiEntry": 1,
@@ -1385,7 +1393,28 @@ def test_sources_page_content():
     ]
     assert [r["key"] for r in stats["evidence"]] == ["sha256", "url"]
     assert stats["entries_per_feed"] == [(1, 3), (2, 1), (10, 1)]
-    assert sources_page({})["catalogs"] == []
+    assert [c["short"] for c in stats["order"]] == ["MDB", "NTD"]
+    mdb, ntd = stats["reach"]
+    assert mdb["total"] == 5
+    assert mdb["segments"] == [
+        {"catalogs": 1, "feeds": 4, "width": 80.0},
+        {"catalogs": 2, "feeds": 1, "width": 20.0},
+    ]
+    assert ntd["segments"] == [{"catalogs": 2, "feeds": 1, "width": 20.0}]
+    first, second = stats["listings"]
+    assert (first["feeds"], first["listed"], first["current"]) == (
+        4,
+        [True, False],
+        0.25,
+    )
+    assert [(x["key"], x["width"]) for x in first["levels"]] == [
+        ("realtime", 25.0),
+        ("neverUp", 50.0),
+        ("current", 25.0),
+    ]
+    assert (second["listed"], second["current"]) == ([True, True], 1.0)
+    empty = sources_page({})
+    assert (empty["catalogs"], empty["reach"], empty["listings"]) == ([], [], [])
 
 
 def test_sources_pages_in_every_root_language():
@@ -1395,7 +1424,18 @@ def test_sources_pages_in_every_root_language():
     for text in ("Mobility Database", "2.5 GB", "29 MB", "75%"):
         assert text in en
     assert "<code>new_outcome</code>" in en
-    assert "Mobility Database + National Transit Database" in en
+    # The listings replace the combinations table.
+    note = "Feeds with a schedule by the catalogs that list them."
+    assert note not in en
+    assert "Mobility Database, National Transit Database" in en
+    assert "What each catalog adds" in en and "Never downloaded" in en
+    assert "4 feeds, 25% current" in en
+    assert 'style="width:80.0%;background:var(--reach-1)"' in en
+    old = build_root([], MONDAY, sources=SOURCE_STATS | {"listings": []})
+    assert (
+        "Mobility Database + National Transit Database"
+        in old["sources/index.html"].decode()
+    )
     fr = files["lang/fr/sources/index.html"].decode()
     assert "Sources des flux" in fr and "2,5\u202fGo" in fr
     assert 'href="sources/"' in files["index.html"].decode()

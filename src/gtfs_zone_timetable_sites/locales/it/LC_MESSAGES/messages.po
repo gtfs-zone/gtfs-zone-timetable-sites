@@ -1271,3 +1271,75 @@ msgstr "Servizio non confrontato: coincide solo il nome dell'azienda"
 
 msgid "overlap.compare"
 msgstr "Confronta"
+
+msgid "sources.feed_rules"
+msgstr "Le regole complete"
+
+msgid "sources.feed_definition"
+msgstr "Un feed è un orario con i suoi dati in tempo reale, indipendentemente da quanti cataloghi lo elencano. Voci di cataloghi diversi contano come un solo feed quando hanno lo stesso link di download, scaricano lo stesso file o un catalogo nomina la voce dell'altro. {link}."
+
+msgid "sources.adds_title"
+msgstr "Cosa aggiunge ogni catalogo"
+
+msgid "sources.adds_note"
+msgstr "Ogni barra sono i feed di un catalogo, divisi per quanti cataloghi li elencano. La prima parte è ciò che elenca solo quel catalogo."
+
+msgid "sources.reach_only"
+msgstr "Solo questo catalogo"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "In {count} catalogo"
+msgstr[1] "In {count} cataloghi"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count} dei suoi {total} feed ({share})"
+msgstr[1] "{count} dei suoi {total} feed ({share})"
+
+msgid "sources.listed_title"
+msgstr "Quali cataloghi elencano un feed"
+
+msgid "sources.listed_note"
+msgstr "Una riga per combinazione di cataloghi: i punti mostrano quali cataloghi elencano quei feed, la barra quanti feed e fin dove arrivano. Un feed conta al primo passo che non supera:"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} feed, {share} in corso"
+msgstr[1] "{count} feed, {share} in corso"
+
+msgid "sources.level.realtime"
+msgstr "Solo tempo reale"
+
+msgid "sources.level_note.realtime"
+msgstr "nessun orario, solo dati in tempo reale"
+
+msgid "sources.level.neverUp"
+msgstr "Mai scaricato"
+
+msgid "sources.level_note.neverUp"
+msgstr "nessun download dell'orario ha ancora funzionato"
+
+msgid "sources.level.notRead"
+msgstr "Non letto"
+
+msgid "sources.level_note.notRead"
+msgstr "l'orario è già stato scaricato ma non è stato letto"
+
+msgid "sources.level.readFailed"
+msgstr "Illeggibile"
+
+msgid "sources.level_note.readFailed"
+msgstr "il download non è uno zip, mancano file o non si legge"
+
+msgid "sources.level.ended"
+msgstr "Servizio terminato"
+
+msgid "sources.level_note.ended"
+msgstr "letto, e l'ultimo giorno di servizio è passato"
+
+msgid "sources.level.current"
+msgstr "In corso"
+
+msgid "sources.level_note.current"
+msgstr "letto, e il servizio c'è oggi o più avanti"

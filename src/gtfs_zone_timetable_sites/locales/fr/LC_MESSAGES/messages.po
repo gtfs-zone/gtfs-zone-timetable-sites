@@ -1270,3 +1270,75 @@ msgstr "Dessertes non comparées : seul le nom de l'organisme correspond"
 
 msgid "overlap.compare"
 msgstr "Comparer"
+
+msgid "sources.feed_rules"
+msgstr "Les règles complètes"
+
+msgid "sources.feed_definition"
+msgstr "Un flux est un horaire et ses données en temps réel, quel que soit le nombre de catalogues qui le listent. Des entrées de catalogues différents comptent comme un seul flux quand elles ont le même lien de téléchargement, téléchargent le même fichier ou quand un catalogue nomme l'entrée de l'autre. {link}."
+
+msgid "sources.adds_title"
+msgstr "Ce qu'apporte chaque catalogue"
+
+msgid "sources.adds_note"
+msgstr "Chaque barre représente les flux d'un catalogue, répartis selon le nombre de catalogues qui les listent. La première partie est ce que seul ce catalogue liste."
+
+msgid "sources.reach_only"
+msgstr "Seulement ce catalogue"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "Dans {count} catalogue"
+msgstr[1] "Dans {count} catalogues"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count} sur {total} flux ({share})"
+msgstr[1] "{count} sur {total} flux ({share})"
+
+msgid "sources.listed_title"
+msgstr "Quels catalogues listent un flux"
+
+msgid "sources.listed_note"
+msgstr "Une ligne par combinaison de catalogues : les points montrent quels catalogues listent ces flux, la barre combien de flux et jusqu'où ils vont. Un flux compte à la première étape qu'il ne passe pas :"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} flux, {share} en cours"
+msgstr[1] "{count} flux, {share} en cours"
+
+msgid "sources.level.realtime"
+msgstr "Temps réel seulement"
+
+msgid "sources.level_note.realtime"
+msgstr "pas d'horaire, seulement des données en temps réel"
+
+msgid "sources.level.neverUp"
+msgstr "Jamais téléchargé"
+
+msgid "sources.level_note.neverUp"
+msgstr "aucun téléchargement de l'horaire n'a encore fonctionné"
+
+msgid "sources.level.notRead"
+msgstr "Non lu"
+
+msgid "sources.level_note.notRead"
+msgstr "l'horaire a déjà été téléchargé mais n'a pas été lu"
+
+msgid "sources.level.readFailed"
+msgstr "Illisible"
+
+msgid "sources.level_note.readFailed"
+msgstr "le téléchargement n'est pas un zip, il manque des fichiers ou il ne se lit pas"
+
+msgid "sources.level.ended"
+msgstr "Service terminé"
+
+msgid "sources.level_note.ended"
+msgstr "lu, et son dernier jour de service est passé"
+
+msgid "sources.level.current"
+msgstr "En cours"
+
+msgid "sources.level_note.current"
+msgstr "lu, et le service circule aujourd'hui ou plus tard"

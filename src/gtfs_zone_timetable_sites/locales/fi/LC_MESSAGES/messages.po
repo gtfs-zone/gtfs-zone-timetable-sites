@@ -1266,3 +1266,75 @@ msgstr "Liikennettä ei verrattu: vain liikennöitsijän nimi täsmää"
 
 msgid "overlap.compare"
 msgstr "Vertaa"
+
+msgid "sources.feed_rules"
+msgstr "Kaikki säännöt"
+
+msgid "sources.feed_definition"
+msgstr "Syöte on yksi aikataulu ja sen reaaliaikatiedot, olipa se kuinka monessa luettelossa tahansa. Eri luetteloiden merkinnät lasketaan yhdeksi syötteeksi, kun niillä on sama latauslinkki, ne lataavat saman tiedoston tai luettelo nimeää toisen luettelon merkinnän. {link}."
+
+msgid "sources.adds_title"
+msgstr "Mitä kukin luettelo tuo"
+
+msgid "sources.adds_note"
+msgstr "Kukin palkki on yhden luettelon syötteet jaettuna sen mukaan, kuinka moni luettelo ne sisältää. Ensimmäinen osa on se, mitä vain tämä luettelo sisältää."
+
+msgid "sources.reach_only"
+msgstr "Vain tämä luettelo"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "{count} luettelossa"
+msgstr[1] "{count} luettelossa"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count}/{total} syötteestä ({share})"
+msgstr[1] "{count}/{total} syötteestä ({share})"
+
+msgid "sources.listed_title"
+msgstr "Mitkä luettelot sisältävät syötteen"
+
+msgid "sources.listed_note"
+msgstr "Yksi rivi kutakin luetteloyhdistelmää kohden: pisteet näyttävät, mitkä luettelot sisältävät nämä syötteet, palkki niiden määrän ja kuinka pitkälle ne pääsevät. Syöte lasketaan ensimmäiseen vaiheeseen, jota se ei läpäise:"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} syöte, {share} voimassa"
+msgstr[1] "{count} syötettä, {share} voimassa"
+
+msgid "sources.level.realtime"
+msgstr "Vain reaaliaika"
+
+msgid "sources.level_note.realtime"
+msgstr "ei aikataulua, vain reaaliaikatietoja"
+
+msgid "sources.level.neverUp"
+msgstr "Ei koskaan ladattu"
+
+msgid "sources.level_note.neverUp"
+msgstr "aikataulun lataus ei ole vielä kertaakaan onnistunut"
+
+msgid "sources.level.notRead"
+msgstr "Ei luettu"
+
+msgid "sources.level_note.notRead"
+msgstr "aikataulu on ladattu aiemmin, mutta sitä ei ole luettu"
+
+msgid "sources.level.readFailed"
+msgstr "Lukukelvoton"
+
+msgid "sources.level_note.readFailed"
+msgstr "lataus ei ole zip, siitä puuttuu tiedostoja tai sitä ei voi lukea"
+
+msgid "sources.level.ended"
+msgstr "Liikenne päättynyt"
+
+msgid "sources.level_note.ended"
+msgstr "luettu, ja viimeinen liikennöintipäivä on ohi"
+
+msgid "sources.level.current"
+msgstr "Voimassa"
+
+msgid "sources.level_note.current"
+msgstr "luettu, ja liikennettä on tänään tai myöhemmin"

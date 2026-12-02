@@ -1272,3 +1272,75 @@ msgstr "Ritten niet vergeleken: alleen de naam van de vervoerder komt overeen"
 
 msgid "overlap.compare"
 msgstr "Vergelijken"
+
+msgid "sources.feed_rules"
+msgstr "De volledige regels"
+
+msgid "sources.feed_definition"
+msgstr "Een feed is één dienstregeling met zijn realtimedata, hoeveel catalogi hem ook vermelden. Vermeldingen uit verschillende catalogi tellen als één feed als ze dezelfde downloadlink hebben, hetzelfde bestand downloaden of als de ene catalogus de vermelding van de andere noemt. {link}."
+
+msgid "sources.adds_title"
+msgstr "Wat elke catalogus toevoegt"
+
+msgid "sources.adds_note"
+msgstr "Elke balk is de feeds van één catalogus, verdeeld naar hoeveel catalogi ze vermelden. Het eerste deel is wat alleen die catalogus vermeldt."
+
+msgid "sources.reach_only"
+msgstr "Alleen deze catalogus"
+
+msgid "sources.reach"
+msgid_plural "sources.reach"
+msgstr[0] "In {count} catalogus"
+msgstr[1] "In {count} catalogi"
+
+msgid "sources.reach_tip"
+msgid_plural "sources.reach_tip"
+msgstr[0] "{count} van zijn {total} feed ({share})"
+msgstr[1] "{count} van zijn {total} feeds ({share})"
+
+msgid "sources.listed_title"
+msgstr "Welke catalogi een feed vermelden"
+
+msgid "sources.listed_note"
+msgstr "Eén rij per combinatie van catalogi: de punten tonen welke catalogi die feeds vermelden, de balk hoeveel feeds en hoe ver ze komen. Een feed telt bij de eerste stap die hij niet haalt:"
+
+msgid "sources.listed_tip"
+msgid_plural "sources.listed_tip"
+msgstr[0] "{count} feed, {share} actueel"
+msgstr[1] "{count} feeds, {share} actueel"
+
+msgid "sources.level.realtime"
+msgstr "Alleen realtime"
+
+msgid "sources.level_note.realtime"
+msgstr "geen dienstregeling, alleen realtimedata"
+
+msgid "sources.level.neverUp"
+msgstr "Nooit gedownload"
+
+msgid "sources.level_note.neverUp"
+msgstr "nog geen download van de dienstregeling is gelukt"
+
+msgid "sources.level.notRead"
+msgstr "Niet gelezen"
+
+msgid "sources.level_note.notRead"
+msgstr "de dienstregeling is eerder gedownload maar niet gelezen"
+
+msgid "sources.level.readFailed"
+msgstr "Onleesbaar"
+
+msgid "sources.level_note.readFailed"
+msgstr "de download is geen zip, mist bestanden of is niet te lezen"
+
+msgid "sources.level.ended"
+msgstr "Dienst beëindigd"
+
+msgid "sources.level_note.ended"
+msgstr "gelezen, en de laatste dienstdag is voorbij"
+
+msgid "sources.level.current"
+msgstr "Actueel"
+
+msgid "sources.level_note.current"
+msgstr "gelezen, en er is dienst vandaag of later"
