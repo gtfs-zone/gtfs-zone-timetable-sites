@@ -1219,7 +1219,7 @@ msgid "sources.group.notGtfs"
 msgstr "Inte GTFS"
 
 msgid "sources.group.noUrl"
-msgstr "Ingen aktuell länk"
+msgstr "Ingen länk"
 
 msgid "sources.group.repeated"
 msgstr "Upprepade"
@@ -1228,13 +1228,13 @@ msgid "sources.group.other"
 msgstr "Övrigt"
 
 msgid "sources.group_note.kept"
-msgstr "listade med en länk och använda"
+msgstr "listade och använda"
 
 msgid "sources.group_note.notGtfs"
 msgstr "lånecyklar (GBFS), SIRI- eller NeTEx-data"
 
 msgid "sources.group_note.noUrl"
-msgstr "ingen nedladdningslänk, eller bara länkar till gamla versioner"
+msgstr "ingen nedladdningslänk"
 
 msgid "sources.group_note.repeated"
 msgstr "samma post listad igen"
@@ -1250,9 +1250,6 @@ msgstr "Inget namn"
 
 msgid "sources.reason.noUrl"
 msgstr "Ingen länk"
-
-msgid "sources.reason.noCurrentUrl"
-msgstr "Bara länkar till gamla versioner"
 
 msgid "sources.reason.noReferenceId"
 msgstr "Pekar inte på någon post"
