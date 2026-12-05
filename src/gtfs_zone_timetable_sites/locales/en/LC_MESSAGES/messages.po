@@ -1217,7 +1217,7 @@ msgid "sources.group.notGtfs"
 msgstr "Not GTFS"
 
 msgid "sources.group.noUrl"
-msgstr "No current link"
+msgstr "No link"
 
 msgid "sources.group.repeated"
 msgstr "Repeated"
@@ -1226,13 +1226,13 @@ msgid "sources.group.other"
 msgstr "Other"
 
 msgid "sources.group_note.kept"
-msgstr "listed with a link and used"
+msgstr "listed and used"
 
 msgid "sources.group_note.notGtfs"
 msgstr "bike share (GBFS), SIRI or NeTEx data"
 
 msgid "sources.group_note.noUrl"
-msgstr "no download link, or only links to old versions"
+msgstr "no download link"
 
 msgid "sources.group_note.repeated"
 msgstr "the same entry listed again"
@@ -1248,9 +1248,6 @@ msgstr "No name"
 
 msgid "sources.reason.noUrl"
 msgstr "No link"
-
-msgid "sources.reason.noCurrentUrl"
-msgstr "Only links to old versions"
 
 msgid "sources.reason.noReferenceId"
 msgstr "Points to no entry"

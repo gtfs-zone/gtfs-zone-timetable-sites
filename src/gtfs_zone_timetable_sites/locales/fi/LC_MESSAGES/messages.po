@@ -1215,7 +1215,7 @@ msgid "sources.group.notGtfs"
 msgstr "Ei GTFS"
 
 msgid "sources.group.noUrl"
-msgstr "Ei nykyistä linkkiä"
+msgstr "Ei linkkiä"
 
 msgid "sources.group.repeated"
 msgstr "Toistettu"
@@ -1224,13 +1224,13 @@ msgid "sources.group.other"
 msgstr "Muu"
 
 msgid "sources.group_note.kept"
-msgstr "listattu linkin kanssa ja käytetty"
+msgstr "listattu ja käytetty"
 
 msgid "sources.group_note.notGtfs"
 msgstr "kaupunkipyörät (GBFS), SIRI- tai NeTEx-data"
 
 msgid "sources.group_note.noUrl"
-msgstr "ei latauslinkkiä, tai vain linkkejä vanhoihin versioihin"
+msgstr "ei latauslinkkiä"
 
 msgid "sources.group_note.repeated"
 msgstr "sama merkintä listattu uudelleen"
@@ -1246,9 +1246,6 @@ msgstr "Ei nimeä"
 
 msgid "sources.reason.noUrl"
 msgstr "Ei linkkiä"
-
-msgid "sources.reason.noCurrentUrl"
-msgstr "Vain linkkejä vanhoihin versioihin"
 
 msgid "sources.reason.noReferenceId"
 msgstr "Ei viittaa mihinkään merkintään"

@@ -1220,7 +1220,7 @@ msgid "sources.group.notGtfs"
 msgstr "Non GTFS"
 
 msgid "sources.group.noUrl"
-msgstr "Nessun link attuale"
+msgstr "Nessun link"
 
 msgid "sources.group.repeated"
 msgstr "Ripetute"
@@ -1229,13 +1229,13 @@ msgid "sources.group.other"
 msgstr "Altro"
 
 msgid "sources.group_note.kept"
-msgstr "elencate con un link e usate"
+msgstr "elencate e usate"
 
 msgid "sources.group_note.notGtfs"
 msgstr "bike sharing (GBFS), dati SIRI o NeTEx"
 
 msgid "sources.group_note.noUrl"
-msgstr "nessun link di download, o solo link a versioni vecchie"
+msgstr "nessun link di download"
 
 msgid "sources.group_note.repeated"
 msgstr "la stessa voce elencata di nuovo"
@@ -1251,9 +1251,6 @@ msgstr "Nessun nome"
 
 msgid "sources.reason.noUrl"
 msgstr "Nessun link"
-
-msgid "sources.reason.noCurrentUrl"
-msgstr "Solo link a versioni vecchie"
 
 msgid "sources.reason.noReferenceId"
 msgstr "Non rimanda a nessuna voce"

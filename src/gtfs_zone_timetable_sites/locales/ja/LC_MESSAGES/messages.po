@@ -1176,7 +1176,7 @@ msgid "sources.group.notGtfs"
 msgstr "GTFSではない"
 
 msgid "sources.group.noUrl"
-msgstr "現行のリンクなし"
+msgstr "リンクなし"
 
 msgid "sources.group.repeated"
 msgstr "重複"
@@ -1185,13 +1185,13 @@ msgid "sources.group.other"
 msgstr "その他"
 
 msgid "sources.group_note.kept"
-msgstr "リンク付きで掲載され、使われている"
+msgstr "掲載され、使われている"
 
 msgid "sources.group_note.notGtfs"
 msgstr "シェアサイクル（GBFS）、SIRI、NeTExのデータ"
 
 msgid "sources.group_note.noUrl"
-msgstr "ダウンロードリンクがない、または旧版へのリンクのみ"
+msgstr "ダウンロードリンクがない"
 
 msgid "sources.group_note.repeated"
 msgstr "同じ項目が再び掲載されている"
@@ -1207,9 +1207,6 @@ msgstr "名前なし"
 
 msgid "sources.reason.noUrl"
 msgstr "リンクなし"
-
-msgid "sources.reason.noCurrentUrl"
-msgstr "旧版へのリンクのみ"
 
 msgid "sources.reason.noReferenceId"
 msgstr "どの項目も指していない"
