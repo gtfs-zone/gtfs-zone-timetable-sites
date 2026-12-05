@@ -1159,3 +1159,86 @@ msgstr "現行"
 
 msgid "sources.level_note.current"
 msgstr "読み込めて、今日以降も運行がある"
+
+msgid "sources.accounted_title"
+msgstr "すべての掲載項目の内訳"
+
+msgid "sources.accounted_note"
+msgstr "各バーは1つのカタログが掲載するすべての項目です。採用された項目は上のフィードに含まれ、それ以外は除外されています："
+
+msgid "sources.accounted_table"
+msgstr "理由別の件数"
+
+msgid "sources.group.kept"
+msgstr "採用"
+
+msgid "sources.group.notGtfs"
+msgstr "GTFSではない"
+
+msgid "sources.group.noUrl"
+msgstr "現行のリンクなし"
+
+msgid "sources.group.repeated"
+msgstr "重複"
+
+msgid "sources.group.other"
+msgstr "その他"
+
+msgid "sources.group_note.kept"
+msgstr "リンク付きで掲載され、使われている"
+
+msgid "sources.group_note.notGtfs"
+msgstr "シェアサイクル（GBFS）、SIRI、NeTExのデータ"
+
+msgid "sources.group_note.noUrl"
+msgstr "ダウンロードリンクがない、または旧版へのリンクのみ"
+
+msgid "sources.group_note.repeated"
+msgstr "同じ項目が再び掲載されている"
+
+msgid "sources.group_note.other"
+msgstr "IDや名前がない、またはどのカタログにも掲載されていないフィードを指している"
+
+msgid "sources.reason.noId"
+msgstr "IDなし"
+
+msgid "sources.reason.noName"
+msgstr "名前なし"
+
+msgid "sources.reason.noUrl"
+msgstr "リンクなし"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "旧版へのリンクのみ"
+
+msgid "sources.reason.noReferenceId"
+msgstr "どの項目も指していない"
+
+msgid "sources.reason.repeated"
+msgstr "重複"
+
+msgid "sources.reason.unreadable"
+msgstr "読み込めない"
+
+msgid "sources.reason.danglingReference"
+msgstr "どのカタログにも掲載されていないフィードを指している"
+
+msgid "sources.reason.spec"
+msgstr "{spec}データ"
+
+msgid "sources.col.catalog"
+msgstr "カタログ"
+
+msgid "sources.col.reason"
+msgstr "理由"
+
+msgid "sources.col.entries"
+msgstr "件数"
+
+msgid "sources.col.listed"
+msgstr "掲載"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{total}件中{count}件（{share}）"
+

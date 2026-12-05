@@ -1204,3 +1204,87 @@ msgstr "Actueel"
 
 msgid "sources.level_note.current"
 msgstr "gelezen, en er is dienst vandaag of later"
+
+msgid "sources.accounted_title"
+msgstr "Elke vermelding verantwoord"
+
+msgid "sources.accounted_note"
+msgstr "Elke balk is alles wat één catalogus vermeldt. Behouden vermeldingen zitten in de feeds hierboven; de rest valt af:"
+
+msgid "sources.accounted_table"
+msgstr "Aantallen per reden"
+
+msgid "sources.group.kept"
+msgstr "Behouden"
+
+msgid "sources.group.notGtfs"
+msgstr "Geen GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Geen actuele link"
+
+msgid "sources.group.repeated"
+msgstr "Herhaald"
+
+msgid "sources.group.other"
+msgstr "Overig"
+
+msgid "sources.group_note.kept"
+msgstr "vermeld met een link en gebruikt"
+
+msgid "sources.group_note.notGtfs"
+msgstr "deelfietsen (GBFS), SIRI- of NeTEx-gegevens"
+
+msgid "sources.group_note.noUrl"
+msgstr "geen downloadlink, of alleen links naar oude versies"
+
+msgid "sources.group_note.repeated"
+msgstr "dezelfde vermelding nog een keer"
+
+msgid "sources.group_note.other"
+msgstr "geen id of naam, of verwijst naar een feed die geen catalogus vermeldt"
+
+msgid "sources.reason.noId"
+msgstr "Geen id"
+
+msgid "sources.reason.noName"
+msgstr "Geen naam"
+
+msgid "sources.reason.noUrl"
+msgstr "Geen link"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Alleen links naar oude versies"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Verwijst naar geen vermelding"
+
+msgid "sources.reason.repeated"
+msgstr "Herhaald"
+
+msgid "sources.reason.unreadable"
+msgstr "Niet leesbaar"
+
+msgid "sources.reason.danglingReference"
+msgstr "Verwijst naar een feed die geen catalogus vermeldt"
+
+msgid "sources.reason.spec"
+msgstr "{spec}-gegevens"
+
+msgid "sources.col.catalog"
+msgstr "Catalogus"
+
+msgid "sources.col.reason"
+msgstr "Reden"
+
+msgid "sources.col.entries"
+msgstr "Vermeldingen"
+
+msgid "sources.col.listed"
+msgstr "Vermeld"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} van {total} vermelding ({share})"
+msgstr[1] "{count} van {total} vermeldingen ({share})"
+

@@ -1202,3 +1202,87 @@ msgstr "Aktuellt"
 
 msgid "sources.level_note.current"
 msgstr "läst, och trafik går i dag eller senare"
+
+msgid "sources.accounted_title"
+msgstr "Varje post redovisad"
+
+msgid "sources.accounted_note"
+msgstr "Varje stapel är allt en katalog listar. Behållna poster finns i flödena ovan; de andra lämnas utanför:"
+
+msgid "sources.accounted_table"
+msgstr "Antal per orsak"
+
+msgid "sources.group.kept"
+msgstr "Behållna"
+
+msgid "sources.group.notGtfs"
+msgstr "Inte GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Ingen aktuell länk"
+
+msgid "sources.group.repeated"
+msgstr "Upprepade"
+
+msgid "sources.group.other"
+msgstr "Övrigt"
+
+msgid "sources.group_note.kept"
+msgstr "listade med en länk och använda"
+
+msgid "sources.group_note.notGtfs"
+msgstr "lånecyklar (GBFS), SIRI- eller NeTEx-data"
+
+msgid "sources.group_note.noUrl"
+msgstr "ingen nedladdningslänk, eller bara länkar till gamla versioner"
+
+msgid "sources.group_note.repeated"
+msgstr "samma post listad igen"
+
+msgid "sources.group_note.other"
+msgstr "inget id eller namn, eller pekar på ett flöde som ingen katalog listar"
+
+msgid "sources.reason.noId"
+msgstr "Inget id"
+
+msgid "sources.reason.noName"
+msgstr "Inget namn"
+
+msgid "sources.reason.noUrl"
+msgstr "Ingen länk"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Bara länkar till gamla versioner"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Pekar inte på någon post"
+
+msgid "sources.reason.repeated"
+msgstr "Upprepad"
+
+msgid "sources.reason.unreadable"
+msgstr "Kunde inte läsas"
+
+msgid "sources.reason.danglingReference"
+msgstr "Pekar på ett flöde som ingen katalog listar"
+
+msgid "sources.reason.spec"
+msgstr "{spec}-data"
+
+msgid "sources.col.catalog"
+msgstr "Katalog"
+
+msgid "sources.col.reason"
+msgstr "Orsak"
+
+msgid "sources.col.entries"
+msgstr "Poster"
+
+msgid "sources.col.listed"
+msgstr "Listade"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} av {total} post ({share})"
+msgstr[1] "{count} av {total} poster ({share})"
+

@@ -1227,3 +1227,88 @@ msgstr "Aktualny"
 
 msgid "sources.level_note.current"
 msgstr "odczytany, a kursy są dziś lub później"
+
+msgid "sources.accounted_title"
+msgstr "Każdy wpis policzony"
+
+msgid "sources.accounted_note"
+msgstr "Każdy pasek to wszystko, co wymienia jeden katalog. Zachowane wpisy są w feedach powyżej; pozostałe są pominięte:"
+
+msgid "sources.accounted_table"
+msgstr "Liczba według powodu"
+
+msgid "sources.group.kept"
+msgstr "Zachowane"
+
+msgid "sources.group.notGtfs"
+msgstr "Nie GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Brak aktualnego linku"
+
+msgid "sources.group.repeated"
+msgstr "Powtórzone"
+
+msgid "sources.group.other"
+msgstr "Inne"
+
+msgid "sources.group_note.kept"
+msgstr "wymienione z linkiem i użyte"
+
+msgid "sources.group_note.notGtfs"
+msgstr "rowery miejskie (GBFS), dane SIRI lub NeTEx"
+
+msgid "sources.group_note.noUrl"
+msgstr "brak linku do pobrania albo tylko linki do starych wersji"
+
+msgid "sources.group_note.repeated"
+msgstr "ten sam wpis wymieniony ponownie"
+
+msgid "sources.group_note.other"
+msgstr "brak identyfikatora lub nazwy albo wskazuje feed, którego nie wymienia żaden katalog"
+
+msgid "sources.reason.noId"
+msgstr "Brak identyfikatora"
+
+msgid "sources.reason.noName"
+msgstr "Brak nazwy"
+
+msgid "sources.reason.noUrl"
+msgstr "Brak linku"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Tylko linki do starych wersji"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Nie wskazuje żadnego wpisu"
+
+msgid "sources.reason.repeated"
+msgstr "Powtórzony"
+
+msgid "sources.reason.unreadable"
+msgstr "Nie da się odczytać"
+
+msgid "sources.reason.danglingReference"
+msgstr "Wskazuje feed, którego nie wymienia żaden katalog"
+
+msgid "sources.reason.spec"
+msgstr "Dane {spec}"
+
+msgid "sources.col.catalog"
+msgstr "Katalog"
+
+msgid "sources.col.reason"
+msgstr "Powód"
+
+msgid "sources.col.entries"
+msgstr "Wpisy"
+
+msgid "sources.col.listed"
+msgstr "Wymienione"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} z {total} wpisu ({share})"
+msgstr[1] "{count} z {total} wpisów ({share})"
+msgstr[2] "{count} z {total} wpisów ({share})"
+

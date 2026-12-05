@@ -1203,3 +1203,87 @@ msgstr "In corso"
 
 msgid "sources.level_note.current"
 msgstr "letto, e il servizio c'è oggi o più avanti"
+
+msgid "sources.accounted_title"
+msgstr "Ogni voce contata"
+
+msgid "sources.accounted_note"
+msgstr "Ogni barra è tutto ciò che un catalogo elenca. Le voci tenute sono nei feed qui sopra; le altre restano fuori:"
+
+msgid "sources.accounted_table"
+msgstr "Conteggi per motivo"
+
+msgid "sources.group.kept"
+msgstr "Tenute"
+
+msgid "sources.group.notGtfs"
+msgstr "Non GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Nessun link attuale"
+
+msgid "sources.group.repeated"
+msgstr "Ripetute"
+
+msgid "sources.group.other"
+msgstr "Altro"
+
+msgid "sources.group_note.kept"
+msgstr "elencate con un link e usate"
+
+msgid "sources.group_note.notGtfs"
+msgstr "bike sharing (GBFS), dati SIRI o NeTEx"
+
+msgid "sources.group_note.noUrl"
+msgstr "nessun link di download, o solo link a versioni vecchie"
+
+msgid "sources.group_note.repeated"
+msgstr "la stessa voce elencata di nuovo"
+
+msgid "sources.group_note.other"
+msgstr "nessun id o nome, o rimanda a un feed che nessun catalogo elenca"
+
+msgid "sources.reason.noId"
+msgstr "Nessun id"
+
+msgid "sources.reason.noName"
+msgstr "Nessun nome"
+
+msgid "sources.reason.noUrl"
+msgstr "Nessun link"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Solo link a versioni vecchie"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Non rimanda a nessuna voce"
+
+msgid "sources.reason.repeated"
+msgstr "Ripetuta"
+
+msgid "sources.reason.unreadable"
+msgstr "Illeggibile"
+
+msgid "sources.reason.danglingReference"
+msgstr "Rimanda a un feed che nessun catalogo elenca"
+
+msgid "sources.reason.spec"
+msgstr "Dati {spec}"
+
+msgid "sources.col.catalog"
+msgstr "Catalogo"
+
+msgid "sources.col.reason"
+msgstr "Motivo"
+
+msgid "sources.col.entries"
+msgstr "Voci"
+
+msgid "sources.col.listed"
+msgstr "Elencate"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} di {total} voce ({share})"
+msgstr[1] "{count} di {total} voci ({share})"
+

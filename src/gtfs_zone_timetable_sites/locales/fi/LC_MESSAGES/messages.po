@@ -1198,3 +1198,87 @@ msgstr "Voimassa"
 
 msgid "sources.level_note.current"
 msgstr "luettu, ja liikennettä on tänään tai myöhemmin"
+
+msgid "sources.accounted_title"
+msgstr "Jokainen merkintä selvitetty"
+
+msgid "sources.accounted_note"
+msgstr "Jokainen palkki on kaikki, mitä yksi luettelo listaa. Mukaan otetut merkinnät ovat yllä olevissa syötteissä; muut jäävät pois:"
+
+msgid "sources.accounted_table"
+msgstr "Määrät syittäin"
+
+msgid "sources.group.kept"
+msgstr "Mukana"
+
+msgid "sources.group.notGtfs"
+msgstr "Ei GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Ei nykyistä linkkiä"
+
+msgid "sources.group.repeated"
+msgstr "Toistettu"
+
+msgid "sources.group.other"
+msgstr "Muu"
+
+msgid "sources.group_note.kept"
+msgstr "listattu linkin kanssa ja käytetty"
+
+msgid "sources.group_note.notGtfs"
+msgstr "kaupunkipyörät (GBFS), SIRI- tai NeTEx-data"
+
+msgid "sources.group_note.noUrl"
+msgstr "ei latauslinkkiä, tai vain linkkejä vanhoihin versioihin"
+
+msgid "sources.group_note.repeated"
+msgstr "sama merkintä listattu uudelleen"
+
+msgid "sources.group_note.other"
+msgstr "ei tunnistetta tai nimeä, tai viittaa syötteeseen, jota mikään luettelo ei listaa"
+
+msgid "sources.reason.noId"
+msgstr "Ei tunnistetta"
+
+msgid "sources.reason.noName"
+msgstr "Ei nimeä"
+
+msgid "sources.reason.noUrl"
+msgstr "Ei linkkiä"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Vain linkkejä vanhoihin versioihin"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Ei viittaa mihinkään merkintään"
+
+msgid "sources.reason.repeated"
+msgstr "Toistettu"
+
+msgid "sources.reason.unreadable"
+msgstr "Ei luettavissa"
+
+msgid "sources.reason.danglingReference"
+msgstr "Viittaa syötteeseen, jota mikään luettelo ei listaa"
+
+msgid "sources.reason.spec"
+msgstr "{spec}-data"
+
+msgid "sources.col.catalog"
+msgstr "Luettelo"
+
+msgid "sources.col.reason"
+msgstr "Syy"
+
+msgid "sources.col.entries"
+msgstr "Merkinnät"
+
+msgid "sources.col.listed"
+msgstr "Listattu"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count}/{total} merkintä ({share})"
+msgstr[1] "{count}/{total} merkintää ({share})"
+
