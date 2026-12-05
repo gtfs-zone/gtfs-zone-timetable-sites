@@ -1388,6 +1388,44 @@ def test_sources_pages_in_every_root_language():
     assert "sources/index.html" not in build_root([], MONDAY)
 
 
+def test_sources_page_accounts_for_every_entry():
+    stats = SOURCE_STATS | {
+        "catalogs": {
+            "ntd": {
+                "feeds": 2,
+                "read": 10,
+                "kept": 6,
+                "excluded": {"repeated": 3, "noUrl": 1},
+            },
+            "mobilitydatabase": {
+                "feeds": 4,
+                "read": 20,
+                "kept": 15,
+                "excluded": {"spec:gbfs": 4, "noId": 1},
+            },
+        }
+    }
+    page = sources_page(stats)
+    mdb, ntd = page["accounting"]
+    assert [(s["key"], s["entries"], s["width"]) for s in mdb["segments"]] == [
+        ("kept", 15, 75.0),
+        ("notGtfs", 4, 20.0),
+        ("other", 1, 5.0),
+    ]
+    assert mdb["reasons"][0] == {
+        "key": "spec",
+        "spec": "GBFS",
+        "group": "notGtfs",
+        "entries": 4,
+    }
+    assert [s["key"] for s in ntd["segments"]] == ["kept", "noUrl", "repeated"]
+    assert sources_page(SOURCE_STATS)["accounting"] == []
+    html = build_root([], MONDAY, sources=stats)["sources/index.html"].decode()
+    assert "Every entry accounted for" in html
+    assert "GBFS data" in html and "15 of its 20 entries (75%)" in html
+    assert 'style="width:75.0%;background:var(--entry-kept)"' in html
+
+
 def test_flex_route_pages_show_areas_windows_and_booking():
     files = build("flex")
     deviated, zone = files["5/index.html"], files["dial-a-ride/index.html"]

@@ -1213,3 +1213,87 @@ msgstr "Vigente"
 
 msgid "sources.level_note.current"
 msgstr "leído, y hay servicio hoy o más adelante"
+
+msgid "sources.accounted_title"
+msgstr "Cada entrada contabilizada"
+
+msgid "sources.accounted_note"
+msgstr "Cada barra es todo lo que lista un catálogo. Las entradas conservadas están en los feeds de arriba; las demás quedan fuera:"
+
+msgid "sources.accounted_table"
+msgstr "Recuento por motivo"
+
+msgid "sources.group.kept"
+msgstr "Conservadas"
+
+msgid "sources.group.notGtfs"
+msgstr "No es GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Sin enlace actual"
+
+msgid "sources.group.repeated"
+msgstr "Repetidas"
+
+msgid "sources.group.other"
+msgstr "Otras"
+
+msgid "sources.group_note.kept"
+msgstr "listadas con un enlace y usadas"
+
+msgid "sources.group_note.notGtfs"
+msgstr "bicicletas compartidas (GBFS), datos SIRI o NeTEx"
+
+msgid "sources.group_note.noUrl"
+msgstr "sin enlace de descarga, o solo enlaces a versiones antiguas"
+
+msgid "sources.group_note.repeated"
+msgstr "la misma entrada listada otra vez"
+
+msgid "sources.group_note.other"
+msgstr "sin id ni nombre, o remite a un feed que ningún catálogo lista"
+
+msgid "sources.reason.noId"
+msgstr "Sin id"
+
+msgid "sources.reason.noName"
+msgstr "Sin nombre"
+
+msgid "sources.reason.noUrl"
+msgstr "Sin enlace"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Solo enlaces a versiones antiguas"
+
+msgid "sources.reason.noReferenceId"
+msgstr "No remite a ninguna entrada"
+
+msgid "sources.reason.repeated"
+msgstr "Repetida"
+
+msgid "sources.reason.unreadable"
+msgstr "No se pudo leer"
+
+msgid "sources.reason.danglingReference"
+msgstr "Remite a un feed que ningún catálogo lista"
+
+msgid "sources.reason.spec"
+msgstr "Datos {spec}"
+
+msgid "sources.col.catalog"
+msgstr "Catálogo"
+
+msgid "sources.col.reason"
+msgstr "Motivo"
+
+msgid "sources.col.entries"
+msgstr "Entradas"
+
+msgid "sources.col.listed"
+msgstr "Listadas"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} de {total} entrada ({share})"
+msgstr[1] "{count} de {total} entradas ({share})"
+

@@ -17,16 +17,21 @@
 
 /* Sources page charts: bars as HTML rows, widths in percent of the widest
    row. Levels use an ordinal blue ramp, catalogs per feed an orange one;
-   dark mode steps them so the last step stands out most. */
+   dark mode steps them so the last step stands out most. Entry groups use
+   the first five categorical hues, stepped for dark mode. */
 .viz {
   --level-realtime: #a3a3a3; --level-neverUp: #84b9f3; --level-notRead: #519ced;
   --level-readFailed: #2370cd; --level-ended: #1757ac; --level-current: #0e3d7e;
   --reach-1: #983803; --reach-2: #c84f00; --reach-3: #e4762c; --reach-4: #f7a062;
+  --entry-kept: #257de0; --entry-notGtfs: #f47230; --entry-noUrl: #00b894;
+  --entry-repeated: #f2a600; --entry-other: #ee7fac;
 }
 [data-theme=dark] .viz {
   --level-realtime: #6b6b6b; --level-neverUp: #1757ac; --level-notRead: #2370cd;
   --level-readFailed: #338ced; --level-ended: #6aabf1; --level-current: #b6d5f8;
   --reach-1: #fcb17e; --reach-2: #e7792f; --reach-3: #c05008; --reach-4: #8e3509;
+  --entry-kept: #338ced; --entry-notGtfs: #e76624; --entry-noUrl: #00a888;
+  --entry-repeated: #d28e05; --entry-other: #e24d8b;
 }
 .viz-chart { display: grid; gap: .25rem; font-variant-numeric: tabular-nums; font-size: .875rem; }
 .viz-row { position: relative; display: grid; align-items: center; column-gap: .5rem; min-height: 1.75rem; }

@@ -1211,3 +1211,87 @@ msgstr "Aktuell"
 
 msgid "sources.level_note.current"
 msgstr "gelesen, und Betrieb ist heute oder später"
+
+msgid "sources.accounted_title"
+msgstr "Jeder Eintrag erfasst"
+
+msgid "sources.accounted_note"
+msgstr "Jeder Balken ist alles, was ein Katalog auflistet. Übernommene Einträge stecken in den Feeds oben; die anderen bleiben außen vor:"
+
+msgid "sources.accounted_table"
+msgstr "Anzahl nach Grund"
+
+msgid "sources.group.kept"
+msgstr "Übernommen"
+
+msgid "sources.group.notGtfs"
+msgstr "Kein GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Kein aktueller Link"
+
+msgid "sources.group.repeated"
+msgstr "Doppelt"
+
+msgid "sources.group.other"
+msgstr "Sonstiges"
+
+msgid "sources.group_note.kept"
+msgstr "mit Link aufgeführt und verwendet"
+
+msgid "sources.group_note.notGtfs"
+msgstr "Leihräder (GBFS), SIRI- oder NeTEx-Daten"
+
+msgid "sources.group_note.noUrl"
+msgstr "kein Download-Link, oder nur Links auf alte Versionen"
+
+msgid "sources.group_note.repeated"
+msgstr "derselbe Eintrag noch einmal aufgeführt"
+
+msgid "sources.group_note.other"
+msgstr "keine ID oder kein Name, oder verweist auf einen Feed, den kein Katalog auflistet"
+
+msgid "sources.reason.noId"
+msgstr "Keine ID"
+
+msgid "sources.reason.noName"
+msgstr "Kein Name"
+
+msgid "sources.reason.noUrl"
+msgstr "Kein Link"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Nur Links auf alte Versionen"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Verweist auf keinen Eintrag"
+
+msgid "sources.reason.repeated"
+msgstr "Doppelt"
+
+msgid "sources.reason.unreadable"
+msgstr "Nicht lesbar"
+
+msgid "sources.reason.danglingReference"
+msgstr "Verweist auf einen Feed, den kein Katalog auflistet"
+
+msgid "sources.reason.spec"
+msgstr "{spec}-Daten"
+
+msgid "sources.col.catalog"
+msgstr "Katalog"
+
+msgid "sources.col.reason"
+msgstr "Grund"
+
+msgid "sources.col.entries"
+msgstr "Einträge"
+
+msgid "sources.col.listed"
+msgstr "Aufgeführt"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} von {total} Eintrag ({share})"
+msgstr[1] "{count} von {total} Einträgen ({share})"
+

@@ -1200,3 +1200,87 @@ msgstr "Current"
 
 msgid "sources.level_note.current"
 msgstr "read, and service runs today or later"
+
+msgid "sources.accounted_title"
+msgstr "Every entry accounted for"
+
+msgid "sources.accounted_note"
+msgstr "Each bar is everything one catalog lists. Kept entries are in the feeds above; the others are left out:"
+
+msgid "sources.accounted_table"
+msgstr "Counts by reason"
+
+msgid "sources.group.kept"
+msgstr "Kept"
+
+msgid "sources.group.notGtfs"
+msgstr "Not GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "No current link"
+
+msgid "sources.group.repeated"
+msgstr "Repeated"
+
+msgid "sources.group.other"
+msgstr "Other"
+
+msgid "sources.group_note.kept"
+msgstr "listed with a link and used"
+
+msgid "sources.group_note.notGtfs"
+msgstr "bike share (GBFS), SIRI or NeTEx data"
+
+msgid "sources.group_note.noUrl"
+msgstr "no download link, or only links to old versions"
+
+msgid "sources.group_note.repeated"
+msgstr "the same entry listed again"
+
+msgid "sources.group_note.other"
+msgstr "no id or name, or points to a feed no catalog lists"
+
+msgid "sources.reason.noId"
+msgstr "No id"
+
+msgid "sources.reason.noName"
+msgstr "No name"
+
+msgid "sources.reason.noUrl"
+msgstr "No link"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Only links to old versions"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Points to no entry"
+
+msgid "sources.reason.repeated"
+msgstr "Repeated"
+
+msgid "sources.reason.unreadable"
+msgstr "Could not be read"
+
+msgid "sources.reason.danglingReference"
+msgstr "Points to a feed no catalog lists"
+
+msgid "sources.reason.spec"
+msgstr "{spec} data"
+
+msgid "sources.col.catalog"
+msgstr "Catalog"
+
+msgid "sources.col.reason"
+msgstr "Reason"
+
+msgid "sources.col.entries"
+msgstr "Entries"
+
+msgid "sources.col.listed"
+msgstr "Listed"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} of its {total} entry ({share})"
+msgstr[1] "{count} of its {total} entries ({share})"
+
