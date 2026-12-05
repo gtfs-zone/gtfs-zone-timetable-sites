@@ -56,6 +56,41 @@
 </div>
 </section>
 {% endif %}
+{% if stats.accounting %}
+<section class="viz flex flex-col gap-3">
+<h2 class="text-xl font-semibold">{{ t("sources.accounted_title") }}</h2>
+<p class="text-sm text-base-content/70">{{ t("sources.accounted_note") }}</p>
+<ul class="list-disc pl-6 text-sm">
+{% for group in stats.groups %}<li><span class="viz-swatch" style="background:var(--entry-{{ group }})"></span><b>{{ t("sources.group." ~ group) }}</b>: {{ t("sources.group_note." ~ group) }}</li>
+{% endfor %}
+</ul>
+<div class="rounded-box bg-base-100 p-4 shadow-sm">
+<div class="viz-chart viz-reach">
+{% for row in stats.accounting %}
+<div class="viz-row">
+<span class="viz-label">{{ row.name.name }}</span>
+<span class="viz-bar">{% for seg in row.segments %}<span class="viz-seg{% if loop.last %} last{% endif %}" style="width:{{ seg.width }}%;background:var(--entry-{{ seg.key }})" tabindex="0"><span class="viz-tip" role="tooltip"><b>{{ row.name.name }}: {{ t("sources.group." ~ seg.key) }}</b><br>{{ t("sources.accounted_tip", n=row.read, count=seg.entries | number, total=row.read | number, share=(seg.entries / row.read) | percent) }}{% set reasons = row.reasons | selectattr("group", "equalto", seg.key) | list %}{% if reasons %}<span class="viz-tip-levels">{% for reason in reasons %}<span>{{ t("sources.reason." ~ reason.key, spec=reason.spec) }}</span><span>{{ reason.entries | number }}</span>{% endfor %}</span>{% endif %}</span></span>{% endfor %}</span>
+<span class="viz-total">{{ row.read | number }}</span>
+</div>
+{% endfor %}
+</div>
+<details class="mt-2 text-sm">
+<summary class="cursor-pointer">{{ t("sources.accounted_table") }}</summary>
+<table class="table table-sm mt-2">
+<thead><tr><th>{{ t("sources.col.catalog") }}</th><th>{{ t("sources.col.reason") }}</th><th class="text-right">{{ t("sources.col.entries") }}</th></tr></thead>
+<tbody>
+{% for row in stats.accounting %}
+<tr><th rowspan="{{ row.reasons | length + 2 }}">{{ row.name.name }}</th><td>{{ t("sources.col.listed") }}</td><td class="text-right">{{ row.read | number }}</td></tr>
+<tr><td><span class="viz-swatch" style="background:var(--entry-kept)"></span>{{ t("sources.group.kept") }}</td><td class="text-right">{{ (row.segments | selectattr("key", "equalto", "kept") | map(attribute="entries") | first) | default(0) | number }}</td></tr>
+{% for reason in row.reasons %}<tr><td><span class="viz-swatch" style="background:var(--entry-{{ reason.group }})"></span>{{ t("sources.reason." ~ reason.key, spec=reason.spec) }}</td><td class="text-right">{{ reason.entries | number }}</td></tr>
+{% endfor %}
+{% endfor %}
+</tbody>
+</table>
+</details>
+</div>
+</section>
+{% endif %}
 {% endblock %}
 {% block footer %}
 {% set source_stats %}<a class="link" href="https://data.gtfs.zone/source-stats.json" target="_blank" rel="noopener">source-stats.json</a>{% endset %}

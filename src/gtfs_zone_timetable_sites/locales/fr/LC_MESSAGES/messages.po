@@ -1202,3 +1202,87 @@ msgstr "En cours"
 
 msgid "sources.level_note.current"
 msgstr "lu, et le service circule aujourd'hui ou plus tard"
+
+msgid "sources.accounted_title"
+msgstr "Chaque entrée comptée"
+
+msgid "sources.accounted_note"
+msgstr "Chaque barre représente tout ce qu'un catalogue liste. Les entrées retenues sont dans les flux ci-dessus ; les autres sont écartées :"
+
+msgid "sources.accounted_table"
+msgstr "Nombre par motif"
+
+msgid "sources.group.kept"
+msgstr "Retenues"
+
+msgid "sources.group.notGtfs"
+msgstr "Pas du GTFS"
+
+msgid "sources.group.noUrl"
+msgstr "Pas de lien actuel"
+
+msgid "sources.group.repeated"
+msgstr "Répétées"
+
+msgid "sources.group.other"
+msgstr "Autres"
+
+msgid "sources.group_note.kept"
+msgstr "listées avec un lien et utilisées"
+
+msgid "sources.group_note.notGtfs"
+msgstr "vélos en libre-service (GBFS), données SIRI ou NeTEx"
+
+msgid "sources.group_note.noUrl"
+msgstr "pas de lien de téléchargement, ou seulement des liens vers d'anciennes versions"
+
+msgid "sources.group_note.repeated"
+msgstr "la même entrée listée une seconde fois"
+
+msgid "sources.group_note.other"
+msgstr "pas d'identifiant ni de nom, ou renvoie à un flux qu'aucun catalogue ne liste"
+
+msgid "sources.reason.noId"
+msgstr "Pas d'identifiant"
+
+msgid "sources.reason.noName"
+msgstr "Pas de nom"
+
+msgid "sources.reason.noUrl"
+msgstr "Pas de lien"
+
+msgid "sources.reason.noCurrentUrl"
+msgstr "Seulement des liens vers d'anciennes versions"
+
+msgid "sources.reason.noReferenceId"
+msgstr "Ne renvoie à aucune entrée"
+
+msgid "sources.reason.repeated"
+msgstr "Répétée"
+
+msgid "sources.reason.unreadable"
+msgstr "Illisible"
+
+msgid "sources.reason.danglingReference"
+msgstr "Renvoie à un flux qu'aucun catalogue ne liste"
+
+msgid "sources.reason.spec"
+msgstr "Données {spec}"
+
+msgid "sources.col.catalog"
+msgstr "Catalogue"
+
+msgid "sources.col.reason"
+msgstr "Motif"
+
+msgid "sources.col.entries"
+msgstr "Entrées"
+
+msgid "sources.col.listed"
+msgstr "Listées"
+
+msgid "sources.accounted_tip"
+msgid_plural "sources.accounted_tip"
+msgstr[0] "{count} sur {total} entrée ({share})"
+msgstr[1] "{count} sur {total} entrées ({share})"
+
