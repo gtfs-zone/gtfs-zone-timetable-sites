@@ -1,5 +1,6 @@
 """build_site: the only entry point from a GTFS zip to a site's files."""
 
+import gzip
 import hashlib
 import json
 import re
@@ -77,6 +78,7 @@ from gtfs_zone_timetable_sites.i18n import (
 from gtfs_zone_timetable_sites.languages import feed_languages, translate
 from gtfs_zone_timetable_sites.maps.geo import (
     SystemRoute,
+    feed_lines,
     route_data,
     shape_points,
     system_data,
@@ -768,11 +770,26 @@ def build_site(
         # Why the feed's fares could not be read, when they could not.
         **({"faresError": fares_error} if fares_error else {}),
     )
+    if site.feed:
+        lines = feed_lines(
+            feed,
+            [
+                (rt.route.route_id, view.colors[0], view.state == "expired")
+                for rt, view in zip(timetables, routes, strict=True)
+            ],
+            site.feed,
+        )
+        if lines:
+            files[LINES_FILE] = gzip.compress(lines, mtime=0)
     files["style.css"] = asset("style.css")
     files["map.js"] = asset("map.js")
     files["logo.svg"] = asset("logo.svg")
     return files
 
+
+# The site's route lines for the root globe (gzipped GeoJSONSeq, see
+# `feed_lines`); the pipeline stores it outside the site's pages.
+LINES_FILE = "lines.geojsonl.gz"
 
 # JSON safe to put inside a <script> element.
 script_json = compact_json

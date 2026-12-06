@@ -1,6 +1,8 @@
 """Route and system map data for map.js: simplified lines as [lon, lat]
-arrays, numbered stops, and routes deduplicated by geometry."""
+arrays, numbered stops, and routes deduplicated by geometry. Also the feed's
+route lines as GeoJSONSeq for the root page's globe."""
 
+import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -188,6 +190,63 @@ def route_paths(feed: Feed, tables: Sequence[Timetable]) -> list[tuple[Point, ..
         if path:
             paths.append(path)
     return [p for p in paths if p]
+
+
+def feed_lines(
+    feed: Feed, routes: Sequence[tuple[str, str, bool]], feed_id: str
+) -> bytes:
+    """GeoJSONSeq of the lines of `routes` ((route_id, RRGGBB, expired)
+    triples) over all of the feed's trips: each route's distinct shapes (`s`
+    1), then the distinct stop sequences of its trips without one (`s` 0), as
+    [lon, lat] at DIGITS places. Properties: `f` the feed id, `c` the #RRGGBB
+    color, `e` 1 for an expired route. A line with fewer than two distinct
+    points is left out."""
+    trips_by_route: dict[str, list[str]] = {}
+    for trip in feed.trips.values():
+        trips_by_route.setdefault(trip.route_id, []).append(trip.trip_id)
+    out = []
+    for route_id, color, expired in routes:
+        shape_ids: dict[str, None] = {}
+        sequences: dict[tuple[str, ...], None] = {}
+        for trip_id in trips_by_route.get(route_id, ()):
+            shape_id = feed.trips[trip_id].shape_id
+            if shape_id in feed.shapes:
+                shape_ids[shape_id] = None
+            else:
+                stops = tuple(st.stop_id for st in feed.stop_times.get(trip_id, ()))
+                sequences[stops] = None
+        paths = [(feed.shapes[shape_id], 1) for shape_id in shape_ids]
+        for sequence in sequences:
+            points = (feed.stops.get(stop_id) for stop_id in sequence)
+            path = tuple(
+                (p.lat, p.lon)
+                for p in points
+                if p is not None and p.lat is not None and p.lon is not None
+            )
+            paths.append((path, 0))
+        seen: set[tuple[Point, ...]] = set()
+        for path, shaped in paths:
+            line: list[Point] = []
+            for lat, lon in path:
+                point = (round(lon, DIGITS), round(lat, DIGITS))
+                if not line or line[-1] != point:
+                    line.append(point)
+            key = tuple(line)
+            if len(line) < 2 or key in seen:
+                continue
+            seen.add(key)
+            feature = {
+                "type": "Feature",
+                "properties": {
+                    "f": feed_id,
+                    "c": f"#{color}",
+                    "s": shaped,
+                    "e": int(expired),
+                },
+                "geometry": {"type": "LineString", "coordinates": line},
+            }
+            out.append(json.dumps(feature, separators=(",", ":")))
+    return "".join(f"{line}\n" for line in out).encode()
 
 
 def table_stops(tables: Sequence[Timetable]) -> tuple[list[str], set[str]]:
