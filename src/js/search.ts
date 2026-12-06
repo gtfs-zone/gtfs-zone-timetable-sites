@@ -9,6 +9,7 @@ import {
   realtimeRoles,
 } from 'gtfs-zone-web-common/gtfs/feed-catalog';
 import { FeedMatcher } from 'gtfs-zone-web-common/gtfs/feed-search';
+import { GLOBE_FILTER, type GlobeFilter } from './globe';
 import { LANG, t } from './text';
 
 // Results shown at first, and added by each "Show more"
@@ -133,6 +134,9 @@ function resultItem(index: number, catalog: Catalog, root: string): HTMLLIElemen
   return li;
 }
 
+const showOnGlobe = (found: GlobeFilter) =>
+  document.dispatchEvent(new CustomEvent<GlobeFilter>(GLOBE_FILTER, { detail: found }));
+
 function initCatalogSearch(box: HTMLElement): void {
   const input = box.querySelector<HTMLInputElement>('input[type=search]')!;
   const results = box.querySelector<HTMLUListElement>('.search-results')!;
@@ -190,6 +194,7 @@ function initCatalogSearch(box: HTMLElement): void {
       found = [];
       status.textContent = '';
       draw();
+      showOnGlobe(null);
       return;
     }
     status.textContent = t('root.loading');
@@ -215,6 +220,7 @@ function initCatalogSearch(box: HTMLElement): void {
     });
     status.textContent = found.length ? t('root.feeds', { n: found.length }) : t('root.no_feeds');
     draw();
+    showOnGlobe(found);
   };
 
   const start = readFilters();

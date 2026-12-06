@@ -32,12 +32,9 @@
 <ul class="search-results list rounded-box bg-base-100 shadow-sm" id="search-results" hidden></ul>
 <button class="search-more btn self-center" type="button" hidden>{{ t("root.show_more") }}</button>
 </div>
-<section class="card area bg-base-100 shadow-sm" data-src="{{ root }}world.json" data-key="key" data-href="{{ root }}countries/{}/">
+<section class="card globe bg-base-100 shadow-sm" data-src="{{ root }}routes.pmtiles">
 <div class="card-body p-2">
-<div class="relative">
-<div class="area-map" role="region" aria-label="{{ t("root.map") }}"></div>
-<p class="map-cap" hidden></p>
-</div>
+<div class="area-map globe-map" role="region" aria-label="{{ t("root.map") }}"></div>
 </div>
 </section>
 <ul class="list rounded-box bg-base-100 shadow-sm">
