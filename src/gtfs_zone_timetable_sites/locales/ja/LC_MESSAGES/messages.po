@@ -807,6 +807,9 @@ msgid "root.feeds"
 msgid_plural "root.feeds"
 msgstr[0] "{n}件のフィード"
 
+msgid "root.no_shapes"
+msgstr "shapes のない路線も表示"
+
 msgid "root.no_feeds"
 msgstr "該当するフィードはありません"
 

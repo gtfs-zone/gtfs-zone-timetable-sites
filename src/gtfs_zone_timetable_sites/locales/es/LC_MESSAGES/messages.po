@@ -839,6 +839,9 @@ msgid_plural "root.feeds"
 msgstr[0] "{n} feed"
 msgstr[1] "{n} feeds"
 
+msgid "root.no_shapes"
+msgstr "Mostrar rutas sin shapes"
+
 msgid "root.no_feeds"
 msgstr "Ningún feed coincide"
 

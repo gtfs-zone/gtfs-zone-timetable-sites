@@ -841,6 +841,9 @@ msgstr[0] "{n} feed"
 msgstr[1] "{n} feedy"
 msgstr[2] "{n} feedów"
 
+msgid "root.no_shapes"
+msgstr "Pokaż linie bez shapes"
+
 msgid "root.no_feeds"
 msgstr "Brak pasujących feedów"
 

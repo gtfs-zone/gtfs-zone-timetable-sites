@@ -34,6 +34,10 @@
 </div>
 <section class="card globe bg-base-100 shadow-sm" data-src="{{ root }}routes.pmtiles">
 <div class="card-body p-2">
+<label class="label min-h-11 cursor-pointer gap-2 self-end px-2">
+<input class="toggle toggle-sm" type="checkbox" name="no-shapes">
+<span>{{ t("root.no_shapes") }}</span>
+</label>
 <div class="area-map globe-map" role="region" aria-label="{{ t("root.map") }}"></div>
 </div>
 </section>

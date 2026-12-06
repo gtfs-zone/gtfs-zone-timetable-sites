@@ -1,5 +1,6 @@
 // The root page's globe: every feed's route lines from routes.pmtiles over
-// the OpenFreeMap basemap, filtered to the catalog search's results.
+// the OpenFreeMap basemap, filtered to the catalog search's results. Lines
+// from stop positions (feature property s = 0) show only when the toggle is on.
 
 import { isDark, type MapLibre, maplibreWithPmtiles } from './maplibre';
 import { whenNear } from './text';
@@ -14,11 +15,14 @@ const styleUrl = () => (isDark() ? STYLES.dark : STYLES.light);
 export type GlobeFilter = number[] | null;
 export const GLOBE_FILTER = 'globefilter';
 
-function lineFilter(found: GlobeFilter): unknown {
-  return found ? ['in', ['get', 'f'], ['literal', found]] : true;
+function lineFilter(found: GlobeFilter, noShapes: boolean): unknown {
+  const parts: unknown[] = [];
+  if (found) parts.push(['in', ['get', 'f'], ['literal', found]]);
+  if (!noShapes) parts.push(['==', ['get', 's'], 1]);
+  return ['all', ...parts];
 }
 
-function addRoutes(map: MapLibre, url: string, found: GlobeFilter): void {
+function addRoutes(map: MapLibre, url: string, filter: unknown): void {
   map.setProjection({ type: 'globe' });
   map.addSource('routes', { type: 'vector', url: `pmtiles://${url}` });
   map.addLayer({
@@ -26,7 +30,7 @@ function addRoutes(map: MapLibre, url: string, found: GlobeFilter): void {
     type: 'line',
     source: 'routes',
     'source-layer': 'routes',
-    filter: lineFilter(found),
+    filter,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': ['get', 'c'],
@@ -47,15 +51,19 @@ async function initGlobe(el: HTMLElement, filter: () => GlobeFilter): Promise<vo
     attributionControl: { compact: true },
   });
   map.addControl(new L.NavigationControl({ visualizePitch: true }), 'top-right');
-  const draw = () => addRoutes(map, url, filter());
+  const toggle = el.querySelector<HTMLInputElement>('input[name=no-shapes]');
+  const current = () => lineFilter(filter(), toggle?.checked ?? false);
+  const refilter = () => {
+    if (map.getLayer('routes')) map.setFilter('routes', current());
+  };
+  const draw = () => addRoutes(map, url, current());
   map.once('style.load', draw);
   document.addEventListener('themechange', () => {
     map.once('style.load', draw);
     map.setStyle(styleUrl(), { diff: false });
   });
-  document.addEventListener(GLOBE_FILTER, () => {
-    if (map.getLayer('routes')) map.setFilter('routes', lineFilter(filter()));
-  });
+  document.addEventListener(GLOBE_FILTER, refilter);
+  toggle?.addEventListener('change', refilter);
 }
 
 export function initGlobes(): void {
