@@ -832,6 +832,9 @@ msgstr[1] "{n} feed"
 msgid "root.no_shapes"
 msgstr "Mostra le linee senza shapes"
 
+msgid "root.expired_routes"
+msgstr "Mostra le linee scadute"
+
 msgid "root.no_feeds"
 msgstr "Nessun feed corrisponde"
 

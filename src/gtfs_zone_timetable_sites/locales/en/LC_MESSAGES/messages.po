@@ -833,6 +833,9 @@ msgstr[1] "{n} feeds"
 msgid "root.no_shapes"
 msgstr "Show routes without shapes"
 
+msgid "root.expired_routes"
+msgstr "Show expired routes"
+
 msgid "root.no_feeds"
 msgstr "No feeds match"
 

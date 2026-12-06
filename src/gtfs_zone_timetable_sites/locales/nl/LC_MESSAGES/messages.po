@@ -833,6 +833,9 @@ msgstr[1] "{n} feeds"
 msgid "root.no_shapes"
 msgstr "Lijnen zonder shapes tonen"
 
+msgid "root.expired_routes"
+msgstr "Verlopen lijnen tonen"
+
 msgid "root.no_feeds"
 msgstr "Geen feeds gevonden"
 

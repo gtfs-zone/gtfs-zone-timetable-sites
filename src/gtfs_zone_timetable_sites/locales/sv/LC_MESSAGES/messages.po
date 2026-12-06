@@ -833,6 +833,9 @@ msgstr[1] "{n} flöden"
 msgid "root.no_shapes"
 msgstr "Visa linjer utan shapes"
 
+msgid "root.expired_routes"
+msgstr "Visa utgångna linjer"
+
 msgid "root.no_feeds"
 msgstr "Inga matchande flöden"
 

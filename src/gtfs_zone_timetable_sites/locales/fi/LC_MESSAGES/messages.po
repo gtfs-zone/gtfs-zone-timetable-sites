@@ -829,6 +829,9 @@ msgstr[1] "{n} syötettä"
 msgid "root.no_shapes"
 msgstr "Näytä linjat ilman shapes-tietoja"
 
+msgid "root.expired_routes"
+msgstr "Näytä päättyneet linjat"
+
 msgid "root.no_feeds"
 msgstr "Ei vastaavia syötteitä"
 
