@@ -1,6 +1,7 @@
 // The root page's globe: every feed's route lines from routes.pmtiles over
 // the OpenFreeMap basemap, filtered to the catalog search's results. Lines
-// from stop positions (feature property s = 0) show only when the toggle is on.
+// from stop positions (feature property s = 0) and of expired routes (e = 1)
+// show only when their toggle is on.
 
 import { isDark, type MapLibre, maplibreWithPmtiles } from './maplibre';
 import { whenNear } from './text';
@@ -15,10 +16,11 @@ const styleUrl = () => (isDark() ? STYLES.dark : STYLES.light);
 export type GlobeFilter = number[] | null;
 export const GLOBE_FILTER = 'globefilter';
 
-function lineFilter(found: GlobeFilter, noShapes: boolean): unknown {
+function lineFilter(found: GlobeFilter, noShapes: boolean, expired: boolean): unknown {
   const parts: unknown[] = [];
   if (found) parts.push(['in', ['get', 'f'], ['literal', found]]);
   if (!noShapes) parts.push(['==', ['get', 's'], 1]);
+  if (!expired) parts.push(['!=', ['get', 'e'], 1]);
   return ['all', ...parts];
 }
 
@@ -51,8 +53,11 @@ async function initGlobe(el: HTMLElement, filter: () => GlobeFilter): Promise<vo
     attributionControl: { compact: true },
   });
   map.addControl(new L.NavigationControl({ visualizePitch: true }), 'top-right');
-  const toggle = el.querySelector<HTMLInputElement>('input[name=no-shapes]');
-  const current = () => lineFilter(filter(), toggle?.checked ?? false);
+  const toggle = (name: string) => el.querySelector<HTMLInputElement>(`input[name=${name}]`);
+  const noShapes = toggle('no-shapes');
+  const expired = toggle('expired');
+  const current = () =>
+    lineFilter(filter(), noShapes?.checked ?? false, expired?.checked ?? false);
   const refilter = () => {
     if (map.getLayer('routes')) map.setFilter('routes', current());
   };
@@ -63,7 +68,8 @@ async function initGlobe(el: HTMLElement, filter: () => GlobeFilter): Promise<vo
     map.setStyle(styleUrl(), { diff: false });
   });
   document.addEventListener(GLOBE_FILTER, refilter);
-  toggle?.addEventListener('change', refilter);
+  noShapes?.addEventListener('change', refilter);
+  expired?.addEventListener('change', refilter);
 }
 
 export function initGlobes(): void {

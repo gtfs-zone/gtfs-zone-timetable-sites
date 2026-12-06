@@ -831,6 +831,9 @@ msgstr[1] "{n} flux"
 msgid "root.no_shapes"
 msgstr "Afficher les lignes sans shapes"
 
+msgid "root.expired_routes"
+msgstr "Afficher les lignes expirées"
+
 msgid "root.no_feeds"
 msgstr "Aucun flux ne correspond"
 

@@ -842,6 +842,9 @@ msgstr[1] "{n} feeds"
 msgid "root.no_shapes"
 msgstr "Mostrar rutas sin shapes"
 
+msgid "root.expired_routes"
+msgstr "Mostrar rutas caducadas"
+
 msgid "root.no_feeds"
 msgstr "Ningún feed coincide"
 
