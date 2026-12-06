@@ -190,6 +190,7 @@
 /* Country and region choropleths on the root pages */
 .area-map { aspect-ratio: 2 / 1; max-height: 28rem; width: 100%; border-radius: var(--radius-box); overflow: hidden; }
 .area[data-key="id"] .area-map { aspect-ratio: 4 / 3; }
+.globe-map { aspect-ratio: 4 / 3; max-height: 36rem; }
 /* Search hides list items and sections whose classes set a display */
 .site-section[hidden], .site-section li[hidden], .list[hidden] { display: none; }
 .map-cap {

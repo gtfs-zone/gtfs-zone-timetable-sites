@@ -7,6 +7,7 @@ import gzip
 import io
 import json
 import logging
+import re
 import shutil
 import socket
 import subprocess
@@ -305,6 +306,29 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def send_head(self) -> BinaryIO | None:
+        """One byte range of a file when the request asks for it, as the
+        bucket serves it (routes.pmtiles is read in ranges)."""
+        match = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        path = Path(self.translate_path(self.path))
+        if not match or not path.is_file():
+            return super().send_head()
+        size = path.stat().st_size
+        start = int(match[1])
+        end = min(int(match[2]) if match[2] else size - 1, size - 1)
+        if start > end:
+            self.send_error(416)
+            return None
+        with path.open("rb") as source:
+            source.seek(start)
+            body = source.read(end - start + 1)
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        return io.BytesIO(body)
 
     def send_error(
         self, code: int, message: str | None = None, explain: str | None = None
