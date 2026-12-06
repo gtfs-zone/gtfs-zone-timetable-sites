@@ -1,10 +1,12 @@
+import gzip
 import json
 import re
 from datetime import date
 
 from conftest import fixture_files, make_zip
 
-from gtfs_zone_timetable_sites.build import build_site, script_json
+from gtfs_zone_timetable_sites.build import LINES_FILE, build_site, script_json
+from gtfs_zone_timetable_sites.colors import route_color
 from gtfs_zone_timetable_sites.config import CatalogFeed, Site
 from gtfs_zone_timetable_sites.maps.geo import lines_of, simplify, tolerance
 
@@ -132,6 +134,59 @@ def test_system_map_shares_lines_and_lists_transfers():
     ]
     assert {name for *_, name, _ in system["stops"]} >= {"Alpha", "Delta"}
     assert all(owners == [0, 1] for *_, owners in system["stops"])
+
+
+def globe_lines(files: dict[str, str], feed: str | None = "f-0000000001") -> list:
+    site = Site(slug="test", feed=feed, url="https://example.org/g.zip")
+    built = build_site(make_zip(files), site, today=MONDAY)
+    if LINES_FILE not in built:
+        return []
+    body = gzip.decompress(built[LINES_FILE]).decode()
+    return [json.loads(line) for line in body.splitlines()]
+
+
+def test_globe_lines_are_shapes_then_stop_sequences_of_unshaped_trips():
+    files = with_shape(fixture_files("branching"))
+    # Only north1 keeps its shape.
+    head, *rows = files["trips.txt"].splitlines()
+    files["trips.txt"] = "\n".join(
+        [head, *(r if r.startswith("R,DAILY,north1,") else r[:-1] for r in rows)]
+    )
+    lines = globe_lines(files)
+    assert lines[0]["geometry"]["coordinates"] == [
+        [-73.0, 42.0],
+        [-73.6, 42.0],
+        [-73.6, 42.6],
+    ]
+    assert [line["properties"]["s"] for line in lines] == [1] + [0] * (len(lines) - 1)
+    stop_lines = [tuple(map(tuple, line["geometry"]["coordinates"])) for line in lines]
+    assert len(lines) > 2 and len(set(stop_lines)) == len(lines)
+    assert {json.dumps(line["properties"], sort_keys=True) for line in lines} >= {
+        json.dumps(
+            {"c": f"#{route_color('R', None)}", "e": 0, "f": "f-0000000001", "s": 0}
+        )
+    }
+    assert all(line["geometry"]["type"] == "LineString" for line in lines)
+
+
+def test_globe_lines_take_the_route_color():
+    files = fixture_files("branching")
+    files["routes.txt"] = (
+        "route_id,route_short_name,route_long_name,route_type,route_color\n"
+        "R,4,Forks,3,AA0000\n"
+    )
+    assert {line["properties"]["c"] for line in globe_lines(files)} == {"#AA0000"}
+
+
+def test_globe_lines_mark_expired_routes():
+    files = fixture_files("branching")
+    files["calendar.txt"] = files["calendar.txt"].replace("20261231", "20260201")
+    lines = globe_lines(files)
+    assert lines and {line["properties"]["e"] for line in lines} == {1}
+
+
+def test_globe_lines_need_a_feed_id():
+    assert globe_lines(fixture_files("branching"), feed=None) == []
 
 
 def test_map_none_leaves_map_data_out():
