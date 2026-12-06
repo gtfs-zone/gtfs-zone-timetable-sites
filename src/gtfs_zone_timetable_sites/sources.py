@@ -24,7 +24,7 @@ LEVELS = ("realtime", "neverUp", "notRead", "readFailed", "ended", "current")
 # in bar order. Each exclusion reason folds into one group; `spec:<spec>`
 # reasons are notGtfs, an unknown reason is other.
 GROUPS = ("kept", "notGtfs", "noUrl", "repeated", "other")
-REASON_GROUPS = {"noUrl": "noUrl", "noCurrentUrl": "noUrl", "repeated": "repeated"}
+REASON_GROUPS = {"noUrl": "noUrl", "repeated": "repeated"}
 
 
 def catalog_name(key: str) -> dict:

@@ -1221,7 +1221,7 @@ msgid "sources.group.notGtfs"
 msgstr "Geen GTFS"
 
 msgid "sources.group.noUrl"
-msgstr "Geen actuele link"
+msgstr "Geen link"
 
 msgid "sources.group.repeated"
 msgstr "Herhaald"
@@ -1230,13 +1230,13 @@ msgid "sources.group.other"
 msgstr "Overig"
 
 msgid "sources.group_note.kept"
-msgstr "vermeld met een link en gebruikt"
+msgstr "vermeld en gebruikt"
 
 msgid "sources.group_note.notGtfs"
 msgstr "deelfietsen (GBFS), SIRI- of NeTEx-gegevens"
 
 msgid "sources.group_note.noUrl"
-msgstr "geen downloadlink, of alleen links naar oude versies"
+msgstr "geen downloadlink"
 
 msgid "sources.group_note.repeated"
 msgstr "dezelfde vermelding nog een keer"
@@ -1252,9 +1252,6 @@ msgstr "Geen naam"
 
 msgid "sources.reason.noUrl"
 msgstr "Geen link"
-
-msgid "sources.reason.noCurrentUrl"
-msgstr "Alleen links naar oude versies"
 
 msgid "sources.reason.noReferenceId"
 msgstr "Verwijst naar geen vermelding"

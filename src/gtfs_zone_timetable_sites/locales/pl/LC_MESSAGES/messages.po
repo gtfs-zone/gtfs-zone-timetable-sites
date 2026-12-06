@@ -1244,7 +1244,7 @@ msgid "sources.group.notGtfs"
 msgstr "Nie GTFS"
 
 msgid "sources.group.noUrl"
-msgstr "Brak aktualnego linku"
+msgstr "Brak linku"
 
 msgid "sources.group.repeated"
 msgstr "Powtórzone"
@@ -1253,13 +1253,13 @@ msgid "sources.group.other"
 msgstr "Inne"
 
 msgid "sources.group_note.kept"
-msgstr "wymienione z linkiem i użyte"
+msgstr "wymienione i użyte"
 
 msgid "sources.group_note.notGtfs"
 msgstr "rowery miejskie (GBFS), dane SIRI lub NeTEx"
 
 msgid "sources.group_note.noUrl"
-msgstr "brak linku do pobrania albo tylko linki do starych wersji"
+msgstr "brak linku do pobrania"
 
 msgid "sources.group_note.repeated"
 msgstr "ten sam wpis wymieniony ponownie"
@@ -1275,9 +1275,6 @@ msgstr "Brak nazwy"
 
 msgid "sources.reason.noUrl"
 msgstr "Brak linku"
-
-msgid "sources.reason.noCurrentUrl"
-msgstr "Tylko linki do starych wersji"
 
 msgid "sources.reason.noReferenceId"
 msgstr "Nie wskazuje żadnego wpisu"
