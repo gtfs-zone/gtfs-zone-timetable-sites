@@ -830,6 +830,9 @@ msgid_plural "root.feeds"
 msgstr[0] "{n} flöde"
 msgstr[1] "{n} flöden"
 
+msgid "root.no_shapes"
+msgstr "Visa linjer utan shapes"
+
 msgid "root.no_feeds"
 msgstr "Inga matchande flöden"
 

@@ -828,6 +828,9 @@ msgid_plural "root.feeds"
 msgstr[0] "{n} flux"
 msgstr[1] "{n} flux"
 
+msgid "root.no_shapes"
+msgstr "Afficher les lignes sans shapes"
+
 msgid "root.no_feeds"
 msgstr "Aucun flux ne correspond"
 

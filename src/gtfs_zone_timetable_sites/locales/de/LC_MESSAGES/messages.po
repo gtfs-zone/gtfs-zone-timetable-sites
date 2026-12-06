@@ -837,6 +837,9 @@ msgid_plural "root.feeds"
 msgstr[0] "{n} Feed"
 msgstr[1] "{n} Feeds"
 
+msgid "root.no_shapes"
+msgstr "Linien ohne Shapes anzeigen"
+
 msgid "root.no_feeds"
 msgstr "Keine passenden Feeds"
 
