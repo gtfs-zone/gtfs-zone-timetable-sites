@@ -1,5 +1,6 @@
-// The root page's globe: every feed's route lines from routes.pmtiles over
-// the OpenFreeMap basemap, filtered to the catalog search's results. Lines
+// The root page's globe: every site's route lines from routes.pmtiles (feature
+// property f = the site's slug) over the OpenFreeMap basemap, filtered to the
+// catalog search's results. Lines
 // from stop positions (feature property s = 0) and of expired routes (e = 1)
 // show only when their toggle is on.
 
@@ -12,8 +13,8 @@ const STYLES = {
 };
 const styleUrl = () => (isDark() ? STYLES.dark : STYLES.light);
 
-/** Feed indexes into search.json the layer shows; null shows every feed. */
-export type GlobeFilter = number[] | null;
+/** Slugs of the sites the layer shows; null shows every site. */
+export type GlobeFilter = string[] | null;
 export const GLOBE_FILTER = 'globefilter';
 
 function lineFilter(found: GlobeFilter, noShapes: boolean, expired: boolean): unknown {

@@ -9,10 +9,14 @@ feeds that have no site, and then rewrites the bucket root from every shard's
 file, so the root is current after every run. The Gatus heartbeat is pushed
 once nearly every site has been built today, not counting feeds known to be
 unusable.
+
+Once every shard has run since the last `routes_tiles`, that asset tiles every
+site's route lines into the root globe's routes.pmtiles.
 """
 
 import functools
 import os
+import tempfile
 from collections import Counter
 from datetime import date
 from importlib.metadata import version
@@ -24,12 +28,14 @@ from dagster import (
     AssetKey,
     AutomationCondition,
     AutomationConditionSensorDefinition,
+    DagsterEventType,
     DefaultSensorStatus,
     Definitions,
     MaterializeResult,
     MetadataValue,
     RunRequest,
     SensorEvaluationContext,
+    SkipReason,
     StaticPartitionsDefinition,
     asset,
     define_asset_job,
@@ -71,6 +77,7 @@ from gtfs_zone_timetable_sites.pipeline.publish import (
     run_shard,
     stored_entries,
 )
+from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, publish_routes
 from gtfs_zone_timetable_sites.pipeline.worker import publish_one
 
 CONFIG = load_config(
@@ -212,6 +219,17 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
     )
 
 
+@asset(deps=[site_pages])
+def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
+    """Tile every built site's route lines into the root's routes.pmtiles."""
+    bucket = Bucket(BucketSettings.from_env())
+    with tempfile.TemporaryDirectory() as work:
+        stats = publish_routes(bucket, Path(work))
+    return MaterializeResult(
+        metadata=stats | {"routes": MetadataValue.url(f"{BASE_URL}/{ROUTES}")}
+    )
+
+
 # The Dagster instance runs one `gtfs.zone/memory: heavy` run at a time, so a
 # shard never overlaps a crimes run on the node.
 HEAVY = {"gtfs.zone/memory": "heavy"}
@@ -222,6 +240,10 @@ sites_job = define_asset_job(
     partitions_def=shard_partitions,
     tags=HEAVY,
 )
+
+
+# Heavy: tippecanoe peaks at about 1.3 GB beside the code server.
+routes_job = define_asset_job("routes", selection=[routes_tiles], tags=HEAVY)
 
 
 # Requests every shard after each new published_artifacts materialization, one
@@ -244,8 +266,28 @@ def new_version(context: SensorEvaluationContext) -> list[RunRequest]:
     ]
 
 
+# Tiles the routes once every shard has been materialized since the last
+# tiles: about once a day, after the shards that follow the catalog run.
+@sensor(
+    job=routes_job,
+    minimum_interval_seconds=600,
+    default_status=DefaultSensorStatus.RUNNING,
+)
+def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
+    shards = context.instance.get_latest_storage_id_by_partition(
+        site_pages.key, DagsterEventType.ASSET_MATERIALIZATION
+    )
+    if set(shards) != set(KEYS):
+        return SkipReason("not every shard has been built")
+    built = min(shards.values())
+    last = context.instance.fetch_materializations(routes_tiles.key, limit=1)
+    if last.records and last.records[0].storage_id > built:
+        return SkipReason("tiles are newer than a shard")
+    return RunRequest(run_key=f"routes-{built}")
+
+
 defs = Definitions(
-    assets=[site_pages],
-    jobs=[sites_job],
-    sensors=[after_catalog, new_version],
+    assets=[site_pages, routes_tiles],
+    jobs=[sites_job, routes_job],
+    sensors=[after_catalog, new_version, after_shards],
 )

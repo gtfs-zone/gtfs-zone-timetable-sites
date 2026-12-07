@@ -34,6 +34,7 @@ uv run timetable-sites build --site columbia-county         # rebuild dist/colum
 uv run timetable-sites build --site columbia-county --zip feed.zip   # use a local zip
 uv run timetable-sites serve                                 # serve dist/ on the LAN, port 8000
 uv run timetable-sites sizes                                 # largest built pages, gzip and raw
+uv run timetable-sites routes                                # tile dist/'s site lines into dist/routes.pmtiles (needs tippecanoe)
 ```
 
 ### Page text
@@ -146,6 +147,12 @@ index, a page per country, a sitemap index over one sitemap per shard,
 `robots.txt`, `error.html`), deleting sites no longer resolved unless the site
 count fell by more than 20%. A Gatus heartbeat is pushed once 95% of sites have
 been built that day, not counting feeds known to be unusable.
+
+Each built site's route lines are kept at `_lines/<slug>.geojsonl.gz`. Once
+every shard has been materialized since the last tiles, the `after_shards`
+sensor runs `routes_tiles`: it pipes every site's lines, with `f` set to the
+site's slug, through tippecanoe (z0-z10) and uploads `routes.pmtiles` to the
+bucket root for the root page's globe. The image builds tippecanoe from source.
 
 The content report `_content/<nn>.json`, listed in `_content/index.json`, holds
 per site the outcome of its last download (`ok`, `not_zip`, `missing_files`,

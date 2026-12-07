@@ -7,7 +7,7 @@ and commits its digest into `gtfs-zone-infra/gtfs`; pushes to `main` do not depl
 
 ## Commands
 
-The `timetable-sites` CLI (`dev`, `build`, `dump`, `serve`, `sizes`) and the
+The `timetable-sites` CLI (`dev`, `build`, `dump`, `serve`, `sizes`, `routes`) and the
 pipeline's env vars are in [README.md](README.md).
 
 ```bash
@@ -43,7 +43,7 @@ pnpm run build:mo             # compile locales/*/LC_MESSAGES/messages.po (the C
 | `templates/` | Page templates and CSS (Tailwind + daisyUI, `style.css` built by `pnpm run build:css` and committed) |
 | `tests/fixtures/<name>/` | Synthetic GTFS feeds as text files, zipped by `fixture_zip` |
 | `cli.py` | `timetable-sites build`, `dump`, `sizes`, `serve` and `dev`; downloads and writes files locally, with the root pages built as in the bucket |
-| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers, shard file and content report, skip known-bad feeds, rewrite the root, Gatus heartbeat |
+| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers, shard file and content report, skip known-bad feeds, rewrite the root, Gatus heartbeat; once every shard has run, `routes.py` tiles every site's lines into `routes.pmtiles` with tippecanoe, `f` the site's slug |
 
 - The core is pure: nothing outside `cli.py` and `pipeline/` does network or
   disk I/O, so `build_site` can later run in Pyodide or on the fly.

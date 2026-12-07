@@ -6,7 +6,7 @@ import os
 import tempfile
 from contextlib import ExitStack
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, BinaryIO
 
 import obstore
@@ -26,6 +26,7 @@ CONTENT_TYPES = {
     ".xml": "application/xml",
     ".svg": "image/svg+xml",
     ".txt": "text/plain; charset=utf-8",
+    ".pmtiles": "application/vnd.pmtiles",
 }
 
 
@@ -100,6 +101,15 @@ def s3_store(settings: BucketSettings) -> ObjectStore:
     )
 
 
+def attributes(key: str) -> dict[str, str]:
+    return {
+        "Content-Type": CONTENT_TYPES.get(
+            PurePosixPath(key).suffix, "application/octet-stream"
+        ),
+        "Cache-Control": CACHE_CONTROL,
+    }
+
+
 class Bucket:
     """list_keys / get / put / delete against one bucket, or against `store`."""
 
@@ -141,17 +151,12 @@ class Bucket:
 
     def put(self, key: str, body: bytes) -> None:
         obstore.put(
-            self._store,
-            key,
-            body,
-            use_multipart=False,
-            attributes={
-                "Content-Type": CONTENT_TYPES.get(
-                    PurePosixPath(key).suffix, "application/octet-stream"
-                ),
-                "Cache-Control": CACHE_CONTROL,
-            },
+            self._store, key, body, use_multipart=False, attributes=attributes(key)
         )
+
+    def put_file(self, key: str, path: Path) -> None:
+        """Upload a file from disk, in parts when large."""
+        obstore.put(self._store, key, path, attributes=attributes(key))
 
     def delete(self, keys: set[str]) -> None:
         # obstore sends S3 bulk deletes of up to 1000 keys each.

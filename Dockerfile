@@ -20,6 +20,20 @@ RUN .venv/bin/pybabel compile -d src/gtfs_zone_timetable_sites/locales
 
 # ---
 
+# tippecanoe for the root globe's routes.pmtiles; not packaged in bookworm.
+FROM debian:bookworm-slim AS tippecanoe
+
+ARG TIPPECANOE_VERSION=2.53.0
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl libsqlite3-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL "https://github.com/felt/tippecanoe/archive/refs/tags/${TIPPECANOE_VERSION}.tar.gz" \
+        | tar -xz -C /tmp \
+    && make -C "/tmp/tippecanoe-${TIPPECANOE_VERSION}" -j"$(nproc)" tippecanoe \
+    && install -m 0755 "/tmp/tippecanoe-${TIPPECANOE_VERSION}/tippecanoe" /usr/local/bin/
+
+# ---
+
 # Debian rather than alpine: Dagster's dependencies ship manylinux wheels only.
 FROM python:3.13-slim-bookworm
 
@@ -29,6 +43,7 @@ RUN groupadd -r flier && useradd -r -g flier flier
 
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/src /app/src
+COPY --from=tippecanoe /usr/local/bin/tippecanoe /usr/local/bin/tippecanoe
 COPY sites.yaml ./
 
 # One OpenBLAS thread: per-core buffers would take about 1.2 GB of each
