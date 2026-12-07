@@ -220,7 +220,7 @@ function initCatalogSearch(box: HTMLElement): void {
     });
     status.textContent = found.length ? t('root.feeds', { n: found.length }) : t('root.no_feeds');
     draw();
-    showOnGlobe(found);
+    showOnGlobe(found.map((i) => c.feeds[i].feedId).filter(Boolean));
   };
 
   const start = readFilters();

@@ -25,6 +25,7 @@ from gtfs_zone_feed_fetch.localities import Localities
 from gtfs_zone_feed_fetch.pool import run_all
 
 from gtfs_zone_timetable_sites.build import (
+    LINES_FILE,
     build_feed_page,
     build_root,
     build_site,
@@ -44,6 +45,7 @@ from gtfs_zone_timetable_sites.config import (
     with_rows,
 )
 from gtfs_zone_timetable_sites.messages import compile_catalogs
+from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, relabel, tile
 from gtfs_zone_timetable_sites.timetable import to_text
 
 log = logging.getLogger(__name__)
@@ -279,6 +281,17 @@ def build(args: argparse.Namespace) -> None:
         raise SystemExit(f"{len(failed)} of {len(sites)} sites failed")
 
 
+def routes(args: argparse.Namespace) -> None:
+    """routes.pmtiles in `dir` from every built site's lines there, as the
+    pipeline's routes step writes it."""
+    paths = sorted(args.dir.glob(f"*/{LINES_FILE}"))
+    tile(
+        (relabel(path.read_bytes(), path.parent.name) for path in paths),
+        args.dir / ROUTES,
+    )
+    log.info("tiled %d sites' lines into %s", len(paths), args.dir / ROUTES)
+
+
 def dump(args: argparse.Namespace) -> None:
     site = find_site(load_sites(args.config, None), args.site)
     today = args.date or date.today()
@@ -470,6 +483,12 @@ def parser() -> argparse.ArgumentParser:
         "--date", type=date.fromisoformat, help="horizon start (default today)"
     )
     dump_cmd.set_defaults(func=dump)
+
+    routes_cmd = commands.add_parser(
+        "routes", help="tile built sites' lines into routes.pmtiles (tippecanoe)"
+    )
+    routes_cmd.add_argument("--dir", type=Path, default=Path("dist"))
+    routes_cmd.set_defaults(func=routes)
 
     sizes_cmd = commands.add_parser("sizes", help="report the largest built pages")
     sizes_cmd.add_argument("--dir", type=Path, default=Path("dist"))
