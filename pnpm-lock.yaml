@@ -21,8 +21,8 @@ importers:
         specifier: 0.25.12
         version: 0.25.12
       gtfs-zone-web-common:
-        specifier: github:gtfs-zone/gtfs-zone-web-common#v7.20.0
-        version: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/88413a8e08ef54cb0d4e27ca739fd9db79e46e63(@leeoniya/ufuzzy@1.0.19)
+        specifier: github:gtfs-zone/gtfs-zone-web-common#v7.33.0
+        version: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3b3e26f889556b37f861174c8f05f24c3c9451ba(@leeoniya/ufuzzy@1.0.19)
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -400,9 +400,9 @@ packages:
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
-  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/88413a8e08ef54cb0d4e27ca739fd9db79e46e63:
-    resolution: {gitHosted: true, integrity: sha512-Oi5gWkzpBIRXinkA1eqGDAAME2q5JakmHtH6n4M9i95r85owq3XkyBdc3yK93ogYOk9YdGRtpYCS2DRLbPWlTQ==, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/88413a8e08ef54cb0d4e27ca739fd9db79e46e63}
-    version: 7.20.0
+  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3b3e26f889556b37f861174c8f05f24c3c9451ba:
+    resolution: {gitHosted: true, integrity: sha512-NfwdaoX7sI8fxymN+G+ltRt7bk6EbhwgivWR2EHJlrfK6QLapyf5M4PE8v4uilkK3cgHBQfVGTdcvC7REZMD5w==, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3b3e26f889556b37f861174c8f05f24c3c9451ba}
+    version: 7.33.0
     peerDependencies:
       '@argos-ci/playwright': '*'
       '@leeoniya/ufuzzy': '*'
@@ -816,7 +816,7 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
-  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/88413a8e08ef54cb0d4e27ca739fd9db79e46e63(@leeoniya/ufuzzy@1.0.19):
+  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3b3e26f889556b37f861174c8f05f24c3c9451ba(@leeoniya/ufuzzy@1.0.19):
     dependencies:
       '@leeoniya/ufuzzy': 1.0.19
 
