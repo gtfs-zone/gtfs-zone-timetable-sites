@@ -249,6 +249,15 @@ def feed_lines(
     return "".join(f"{line}\n" for line in out).encode()
 
 
+def lines_kind(lines: bytes) -> str:
+    """Of `feed_lines` output: "shapes" when a line comes from shapes.txt,
+    "stops" when every line is stop-to-stop, "" with no line."""
+    if not lines:
+        return ""
+    # feed_lines writes compact JSON, so a shape line holds `"s":1`.
+    return "shapes" if b'"s":1' in lines else "stops"
+
+
 def table_stops(tables: Sequence[Timetable]) -> tuple[list[str], set[str]]:
     """Stop ids in table order, and the stops where enough trips start or
     end to count as an endpoint."""

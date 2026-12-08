@@ -347,6 +347,7 @@ def test_site_json():
         "lat": None,
         "lon": None,
         "noindex": [],
+        "lines": "",
         "languages": ["en"],
     }
 
@@ -1297,9 +1298,13 @@ def test_root_search_index():
             "routes": 1,
             "valid_through": "2026-12-01",
             "languages": ["fr", "en"],
-        }
+            "lines": "stops",
+        },
+        {"slug": "d", "title": "Delta", "routes": 1, "lines": ""},
     ]
-    files = build_root(summaries, MONDAY, catalog=catalog, slugs={"f-1": "c"})
+    files = build_root(
+        summaries, MONDAY, catalog=catalog, slugs={"f-1": "c", "f-2": "d"}
+    )
     assert json.loads(files["search.json"]) == {
         "feeds": [
             {
@@ -1317,8 +1322,9 @@ def test_root_search_index():
                     "vehicles": ["https://rt.example"],
                 },
                 "lg": ["en"],
+                "ln": 1,
             },
-            {"i": "", "n": "No page", "st": "down", "rs": {}, "u": {}},
+            {"i": "d", "n": "No page", "st": "down", "rs": {}, "u": {}},
         ]
     }
 
