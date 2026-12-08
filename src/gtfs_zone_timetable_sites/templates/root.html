@@ -12,38 +12,40 @@
 </a>
 {% endblock %}
 {% block main %}
-<h1 class="text-3xl font-bold">{{ t("root.title") }}</h1>
+<h1 class="sr-only">{{ t("root.title") }}</h1>
 <div class="flex flex-col gap-4" id="catalog-search" data-src="{{ root }}search.json" data-root="{{ root }}">
 <label class="input input-lg w-full">
 <svg class="size-5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 <input type="search" aria-controls="search-results" placeholder="{{ t("root.search") }}" autocomplete="off" aria-describedby="search-status">
 </label>
-<section class="card globe bg-base-100 shadow-sm" data-src="{{ root }}routes.pmtiles" data-search="{{ root }}search.json" data-root="{{ root }}">
-<div class="card-body p-2">
-<label class="label min-h-11 cursor-pointer gap-2 self-end px-2">
+<section class="globe relative" data-src="{{ root }}routes.pmtiles" data-search="{{ root }}search.json" data-root="{{ root }}">
+<div class="area-map globe-map shadow-sm" role="region" aria-label="{{ t("root.map") }}"></div>
+<p class="map-cap" hidden></p>
+<div class="globe-foot">
+<div class="globe-toggles">
+<label class="label min-h-9 cursor-pointer gap-2">
 <input class="toggle toggle-sm" type="checkbox" name="no-shapes">
 <span>{{ t("root.no_shapes") }}</span>
 </label>
-<label class="label min-h-11 cursor-pointer gap-2 self-end px-2">
+<label class="label min-h-9 cursor-pointer gap-2">
 <input class="toggle toggle-sm" type="checkbox" name="expired">
 <span>{{ t("root.expired_routes") }}</span>
 </label>
-<div class="relative">
-<div class="area-map globe-map" role="region" aria-label="{{ t("root.map") }}"></div>
-<p class="map-cap" hidden></p>
 </div>
-<ul class="flex flex-wrap gap-x-4 gap-y-1 px-2 text-sm text-base-content/70">
+<ul class="globe-counts">
 {% for key, n in globe_counts %}
 <li data-count="{{ key }}"{% if not n %} hidden{% endif %}>{{ t(key, n=n) }}</li>
 {% endfor %}
 </ul>
 </div>
 </section>
-<div class="flex flex-wrap items-center gap-2">
+<div class="search-list rounded-box">
+<div class="search-head">
 <p class="search-status text-sm text-base-content/70" id="search-status" role="status"></p>
 <button class="search-clear btn btn-xs" type="button" hidden>{{ t("root.clear_spot") }}</button>
 </div>
-<ul class="search-results list rounded-box bg-base-100 shadow-sm" id="search-results" hidden></ul>
+<ul class="search-results list" id="search-results" hidden></ul>
+</div>
 <button class="search-more btn self-center" type="button" hidden>{{ t("root.show_more") }}</button>
 </div>
 {% endblock %}
