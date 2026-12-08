@@ -5,6 +5,7 @@
 import { boundsOf, FONT, ink, type LngLat, newMap, onTheme, paper, quietBasemap } from './basemap';
 import { channel } from './channel';
 import { lineColor } from './colors';
+import { LABELS_LAYER, lineLabels } from './line-labels';
 import { type Items, linesMap, sameItems } from './lines-map';
 import { popupLink } from './map-click';
 import { maplibre } from './maplibre';
@@ -97,6 +98,7 @@ export async function initSystemMap(el: HTMLElement, openFromHash: () => void): 
   const spot = channel<Items>(null, sameItems);
   const view = channel<Items>(null, sameItems);
   narrowRoutes(spot, view, (i) => data.routes[+i].slug);
+  const drawLabels = lineLabels(map, data.routes, data.lines);
 
   const lines = linesMap(L, map, {
     id: 'sys-lines',
@@ -125,7 +127,7 @@ export async function initSystemMap(el: HTMLElement, openFromHash: () => void): 
   });
 
   let vehicles: Drawer | null = null;
-  const filtered = ['sys-transfers', 'sys-transfer-names'];
+  const filtered = ['sys-transfers', 'sys-transfer-names', LABELS_LAYER];
   const showModes = () => {
     const filter = enabled.size < modes.length ? modeFilter(enabled) : null;
     lines.setFilter(filter);
@@ -141,6 +143,7 @@ export async function initSystemMap(el: HTMLElement, openFromHash: () => void): 
     map.addSource('lines', { type: 'geojson', data: geo.lines });
     map.addSource('transfers', { type: 'geojson', data: geo.stops });
     lines.draw();
+    drawLabels();
     map.addLayer({
       id: 'sys-transfers',
       type: 'circle',

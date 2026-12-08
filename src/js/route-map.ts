@@ -14,6 +14,7 @@ import {
 import { DOT, dotText, lineColor, onColor } from './colors';
 import { flash, hits, onClick, popupLink, RANK_STOP } from './map-click';
 import { type MapLibre, maplibre } from './maplibre';
+import { lineLabels } from './line-labels';
 import { liveConfig, type LiveConfig } from './live-times';
 import { LANG, t } from './text';
 import { type Drawer, type Vehicle, vehicleDrawer, vehiclePoller } from './vehicles';
@@ -412,7 +413,8 @@ function insetFigures(container: Element, n: number): Figure[] {
 type AddVehicles = (map: MapLibre, status?: HTMLElement | null) => Drawer | null;
 
 // An inset map per pick in its figure; onView gets each inset's index and
-// view ring whenever it settles, and addVehicles(map) draws live vehicles on it
+// view ring whenever it settles, labelsOn(map) names the route on its lines
+// and addVehicles(map) draws live vehicles on it
 function buildInsets(
   L: MapLibre,
   figs: Figure[],
@@ -421,6 +423,7 @@ function buildInsets(
   picks: Pick[],
   zoom: number,
   onView: (i: number, ring: LngLat[]) => void,
+  labelsOn: (map: MapLibre) => () => void,
   addVehicles: AddVehicles
 ): void {
   picks.forEach((pick, i) => {
@@ -434,10 +437,12 @@ function buildInsets(
       zoom: Math.min(17, zoom + INSET_ZOOM),
       attributionControl: false,
     });
+    const drawLabels = labelsOn(map);
     let vehicles: Drawer | null = null;
     const draw = () => {
       quietBasemap(map);
       addRouteLayers(map, data);
+      drawLabels();
       vehicles?.draw();
     };
     map.once('load', () => {
@@ -481,6 +486,11 @@ export async function initRouteMap(card: Element): Promise<void> {
   const { picks, figs, zoom } = layoutInsets(holder, data);
   const map = newMap(L, holder.querySelector<HTMLElement>('.route-map')!, boundsOf(L, allCoords(data)));
   map.addControl(new L.NavigationControl({ showCompass: false }), 'top-right');
+  // The route's name along its lines
+  const named = [{ badge: (holder as HTMLElement).dataset.badge ?? '', color: data.color }];
+  const labelLines = data.lines.map((c) => ({ r: [0], c }));
+  const labelsOn = (m: MapLibre) => lineLabels(m, named, labelLines);
+  const drawLabels = labelsOn(map);
   // The route's one vehicle poll, drawn by a drawer per map
   let addVehicles: AddVehicles = () => null;
   if (data.rt) {
@@ -503,6 +513,7 @@ export async function initRouteMap(card: Element): Promise<void> {
   const draw = () => {
     quietBasemap(map);
     addRouteLayers(map, data);
+    drawLabels();
     if (rings.length) drawBoxes(map, rings);
     vehicles?.draw();
   };
@@ -523,6 +534,7 @@ export async function initRouteMap(card: Element): Promise<void> {
       rings[i] = ring;
       drawBoxes(map, rings);
     },
+    labelsOn,
     addVehicles
   );
 }
