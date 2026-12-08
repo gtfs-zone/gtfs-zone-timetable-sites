@@ -25,7 +25,8 @@ export const STOP_LINES = 1;
 export interface Catalog {
   /** The bucket's search.json: each feed's `feedId` is its slug, "" with none. */
   feeds: CatalogFeed[];
-  matcher: FeedMatcher;
+  /** Built on first use: the list of every feed needs none. */
+  readonly matcher: FeedMatcher;
   /** Per feed, its page sets' languages other than the default. */
   langs: string[][];
   /** Per feed, its globe lines (`ln`), 0 with none. */
@@ -49,9 +50,12 @@ async function fetchCatalog(src: string): Promise<Catalog> {
       const mb = feeds[b].lastModified ?? '';
       return ma === mb ? feeds[a].name.localeCompare(feeds[b].name) : mb.localeCompare(ma);
     });
+  let matcher: FeedMatcher | undefined;
   return {
     feeds,
-    matcher: new FeedMatcher(feeds),
+    get matcher() {
+      return (matcher ??= new FeedMatcher(feeds));
+    },
     langs: raw.map((f) => f.lg ?? []),
     lines: raw.map((f) => f.ln ?? 0),
     bySlug: new Map(feeds.flatMap((f, i) => (f.feedId ? [[f.feedId, i] as const] : []))),

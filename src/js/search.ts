@@ -1,10 +1,10 @@
-// Search over every catalog feed (root page), narrowed to the globe's spot or
-// view, with the listed feeds' counts in the results header, and the filter
-// of a country page's listed sites.
+// Search over every catalog feed (root page), every feed with no query,
+// narrowed to the globe's spot or view, with the listed feeds' counts in the
+// results header, and the filter of a country page's listed sites.
 
 import UFuzzy from '@leeoniya/ufuzzy';
 import { type Catalog, loadCatalog, resultItem, STOP_LINES } from './catalog';
-import { matches, type Slugs, spot, view } from './feed-filters';
+import { globeShown, matches, type Slugs, spot, view } from './feed-filters';
 import { t } from './text';
 
 // Results shown at first, and added by each "Show more"
@@ -53,23 +53,17 @@ function counts(catalog: Catalog, found: number[]): Record<string, number> {
   return n;
 }
 
-// The counts in the results header, set over listed feeds or, with null, back
-// to the build's counts over every feed
-type Listed = { catalog: Catalog; found: number[] } | null;
-function initCounts(box: HTMLElement): (listed: Listed) => void {
+// The counts in the results header, set over the listed feeds; the build's
+// counts over every feed until then
+function initCounts(box: HTMLElement): (catalog: Catalog, found: number[]) => void {
   const items = [...box.querySelectorAll<HTMLElement>('.search-counts [data-count]')];
-  const built = items.map((li) => [li.textContent, li.hidden] as const);
-  return (listed) => {
-    const n = listed && counts(listed.catalog, listed.found);
-    items.forEach((li, i) => {
-      if (n) {
-        const count = n[li.dataset.count!] ?? 0;
-        li.textContent = t(li.dataset.count!, { n: count });
-        li.hidden = !count;
-      } else {
-        [li.textContent, li.hidden] = built[i];
-      }
-    });
+  return (catalog, found) => {
+    const n = counts(catalog, found);
+    for (const li of items) {
+      const count = n[li.dataset.count!] ?? 0;
+      li.textContent = t(li.dataset.count!, { n: count });
+      li.hidden = !count;
+    }
   };
 }
 
@@ -100,13 +94,12 @@ function initCatalogSearch(box: HTMLElement): void {
     writeQuery(q);
     shown = PAGE;
     if (clear) clear.hidden = !spot.get();
-    if (!q.trim() && !near) {
-      found = [];
-      status.textContent = '';
-      setCounts(null);
+    const changed = () => input.value !== q || (spot.get() ?? view.get()) !== near;
+    // With no query or area the list of every feed waits for the globe's first view
+    if (!q.trim() && !near && !loaded) {
       matches.set(null);
-      draw();
-      return;
+      await globeShown;
+      if (changed()) return;
     }
     status.textContent = t('root.loading');
     try {
@@ -116,12 +109,12 @@ function initCatalogSearch(box: HTMLElement): void {
       return;
     }
     // Query or area changed while loading
-    if (input.value !== q || (spot.get() ?? view.get()) !== near) return;
+    if (changed()) return;
     const order = match(loaded, q);
     matches.set(order && { catalog: loaded, found: order });
-    found = near ? narrow(order ?? loaded.recent, loaded, near) : order!;
+    found = near ? narrow(order ?? loaded.recent, loaded, near) : (order ?? loaded.recent);
     status.textContent = statusText(found.length, spot.get() ? 'spot' : near ? 'view' : null);
-    setCounts({ catalog: loaded, found });
+    setCounts(loaded, found);
     draw();
   };
 
@@ -137,7 +130,7 @@ function initCatalogSearch(box: HTMLElement): void {
     shown += PAGE;
     draw();
   });
-  if (input.value.trim()) void update();
+  void update();
 }
 
 /* Filter of the listed sites, on a country page */

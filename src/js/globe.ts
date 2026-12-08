@@ -6,7 +6,7 @@
 
 import { onTheme, styleUrl } from './basemap';
 import { type Catalog, feedHref, loadCatalog, SHAPE_LINES } from './catalog';
-import { type Matches, matches, spot, view } from './feed-filters';
+import { type Matches, matches, settleGlobe, spot, view } from './feed-filters';
 import { linesMap } from './lines-map';
 import { maplibreWithPmtiles } from './maplibre';
 import { whenNear } from './text';
@@ -67,12 +67,16 @@ async function initGlobe(el: HTMLElement): Promise<void> {
   const expired = toggle('expired');
 
   const catalog = () => loadCatalog(el.dataset.search!);
-  // The catalog once loaded, for names and the listed feeds
+  // The catalog once loaded, for names and the listed feeds; fetched after the
+  // first view so it does not hold up the first tiles
   let loaded: Catalog | undefined;
-  void catalog().then(
-    (c) => (loaded = c),
-    () => undefined
-  );
+  map.once('idle', () => {
+    settleGlobe();
+    void catalog().then(
+      (c) => (loaded = c),
+      () => undefined
+    );
+  });
 
   const lines = linesMap(L, map, {
     id: 'routes',
@@ -137,7 +141,9 @@ async function initGlobe(el: HTMLElement): Promise<void> {
 }
 
 export function initGlobes(): void {
-  for (const el of document.querySelectorAll<HTMLElement>('.globe')) {
-    whenNear(el, () => void initGlobe(el));
+  const globes = document.querySelectorAll<HTMLElement>('.globe');
+  if (!globes.length) settleGlobe();
+  for (const el of globes) {
+    whenNear(el, () => void initGlobe(el).catch(settleGlobe));
   }
 }

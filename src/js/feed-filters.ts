@@ -17,3 +17,9 @@ export const matches = channel<Matches>(null, (a, b) => a?.found === b?.found);
 export const spot = channel<Slugs>(null, sameItems);
 /** Feeds with lines in the globe's view, once some listed feed has none there. */
 export const view = channel<Slugs>(null, sameItems);
+
+let globeDone: () => void = () => undefined;
+/** Settles once the globe's first view has drawn or failed to; the list of every feed waits for it. */
+export const globeShown = new Promise<void>((resolve) => (globeDone = resolve));
+/** Settles `globeShown`. */
+export const settleGlobe = (): void => globeDone();
