@@ -660,6 +660,9 @@ msgstr "Trafikstörningar"
 msgid "role.realtime"
 msgstr "Realtid (typ inte angiven)"
 
+msgid "role.badge_realtime"
+msgstr "Realtid"
+
 msgid "role.chip_up"
 msgstr "{role}: svarade vid den senaste dagliga kontrollen"
 
@@ -836,6 +839,21 @@ msgstr "Visa linjer utan shapes"
 msgid "root.expired_routes"
 msgstr "Visa utgångna linjer"
 
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n} flöde saknas på kartan"
+msgstr[1] "{n} flöden saknas på kartan"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n} flöde med bara linjer utan shapes"
+msgstr[1] "{n} flöden med bara linjer utan shapes"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n} flöde utan land"
+msgstr[1] "{n} flöden utan land"
+
 msgid "root.no_feeds"
 msgstr "Inga matchande flöden"
 
@@ -845,17 +863,32 @@ msgstr "Läser in flödeslistan..."
 msgid "root.load_error"
 msgstr "Flödeslistan kunde inte läsas in."
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "{n} flöde på den här platsen"
+msgstr[1] "{n} flöden på den här platsen"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "{n} flöde i kartvyn"
+msgstr[1] "{n} flöden i kartvyn"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "+{n} till"
+msgstr[1] "+{n} till"
+
+msgid "root.click_open"
+msgstr "Klicka för att öppna tidtabellerna"
+
+msgid "root.click_list"
+msgstr "Klicka för att lista de här flödena"
+
+msgid "root.clear_spot"
+msgstr "Rensa markeringen"
+
 msgid "root.modified"
 msgstr "uppdaterad {date}"
-
-msgid "root.filters"
-msgstr "Filtrera flöden"
-
-msgid "root.no_country"
-msgstr "Utan land"
-
-msgid "root.only_realtime"
-msgstr "Endast med realtid"
 
 msgid "root.show_more"
 msgstr "Visa fler"

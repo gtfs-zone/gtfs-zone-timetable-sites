@@ -18,21 +18,7 @@
 <svg class="size-5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 <input type="search" aria-controls="search-results" placeholder="{{ t("root.search") }}" autocomplete="off" aria-describedby="search-status">
 </label>
-<div class="flex flex-wrap items-center gap-2" role="group" aria-label="{{ t("root.filters") }}">
-{% for state in ("up", "partial", "down", "unknown") %}
-<input class="btn btn-sm min-h-11" type="checkbox" name="status" value="{{ state }}" data-label="{{ t("state." ~ state) }}" aria-label="{{ t("state." ~ state) }}">
-{% endfor %}
-<input class="btn btn-sm min-h-11" type="checkbox" name="np" data-label="{{ t("root.no_country") }}" aria-label="{{ t("root.no_country") }}">
-<label class="label min-h-11 cursor-pointer gap-2 px-2">
-<input class="toggle toggle-sm" type="checkbox" name="rt" data-label="{{ t("root.only_realtime") }}" aria-label="{{ t("root.only_realtime") }}">
-<span aria-hidden="true">{{ t("root.only_realtime") }}</span>
-</label>
-</div>
-<p class="search-status text-sm text-base-content/70" id="search-status" role="status"></p>
-<ul class="search-results list rounded-box bg-base-100 shadow-sm" id="search-results" hidden></ul>
-<button class="search-more btn self-center" type="button" hidden>{{ t("root.show_more") }}</button>
-</div>
-<section class="card globe bg-base-100 shadow-sm" data-src="{{ root }}routes.pmtiles">
+<section class="card globe bg-base-100 shadow-sm" data-src="{{ root }}routes.pmtiles" data-search="{{ root }}search.json" data-root="{{ root }}">
 <div class="card-body p-2">
 <label class="label min-h-11 cursor-pointer gap-2 self-end px-2">
 <input class="toggle toggle-sm" type="checkbox" name="no-shapes">
@@ -42,9 +28,24 @@
 <input class="toggle toggle-sm" type="checkbox" name="expired">
 <span>{{ t("root.expired_routes") }}</span>
 </label>
+<div class="relative">
 <div class="area-map globe-map" role="region" aria-label="{{ t("root.map") }}"></div>
+<p class="map-cap" hidden></p>
+</div>
+<ul class="flex flex-wrap gap-x-4 gap-y-1 px-2 text-sm text-base-content/70">
+{% for key, n in globe_counts %}
+<li data-count="{{ key }}"{% if not n %} hidden{% endif %}>{{ t(key, n=n) }}</li>
+{% endfor %}
+</ul>
 </div>
 </section>
+<div class="flex flex-wrap items-center gap-2">
+<p class="search-status text-sm text-base-content/70" id="search-status" role="status"></p>
+<button class="search-clear btn btn-xs" type="button" hidden>{{ t("root.clear_spot") }}</button>
+</div>
+<ul class="search-results list rounded-box bg-base-100 shadow-sm" id="search-results" hidden></ul>
+<button class="search-more btn self-center" type="button" hidden>{{ t("root.show_more") }}</button>
+</div>
 <ul class="list rounded-box bg-base-100 shadow-sm">
 {% for country in countries %}
 <li><a class="flex min-h-14 items-center gap-4 rounded-box px-4 py-3 hover:bg-base-200 focus-visible:bg-base-200" href="{{ root }}{{ country.href }}" data-key="{{ country.key }}">

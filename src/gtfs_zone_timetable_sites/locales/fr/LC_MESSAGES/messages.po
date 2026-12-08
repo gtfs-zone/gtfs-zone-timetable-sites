@@ -657,6 +657,9 @@ msgstr "Alertes"
 msgid "role.realtime"
 msgstr "Temps réel (type non déclaré)"
 
+msgid "role.badge_realtime"
+msgstr "Temps réel"
+
 msgid "role.chip_up"
 msgstr "{role} : a répondu à la dernière vérification"
 
@@ -834,6 +837,21 @@ msgstr "Afficher les lignes sans shapes"
 msgid "root.expired_routes"
 msgstr "Afficher les lignes expirées"
 
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n} flux absent de la carte"
+msgstr[1] "{n} flux absents de la carte"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n} flux dont aucune ligne n'a de shapes"
+msgstr[1] "{n} flux dont aucune ligne n'a de shapes"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n} flux sans pays"
+msgstr[1] "{n} flux sans pays"
+
 msgid "root.no_feeds"
 msgstr "Aucun flux ne correspond"
 
@@ -843,17 +861,32 @@ msgstr "Chargement de la liste des flux..."
 msgid "root.load_error"
 msgstr "La liste des flux n'a pas pu être chargée."
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "{n} flux à cet endroit"
+msgstr[1] "{n} flux à cet endroit"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "{n} flux dans la vue de la carte"
+msgstr[1] "{n} flux dans la vue de la carte"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "+{n} autre"
+msgstr[1] "+{n} autres"
+
+msgid "root.click_open"
+msgstr "Cliquez pour ouvrir ses horaires"
+
+msgid "root.click_list"
+msgstr "Cliquez pour lister ces flux"
+
+msgid "root.clear_spot"
+msgstr "Effacer la sélection"
+
 msgid "root.modified"
 msgstr "mis à jour le {date}"
-
-msgid "root.filters"
-msgstr "Filtrer les flux"
-
-msgid "root.no_country"
-msgstr "Sans pays"
-
-msgid "root.only_realtime"
-msgstr "Seulement avec temps réel"
 
 msgid "root.show_more"
 msgstr "Afficher plus"

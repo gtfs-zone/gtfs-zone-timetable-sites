@@ -659,6 +659,9 @@ msgstr "Service alerts"
 msgid "role.realtime"
 msgstr "Realtime (type not declared)"
 
+msgid "role.badge_realtime"
+msgstr "Realtime"
+
 msgid "role.chip_up"
 msgstr "{role}: answered the last daily check"
 
@@ -836,6 +839,21 @@ msgstr "Show routes without shapes"
 msgid "root.expired_routes"
 msgstr "Show expired routes"
 
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n} feed not on the map"
+msgstr[1] "{n} feeds not on the map"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n} feed with only routes without shapes"
+msgstr[1] "{n} feeds with only routes without shapes"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n} feed without a country"
+msgstr[1] "{n} feeds without a country"
+
 msgid "root.no_feeds"
 msgstr "No feeds match"
 
@@ -845,17 +863,32 @@ msgstr "Loading the feed list..."
 msgid "root.load_error"
 msgstr "The feed list could not be loaded."
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "{n} feed at this spot"
+msgstr[1] "{n} feeds at this spot"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "{n} feed in the map view"
+msgstr[1] "{n} feeds in the map view"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "+{n} more"
+msgstr[1] "+{n} more"
+
+msgid "root.click_open"
+msgstr "Click to open its timetables"
+
+msgid "root.click_list"
+msgstr "Click to list these feeds"
+
+msgid "root.clear_spot"
+msgstr "Clear selection"
+
 msgid "root.modified"
 msgstr "updated {date}"
-
-msgid "root.filters"
-msgstr "Filter feeds"
-
-msgid "root.no_country"
-msgstr "No country"
-
-msgid "root.only_realtime"
-msgstr "Only with realtime"
 
 msgid "root.show_more"
 msgstr "Show more"

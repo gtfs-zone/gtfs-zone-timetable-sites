@@ -1327,6 +1327,13 @@ def test_root_search_index():
             {"i": "d", "n": "No page", "st": "down", "rs": {}, "u": {}},
         ]
     }
+    page = files["index.html"].decode()
+    assert '<li data-count="root.no_line">1 feed not on the map</li>' in page
+    assert (
+        '<li data-count="root.stop_lines_only">1 feed with only routes without'
+        " shapes</li>" in page
+    )
+    assert '<li data-count="root.no_place">1 feed without a country</li>' in page
 
 
 SOURCE_STATS = {

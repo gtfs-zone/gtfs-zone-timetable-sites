@@ -86,7 +86,7 @@ def test_feed_view_reads_state_urls_checks_and_rows():
     assert view.kinds == "GTFS and GTFS Realtime"
     scheduled, vehicles = view.roles
     assert scheduled.urls[0].check == "Up since Sep 23, 2026 (HTTP 200)"
-    assert vehicles.short == "VP" and vehicles.state == "down"
+    assert vehicles.badge == "Vehicle positions" and vehicles.state == "down"
     assert vehicles.urls[0].check == "Never reached (DNS lookup failed)"
     facts = dict(view.facts)
     assert facts["Contents"] == "12 routes, 1,234 stops, 5,000 trips"

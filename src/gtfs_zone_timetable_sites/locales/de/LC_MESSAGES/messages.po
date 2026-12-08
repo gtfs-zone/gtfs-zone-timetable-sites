@@ -667,6 +667,9 @@ msgstr "Störungsmeldungen"
 msgid "role.realtime"
 msgstr "Echtzeit (Typ nicht angegeben)"
 
+msgid "role.badge_realtime"
+msgstr "Echtzeit"
+
 msgid "role.chip_up"
 msgstr "{role}: hat auf die letzte tägliche Prüfung geantwortet"
 
@@ -843,6 +846,21 @@ msgstr "Linien ohne Shapes anzeigen"
 msgid "root.expired_routes"
 msgstr "Abgelaufene Linien anzeigen"
 
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n} Feed nicht auf der Karte"
+msgstr[1] "{n} Feeds nicht auf der Karte"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n} Feed nur mit Linien ohne Shapes"
+msgstr[1] "{n} Feeds nur mit Linien ohne Shapes"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n} Feed ohne Land"
+msgstr[1] "{n} Feeds ohne Land"
+
 msgid "root.no_feeds"
 msgstr "Keine passenden Feeds"
 
@@ -852,17 +870,32 @@ msgstr "Feedliste wird geladen..."
 msgid "root.load_error"
 msgstr "Die Feedliste konnte nicht geladen werden."
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "{n} Feed an dieser Stelle"
+msgstr[1] "{n} Feeds an dieser Stelle"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "{n} Feed im Kartenausschnitt"
+msgstr[1] "{n} Feeds im Kartenausschnitt"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "+{n} weiterer"
+msgstr[1] "+{n} weitere"
+
+msgid "root.click_open"
+msgstr "Klicken, um die Fahrpläne zu öffnen"
+
+msgid "root.click_list"
+msgstr "Klicken, um diese Feeds aufzulisten"
+
+msgid "root.clear_spot"
+msgstr "Auswahl aufheben"
+
 msgid "root.modified"
 msgstr "aktualisiert am {date}"
-
-msgid "root.filters"
-msgstr "Feeds filtern"
-
-msgid "root.no_country"
-msgstr "Ohne Land"
-
-msgid "root.only_realtime"
-msgstr "Nur mit Echtzeit"
 
 msgid "root.show_more"
 msgstr "Mehr anzeigen"

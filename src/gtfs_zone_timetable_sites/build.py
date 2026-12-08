@@ -836,7 +836,16 @@ def map_text(locale: Locale) -> Markup:
 
 
 # Plural text root.js shows, by i18n key: forms by CLDR category.
-ROOT_PLURALS = ("root.agencies", "root.feeds")
+ROOT_PLURALS = (
+    "root.agencies",
+    "root.feeds",
+    "root.no_line",
+    "root.stop_lines_only",
+    "root.no_place",
+    "root.feeds_here",
+    "root.feeds_in_view",
+    "root.more",
+)
 # Text root.js shows, by i18n key.
 ROOT_TEXT = (
     "root.map_count",
@@ -845,9 +854,12 @@ ROOT_TEXT = (
     "root.loading",
     "root.load_error",
     "root.modified",
+    "root.click_open",
+    "root.click_list",
     *(f"state.{state}" for state in STATES),
     *(f"role.{role}" for role in RT_ROLES),
     *(f"role.chip_{state}" for state in STATES),
+    "role.badge_realtime",
 )
 
 
@@ -1195,10 +1207,10 @@ LINE_KINDS = {"shapes": 2, "stops": 1}
 SEARCH_FIELDS = ("n", "s", "a", "p", "pt", "cc", "st", "m")
 
 
-def search_index(
+def search_feeds(
     catalog: dict | None, slugs: dict[str, str], countries: list[dict]
-) -> bytes:
-    """search.json for root.js: data.gtfs.zone's search.json entries with `i`
+) -> list[dict]:
+    """search.json's feeds for root.js: data.gtfs.zone's search.json entries with `i`
     the feed's slug ("" with none), each URL cut to its host, `rs` without
     the schedule, the fields root.js does not read dropped, `lg` the
     other page-set languages of a site with several and `ln` the site's
@@ -1236,9 +1248,21 @@ def search_index(
         if slug in kinds:
             feed["ln"] = kinds[slug]
         feeds.append(feed)
-    return json.dumps(
-        {"feeds": feeds}, separators=(",", ":"), ensure_ascii=False
-    ).encode()
+    return feeds
+
+
+def globe_counts(feeds: list[dict]) -> list[tuple[str, int]]:
+    """The counts under the root globe over search.json's `feeds`, by i18n
+    key: feeds with no line, with only stop-to-stop lines and with no
+    country."""
+    return [
+        ("root.no_line", sum(1 for f in feeds if "ln" not in f)),
+        (
+            "root.stop_lines_only",
+            sum(1 for f in feeds if f.get("ln") == LINE_KINDS["stops"]),
+        ),
+        ("root.no_place", sum(1 for f in feeds if not f.get("cc"))),
+    ]
 
 
 def url_host(url: str) -> str:
@@ -1371,6 +1395,8 @@ def build_root(
         "name": ROOT_TITLE,
         "url": f"{BASE_URL}/",
     }
+    feeds = search_feeds(catalog, slugs or {}, countries)
+    counts = globe_counts(feeds)
     files = {
         "error.html": render(
             "error.html",
@@ -1385,7 +1411,9 @@ def build_root(
         "style.css": asset("style.css"),
         "logo.svg": asset("logo.svg"),
         "root.js": asset("root.js"),
-        "search.json": search_index(catalog, slugs or {}, countries),
+        "search.json": json.dumps(
+            {"feeds": feeds}, separators=(",", ":"), ensure_ascii=False
+        ).encode(),
         "world.json": with_counts(
             world(), "key", {c["key"]: len(c["sites"]) for c in countries}
         ),
@@ -1409,6 +1437,7 @@ def build_root(
                 for g in groups
             ],
             total=sum(len(g["sites"]) for g in groups),
+            globe_counts=counts,
             jsonld=website | {"url": f"{BASE_URL}/{path}"},
             languages=picker(root_paths, root, locale),
             sources=sources is not None and sources_paths[locale],
