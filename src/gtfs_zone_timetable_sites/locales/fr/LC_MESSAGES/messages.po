@@ -1011,6 +1011,9 @@ msgstr "Trouver les horaires de votre organisme"
 msgid "root.sources"
 msgstr "D'où viennent les flux"
 
+msgid "root.country_pages"
+msgstr "Horaires par pays : {links}"
+
 msgid "sources.title"
 msgstr "Sources des flux"
 

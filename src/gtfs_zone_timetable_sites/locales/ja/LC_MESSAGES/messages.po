@@ -974,6 +974,9 @@ msgstr "事業者の時刻表を探す"
 msgid "root.sources"
 msgstr "フィードの出典"
 
+msgid "root.country_pages"
+msgstr "国別の時刻表: {links}"
+
 msgid "sources.title"
 msgstr "フィードの出典"
 

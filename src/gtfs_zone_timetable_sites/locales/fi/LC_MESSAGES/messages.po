@@ -1007,6 +1007,9 @@ msgstr "Etsi liikennöitsijäsi aikataulut"
 msgid "root.sources"
 msgstr "Mistä syötteet tulevat"
 
+msgid "root.country_pages"
+msgstr "Aikataulut maittain: {links}"
+
 msgid "sources.title"
 msgstr "Syötteiden lähteet"
 

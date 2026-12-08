@@ -1020,6 +1020,9 @@ msgstr "Fahrpläne Ihres Verkehrsunternehmens finden"
 msgid "root.sources"
 msgstr "Woher die Feeds kommen"
 
+msgid "root.country_pages"
+msgstr "Fahrpläne nach Land: {links}"
+
 msgid "sources.title"
 msgstr "Feed-Quellen"
 

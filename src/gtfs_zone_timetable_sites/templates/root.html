@@ -46,16 +46,10 @@
 <ul class="search-results list rounded-box bg-base-100 shadow-sm" id="search-results" hidden></ul>
 <button class="search-more btn self-center" type="button" hidden>{{ t("root.show_more") }}</button>
 </div>
-<ul class="list rounded-box bg-base-100 shadow-sm">
-{% for country in countries %}
-<li><a class="flex min-h-14 items-center gap-4 rounded-box px-4 py-3 hover:bg-base-200 focus-visible:bg-base-200" href="{{ root }}{{ country.href }}" data-key="{{ country.key }}">
-<span class="flex-1 font-semibold">{{ country.name }}</span>
-<span class="text-sm text-base-content/70">{{ t("root.agencies", n=country.sites | length) }}</span>
-</a></li>
-{% endfor %}
-</ul>
 {% endblock %}
 {% block footer %}
+{% set links %}{% for country in countries %}<a class="link" href="{{ root }}{{ country.href }}">{{ country.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}
+<p>{{ t("root.country_pages", links=links) }}</p>
 {% if sources %}
 <p><a class="link" href="{{ root }}{{ sources }}">{{ t("root.sources") }}</a></p>
 {% endif %}

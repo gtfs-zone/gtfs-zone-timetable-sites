@@ -1022,6 +1022,9 @@ msgstr "Buscar los horarios de su operador"
 msgid "root.sources"
 msgstr "De dónde vienen los feeds"
 
+msgid "root.country_pages"
+msgstr "Horarios por país: {links}"
+
 msgid "sources.title"
 msgstr "Fuentes de los feeds"
 

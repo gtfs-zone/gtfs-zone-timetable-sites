@@ -1030,6 +1030,9 @@ msgstr "Znajdź rozkłady swojego przewoźnika"
 msgid "root.sources"
 msgstr "Skąd pochodzą feedy"
 
+msgid "root.country_pages"
+msgstr "Rozkłady jazdy według kraju: {links}"
+
 msgid "sources.title"
 msgstr "Źródła feedów"
 

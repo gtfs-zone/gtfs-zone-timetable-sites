@@ -1012,6 +1012,9 @@ msgstr "Trova gli orari della tua azienda"
 msgid "root.sources"
 msgstr "Da dove vengono i feed"
 
+msgid "root.country_pages"
+msgstr "Orari per paese: {links}"
+
 msgid "sources.title"
 msgstr "Fonti dei feed"
 

@@ -1009,6 +1009,9 @@ msgstr "Find your agency's timetables"
 msgid "root.sources"
 msgstr "Where the feeds come from"
 
+msgid "root.country_pages"
+msgstr "Timetables by country: {links}"
+
 msgid "sources.title"
 msgstr "Feed sources"
 

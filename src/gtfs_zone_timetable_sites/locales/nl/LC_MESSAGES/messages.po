@@ -1013,6 +1013,9 @@ msgstr "Vind de dienstregelingen van uw vervoerder"
 msgid "root.sources"
 msgstr "Waar de feeds vandaan komen"
 
+msgid "root.country_pages"
+msgstr "Dienstregelingen per land: {links}"
+
 msgid "sources.title"
 msgstr "Bronnen van de feeds"
 

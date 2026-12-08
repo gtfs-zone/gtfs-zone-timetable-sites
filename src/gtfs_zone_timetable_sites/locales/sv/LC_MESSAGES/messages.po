@@ -1011,6 +1011,9 @@ msgstr "Hitta ditt trafikföretags tidtabeller"
 msgid "root.sources"
 msgstr "Var flödena kommer ifrån"
 
+msgid "root.country_pages"
+msgstr "Tidtabeller per land: {links}"
+
 msgid "sources.title"
 msgstr "Flödenas källor"
 
