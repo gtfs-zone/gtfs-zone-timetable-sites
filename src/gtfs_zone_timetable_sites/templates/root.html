@@ -21,7 +21,6 @@
 <section class="globe relative" data-src="{{ root }}routes.pmtiles" data-search="{{ root }}search.json" data-root="{{ root }}">
 <div class="area-map globe-map shadow-sm" role="region" aria-label="{{ t("root.map") }}"></div>
 <p class="map-cap" hidden></p>
-<div class="globe-foot">
 <div class="globe-toggles">
 <label class="label min-h-9 cursor-pointer gap-2">
 <input class="toggle toggle-sm" type="checkbox" name="no-shapes">
@@ -32,16 +31,15 @@
 <span>{{ t("root.expired_routes") }}</span>
 </label>
 </div>
-<ul class="globe-counts">
-{% for key, n in globe_counts %}
-<li data-count="{{ key }}"{% if not n %} hidden{% endif %}>{{ t(key, n=n) }}</li>
-{% endfor %}
-</ul>
-</div>
 </section>
 <div class="search-list rounded-box">
 <div class="search-head">
 <p class="search-status text-sm text-base-content/70" id="search-status" role="status"></p>
+<ul class="search-counts">
+{% for key, n in result_counts %}
+<li data-count="{{ key }}"{% if not n %} hidden{% endif %}>{{ t(key, n=n) }}</li>
+{% endfor %}
+</ul>
 <button class="search-clear btn btn-xs" type="button" hidden>{{ t("root.clear_spot") }}</button>
 </div>
 <ul class="search-results list" id="search-results" hidden></ul>

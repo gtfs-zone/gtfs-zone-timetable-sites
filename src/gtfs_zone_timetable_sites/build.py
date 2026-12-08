@@ -1251,10 +1251,10 @@ def search_feeds(
     return feeds
 
 
-def globe_counts(feeds: list[dict]) -> list[tuple[str, int]]:
-    """The counts under the root globe over search.json's `feeds`, by i18n
-    key: feeds with no line, with only stop-to-stop lines and with no
-    country."""
+def result_counts(feeds: list[dict]) -> list[tuple[str, int]]:
+    """The counts in the root's results header over search.json's `feeds`,
+    by i18n key: feeds with no line, with only stop-to-stop lines and with
+    no country."""
     return [
         ("root.no_line", sum(1 for f in feeds if "ln" not in f)),
         (
@@ -1396,7 +1396,7 @@ def build_root(
         "url": f"{BASE_URL}/",
     }
     feeds = search_feeds(catalog, slugs or {}, countries)
-    counts = globe_counts(feeds)
+    counts = result_counts(feeds)
     files = {
         "error.html": render(
             "error.html",
@@ -1437,7 +1437,7 @@ def build_root(
                 for g in groups
             ],
             total=sum(len(g["sites"]) for g in groups),
-            globe_counts=counts,
+            result_counts=counts,
             jsonld=website | {"url": f"{BASE_URL}/{path}"},
             languages=picker(root_paths, root, locale),
             sources=sources is not None and sources_paths[locale],

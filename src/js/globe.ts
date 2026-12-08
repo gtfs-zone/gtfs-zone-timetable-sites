@@ -2,15 +2,14 @@
 // property f = the site's slug) over the OpenFreeMap basemap, filtered to the
 // catalog search's results. Lines from stop positions (feature property s =
 // 0) and of expired routes (e = 1) show only when their toggle is on. The
-// pointer and view set the spot and view filters (globe-pointer.ts); the
-// counts under the map follow the search.
+// pointer and view set the spot and view filters (globe-pointer.ts).
 
 import { ROUTE_HIT_WIDTH } from 'gtfs-zone-web-common/map/layer-specs';
-import { loadCatalog, STOP_LINES } from './catalog';
+import { loadCatalog } from './catalog';
 import { type Matches, matches } from './feed-filters';
 import { trackPointer } from './globe-pointer';
 import { isDark, type MapLibre, maplibreWithPmtiles } from './maplibre';
-import { t, whenNear } from './text';
+import { whenNear } from './text';
 
 const STYLES = {
   light: 'https://tiles.openfreemap.org/styles/positron',
@@ -48,36 +47,6 @@ function addRoutes(map: MapLibre, url: string, filter: unknown): void {
     id: HIT_LAYER,
     paint: { 'line-color': 'transparent', 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 },
   });
-}
-
-/** Per count key under the map, its count over the found feeds. */
-function counts({ catalog, found }: NonNullable<Matches>): Record<string, number> {
-  const n = { 'root.no_line': 0, 'root.stop_lines_only': 0, 'root.no_place': 0 };
-  for (const i of found) {
-    const lines = catalog.lines[i];
-    if (!lines) n['root.no_line']++;
-    else if (lines === STOP_LINES) n['root.stop_lines_only']++;
-    if (!catalog.feeds[i].countryCode) n['root.no_place']++;
-  }
-  return n;
-}
-
-// The counts under a globe, set to the found feeds' or back to the build's
-function initCounts(el: HTMLElement): (found: Matches) => void {
-  const items = [...el.querySelectorAll<HTMLElement>('[data-count]')];
-  const built = items.map((li) => [li.textContent, li.hidden] as const);
-  return (found) => {
-    const n = found && counts(found);
-    items.forEach((li, i) => {
-      if (n) {
-        const count = n[li.dataset.count!] ?? 0;
-        li.textContent = t(li.dataset.count!, { n: count });
-        li.hidden = !count;
-      } else {
-        [li.textContent, li.hidden] = built[i];
-      }
-    });
-  };
 }
 
 async function initGlobe(el: HTMLElement): Promise<void> {
@@ -122,7 +91,6 @@ async function initGlobe(el: HTMLElement): Promise<void> {
 
 export function initGlobes(): void {
   for (const el of document.querySelectorAll<HTMLElement>('.globe')) {
-    matches.on(initCounts(el));
     whenNear(el, () => void initGlobe(el));
   }
 }

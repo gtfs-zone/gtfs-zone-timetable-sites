@@ -1,8 +1,9 @@
 // Search over every catalog feed (root page), narrowed to the globe's spot or
-// view, and the filter of a country page's listed sites.
+// view, with the listed feeds' counts in the results header, and the filter
+// of a country page's listed sites.
 
 import UFuzzy from '@leeoniya/ufuzzy';
-import { type Catalog, loadCatalog, resultItem } from './catalog';
+import { type Catalog, loadCatalog, resultItem, STOP_LINES } from './catalog';
 import { matches, type Slugs, spot, view } from './feed-filters';
 import { t } from './text';
 
@@ -40,12 +41,45 @@ function statusText(n: number, near: 'spot' | 'view' | null): string {
   return n ? t('root.feeds', { n }) : t('root.no_feeds');
 }
 
+/** Per count key in the results header, its count over `found`. */
+function counts(catalog: Catalog, found: number[]): Record<string, number> {
+  const n = { 'root.no_line': 0, 'root.stop_lines_only': 0, 'root.no_place': 0 };
+  for (const i of found) {
+    const lines = catalog.lines[i];
+    if (!lines) n['root.no_line']++;
+    else if (lines === STOP_LINES) n['root.stop_lines_only']++;
+    if (!catalog.feeds[i].countryCode) n['root.no_place']++;
+  }
+  return n;
+}
+
+// The counts in the results header, set over listed feeds or, with null, back
+// to the build's counts over every feed
+type Listed = { catalog: Catalog; found: number[] } | null;
+function initCounts(box: HTMLElement): (listed: Listed) => void {
+  const items = [...box.querySelectorAll<HTMLElement>('.search-counts [data-count]')];
+  const built = items.map((li) => [li.textContent, li.hidden] as const);
+  return (listed) => {
+    const n = listed && counts(listed.catalog, listed.found);
+    items.forEach((li, i) => {
+      if (n) {
+        const count = n[li.dataset.count!] ?? 0;
+        li.textContent = t(li.dataset.count!, { n: count });
+        li.hidden = !count;
+      } else {
+        [li.textContent, li.hidden] = built[i];
+      }
+    });
+  };
+}
+
 function initCatalogSearch(box: HTMLElement): void {
   const input = box.querySelector<HTMLInputElement>('input[type=search]')!;
   const results = box.querySelector<HTMLUListElement>('.search-results')!;
   const status = box.querySelector<HTMLElement>('.search-status')!;
   const clear = box.querySelector<HTMLButtonElement>('.search-clear');
   const more = box.querySelector<HTMLButtonElement>('.search-more')!;
+  const setCounts = initCounts(box);
   const root = box.dataset.root ?? '';
   let loaded: Catalog | undefined;
   let shown = PAGE;
@@ -69,6 +103,7 @@ function initCatalogSearch(box: HTMLElement): void {
     if (!q.trim() && !near) {
       found = [];
       status.textContent = '';
+      setCounts(null);
       matches.set(null);
       draw();
       return;
@@ -86,6 +121,7 @@ function initCatalogSearch(box: HTMLElement): void {
     matches.set(order && { catalog: loaded, found: order });
     found = near ? narrow(order ?? loaded.recent, loaded, near) : order!;
     status.textContent = statusText(found.length, spot.get() ? 'spot' : near ? 'view' : null);
+    setCounts({ catalog: loaded, found });
     draw();
   };
 
