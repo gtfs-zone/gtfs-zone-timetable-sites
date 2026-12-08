@@ -1,5 +1,9 @@
 // Route maps, the system map, the route accordion and live vehicles.
 // MapLibre and the realtime decoder load from jsdelivr when first needed.
+// The system map's hover caption and hit width are the root globe's too
+// (src/js/map-caption.ts, bundled into map-caption.js next to this file).
+
+import { ROUTE_HIT_WIDTH, showCaption, trackHover } from "./map-caption.js";
 
 const MAPLIBRE = "https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/";
 const RT_LIB = "https://cdn.jsdelivr.net/npm/gtfs-realtime-bindings@2.2.0/+esm";
@@ -712,7 +716,7 @@ async function initSystemMap(el) {
   const modes = [...new Set(data.routes.map((r) => r.mode))];
   const enabled = new Set(modes);
   const layout = { "line-join": "round", "line-cap": "round" };
-  const filtered = ["sys-casing", "sys-lines", "sys-transfers", "sys-transfer-names"];
+  const filtered = ["sys-casing", "sys-lines", "sys-hit", "sys-transfers", "sys-transfer-names"];
   let vehicles;
   const showModes = () => {
     if (!map.getLayer("sys-lines")) return;
@@ -731,6 +735,7 @@ async function initSystemMap(el) {
     map.addLayer({ id: "sys-casing", type: "line", source: "lines", layout, paint: { "line-color": paper(), "line-width": 4.5 } });
     map.addLayer({ id: "sys-lines", type: "line", source: "lines", layout, paint: { "line-color": ["get", "color"], "line-width": 2.5 } });
     map.addLayer({ id: "sys-hover", type: "line", source: "lines", layout, filter: ["==", ["get", "rs"], ""], paint: { "line-color": ["get", "color"], "line-width": 5 } });
+    map.addLayer({ id: "sys-hit", type: "line", source: "lines", layout, paint: { "line-color": "transparent", "line-width": ROUTE_HIT_WIDTH, "line-opacity": 0 } });
     map.addLayer({
       id: "sys-transfers",
       type: "circle",
@@ -789,33 +794,26 @@ async function initSystemMap(el) {
   }
 
   const cap = el.querySelector(".map-cap");
-  function routesAt(point, pad) {
+  const capText = { more: (n) => t("map.more", { n }), one: t("map.click_open"), many: t("map.click_choose") };
+  function routesAt(point) {
     // None while a new basemap style loads
-    if (!map.getLayer("sys-lines")) return [];
-    const box = [
-      [point.x - pad, point.y - pad],
-      [point.x + pad, point.y + pad],
-    ];
+    if (!map.getLayer("sys-hit")) return [];
     const ids = new Set();
-    for (const f of map.queryRenderedFeatures(box, { layers: ["sys-lines"] })) {
+    for (const f of map.queryRenderedFeatures(point, { layers: ["sys-hit"] })) {
       for (const i of f.properties.rs.split(",").filter(Boolean)) {
         if (enabled.has(data.routes[+i].mode)) ids.add(+i);
       }
     }
-    return [...ids];
+    return [...ids].sort((a, b) => a - b);
   }
-  map.on("mousemove", (e) => {
-    const ids = routesAt(e.point, 4);
-    map.getCanvas().style.cursor = ids.length || hits(map, e.point, ["vehicles-hit"], 4).length ? "pointer" : "";
-    if (map.getLayer("sys-hover")) map.setFilter("sys-hover", ids.length ? ["in", `,${ids[0]},`, ["get", "rs"]] : ["==", ["get", "rs"], ""]);
-    if (cap) {
-      cap.hidden = !ids.length;
-      if (ids.length) cap.textContent = data.routes[ids[0]].title;
-    }
+  trackHover(map, (point) => {
+    const ids = point ? routesAt(point) : [];
+    map.getCanvas().style.cursor = ids.length || (point && hits(map, point, ["vehicles-hit"], 4).length) ? "pointer" : "";
+    if (map.getLayer("sys-hover")) map.setFilter("sys-hover", ids.length ? ["any", ...ids.map((i) => ["in", `,${i},`, ["get", "rs"]])] : ["==", ["get", "rs"], ""]);
+    showCaption(cap, ids.map((i) => data.routes[i].title), capText);
   });
-  map.on("mouseout", () => cap && (cap.hidden = true));
   onClick(L, map, RANK_LINE, (e) => {
-    const ids = routesAt(e.point, 8);
+    const ids = routesAt(e.point);
     if (!ids.length) return null;
     if (ids.length === 1) {
       openRoute(data.routes[ids[0]].slug);

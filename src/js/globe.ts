@@ -5,10 +5,10 @@
 // pointer and view set the spot and view filters (globe-pointer.ts); the
 // counts under the map follow the search.
 
-import { ROUTE_HIT_WIDTH } from 'gtfs-zone-web-common/map/layer-specs';
 import { loadCatalog, STOP_LINES } from './catalog';
 import { type Matches, matches } from './feed-filters';
 import { trackPointer } from './globe-pointer';
+import { ROUTE_HIT_WIDTH } from './map-caption';
 import { isDark, type MapLibre, maplibreWithPmtiles } from './maplibre';
 import { t, whenNear } from './text';
 

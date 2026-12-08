@@ -66,6 +66,7 @@ def test_site_files():
         "content.json",
         "style.css",
         "map.js",
+        "map-caption.js",
         "map.json",
         "logo.svg",
     }

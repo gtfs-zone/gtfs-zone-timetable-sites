@@ -790,6 +790,7 @@ def build_site(
         files[LINES_FILE] = gzip.compress(lines, mtime=0)
     files["style.css"] = asset("style.css")
     files["map.js"] = asset("map.js")
+    files["map-caption.js"] = asset("map-caption.js")
     files["logo.svg"] = asset("logo.svg")
     return files
 
@@ -806,7 +807,7 @@ script_json = compact_json
 LIVE_FILE = "live.json"
 
 # Plural text map.js shows, by i18n key: forms by CLDR category.
-MAP_PLURALS = ("map.live",)
+MAP_PLURALS = ("map.live", "map.more")
 # Text map.js shows, by i18n key.
 MAP_TEXT = (
     "map.in_timetable",
@@ -817,6 +818,8 @@ MAP_TEXT = (
     "map.next_stop",
     "map.position_ago",
     "map.open_timetable",
+    "map.click_open",
+    "map.click_choose",
     "map.updated",
     "rt.on_time",
     "rt.skipped",
@@ -844,7 +847,7 @@ ROOT_PLURALS = (
     "root.no_place",
     "root.feeds_here",
     "root.feeds_in_view",
-    "root.more",
+    "map.more",
 )
 # Text root.js shows, by i18n key.
 ROOT_TEXT = (

@@ -247,6 +247,17 @@ msgstr "Position {ago}"
 msgid "map.open_timetable"
 msgstr "Ouvrir l'horaire"
 
+msgid "map.click_open"
+msgstr "Cliquez pour ouvrir son horaire"
+
+msgid "map.click_choose"
+msgstr "Cliquez pour choisir une ligne"
+
+msgid "map.more"
+msgid_plural "map.more"
+msgstr[0] "+{n} autre"
+msgstr[1] "+{n} autres"
+
 msgid "map.live"
 msgid_plural "map.live"
 msgstr[0] "En direct : {n} véhicule sur la carte"
@@ -870,11 +881,6 @@ msgid "root.feeds_in_view"
 msgid_plural "root.feeds_in_view"
 msgstr[0] "{n} flux dans la vue de la carte"
 msgstr[1] "{n} flux dans la vue de la carte"
-
-msgid "root.more"
-msgid_plural "root.more"
-msgstr[0] "+{n} autre"
-msgstr[1] "+{n} autres"
 
 msgid "root.click_open"
 msgstr "Cliquez pour ouvrir ses horaires"
