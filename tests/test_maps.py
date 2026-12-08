@@ -189,6 +189,19 @@ def test_globe_lines_need_a_feed_id():
     assert globe_lines(fixture_files("branching"), feed=None) == []
 
 
+def site_lines(files: dict[str, str], feed: str | None = "f-0000000001") -> str:
+    site = Site(slug="test", feed=feed, url="https://example.org/g.zip")
+    return json.loads(build_site(make_zip(files), site, today=MONDAY)["site.json"])[
+        "lines"
+    ]
+
+
+def test_site_json_says_which_globe_lines_a_site_has():
+    assert site_lines(with_shape(fixture_files("branching"))) == "shapes"
+    assert site_lines(fixture_files("branching")) == "stops"
+    assert site_lines(fixture_files("branching"), feed=None) == ""
+
+
 def test_map_none_leaves_map_data_out():
     files = build(fixture_files("branching"), map="none")
     assert "map.json" not in files

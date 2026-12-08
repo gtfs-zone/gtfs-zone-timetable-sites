@@ -79,6 +79,7 @@ from gtfs_zone_timetable_sites.languages import feed_languages, translate
 from gtfs_zone_timetable_sites.maps.geo import (
     SystemRoute,
     feed_lines,
+    lines_kind,
     route_data,
     shape_points,
     system_data,
@@ -741,6 +742,18 @@ def build_site(
     other_titles = {
         lang: title for lang, title in titles.items() if title != titles[sets[0].lang]
     }
+    lines = (
+        feed_lines(
+            feed,
+            [
+                (rt.route.route_id, view.colors[0], view.state == "expired")
+                for rt, view in zip(timetables, routes, strict=True)
+            ],
+            site.feed,
+        )
+        if site.feed
+        else b""
+    )
     files["site.json"] = summary_json(
         slug=site.slug,
         title=titles[sets[0].lang],
@@ -764,23 +777,17 @@ def build_site(
         lat=place.lat if place and place.region else None,
         lon=place.lon if place and place.region else None,
         noindex=sorted(noindex),
+        # The globe's lines: "shapes" with a line from shapes.txt, "stops"
+        # with only stop-to-stop lines, "" with none.
+        lines=lines_kind(lines),
     )
     files["content.json"] = summary_json(
         **feed_facts(source, read, site.routes != RouteFilter(), stations, digest),
         # Why the feed's fares could not be read, when they could not.
         **({"faresError": fares_error} if fares_error else {}),
     )
-    if site.feed:
-        lines = feed_lines(
-            feed,
-            [
-                (rt.route.route_id, view.colors[0], view.state == "expired")
-                for rt, view in zip(timetables, routes, strict=True)
-            ],
-            site.feed,
-        )
-        if lines:
-            files[LINES_FILE] = gzip.compress(lines, mtime=0)
+    if lines:
+        files[LINES_FILE] = gzip.compress(lines, mtime=0)
     files["style.css"] = asset("style.css")
     files["map.js"] = asset("map.js")
     files["logo.svg"] = asset("logo.svg")
@@ -1181,6 +1188,9 @@ def with_counts(doc: dict, key: str, counts: dict[str, int]) -> bytes:
     ).encode()
 
 
+# search.json's `ln` for site.json's `lines`.
+LINE_KINDS = {"shapes": 2, "stops": 1}
+
 # search.json fields root.js reads.
 SEARCH_FIELDS = ("n", "s", "a", "p", "pt", "cc", "st", "m")
 
@@ -1190,14 +1200,23 @@ def search_index(
 ) -> bytes:
     """search.json for root.js: data.gtfs.zone's search.json entries with `i`
     the feed's slug ("" with none), each URL cut to its host, `rs` without
-    the schedule, the fields root.js does not read dropped, and `lg` the
-    other page-set languages of a site with several."""
+    the schedule, the fields root.js does not read dropped, `lg` the
+    other page-set languages of a site with several and `ln` the site's
+    globe lines (2 with a line from shapes.txt, 1 with only stop-to-stop
+    lines, absent with none)."""
     langs = {
         site["slug"]: codes[1:]
         for place in countries
         for group in place["subdivisions"]
         for site in group["sites"]
         if len(codes := site.get("languages") or []) > 1
+    }
+    kinds = {
+        site["slug"]: LINE_KINDS[site["lines"]]
+        for place in countries
+        for group in place["subdivisions"]
+        for site in group["sites"]
+        if site.get("lines")
     }
     feeds = []
     for entry in (catalog or {}).get("feeds", []):
@@ -1214,6 +1233,8 @@ def search_index(
         }
         if slug in langs:
             feed["lg"] = langs[slug]
+        if slug in kinds:
+            feed["ln"] = kinds[slug]
         feeds.append(feed)
     return json.dumps(
         {"feeds": feeds}, separators=(",", ":"), ensure_ascii=False
