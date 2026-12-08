@@ -43,13 +43,6 @@ STATIC_ROLES = ("scheduled",)
 RT_ROLES = ("vehicles", "trip_updates", "alerts", "realtime")
 # A feed's or a role's states, each with `state.<state>` and `role.chip_<state>` text.
 STATES = ("up", "partial", "down", "unknown")
-ROLE_SHORT = {
-    "scheduled": "GTFS",
-    "vehicles": "VP",
-    "trip_updates": "TU",
-    "alerts": "SA",
-    "realtime": "RT",
-}
 ROLE_FORMATS = {
     "scheduled": "application/zip",
     "vehicles": "application/x-protobuf",
@@ -122,7 +115,7 @@ class UrlView:
 class RoleView:
     role: str
     label: str
-    short: str
+    badge: str
     state: str
     chip_title: str
     auth: bool
@@ -297,7 +290,7 @@ def role_views(feed: CatalogFeed, locale: Locale) -> tuple[RoleView, ...]:
             RoleView(
                 role=role,
                 label=label,
-                short=ROLE_SHORT[role],
+                badge=t(locale, "role.badge_realtime") if role == "realtime" else label,
                 state=state,
                 chip_title=t(locale, f"role.chip_{state}", role=label),
                 auth=auth,

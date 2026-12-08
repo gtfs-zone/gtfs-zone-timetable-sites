@@ -643,6 +643,9 @@ msgstr "運行情報"
 msgid "role.realtime"
 msgstr "リアルタイム（種類の記載なし）"
 
+msgid "role.badge_realtime"
+msgstr "リアルタイム"
+
 msgid "role.chip_up"
 msgstr "{role}：前回の毎日の確認に応答しました"
 
@@ -813,6 +816,18 @@ msgstr "shapes のない路線も表示"
 msgid "root.expired_routes"
 msgstr "運行終了した路線も表示"
 
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n}件のフィードは地図にない"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n}件のフィードは shapes のない路線のみ"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n}件のフィードは国なし"
+
 msgid "root.no_feeds"
 msgstr "該当するフィードはありません"
 
@@ -822,17 +837,29 @@ msgstr "フィード一覧を読み込み中..."
 msgid "root.load_error"
 msgstr "フィード一覧を読み込めませんでした。"
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "この地点のフィード{n}件"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "地図の表示範囲のフィード{n}件"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "他{n}件"
+
+msgid "root.click_open"
+msgstr "クリックして時刻表を開く"
+
+msgid "root.click_list"
+msgstr "クリックしてフィードを一覧表示"
+
+msgid "root.clear_spot"
+msgstr "選択を解除"
+
 msgid "root.modified"
 msgstr "{date}更新"
-
-msgid "root.filters"
-msgstr "フィードを絞り込む"
-
-msgid "root.no_country"
-msgstr "国なし"
-
-msgid "root.only_realtime"
-msgstr "リアルタイムありのみ"
 
 msgid "root.show_more"
 msgstr "さらに表示"
