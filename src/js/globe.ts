@@ -5,6 +5,7 @@
 // pointer and view set the spot and view filters (globe-pointer.ts); the
 // counts under the map follow the search.
 
+import { ROUTE_HIT_WIDTH } from 'gtfs-zone-web-common/map/layer-specs';
 import { loadCatalog, STOP_LINES } from './catalog';
 import { type Matches, matches } from './feed-filters';
 import { trackPointer } from './globe-pointer';
@@ -17,8 +18,6 @@ const STYLES = {
 };
 const styleUrl = () => (isDark() ? STYLES.dark : STYLES.light);
 const HIT_LAYER = 'routes-hit';
-// Width of the hit layer's lines, in px
-const HIT_WIDTH = 12;
 
 function lineFilter(found: Matches, noShapes: boolean, expired: boolean): unknown {
   const parts: unknown[] = [];
@@ -47,7 +46,7 @@ function addRoutes(map: MapLibre, url: string, filter: unknown): void {
   map.addLayer({
     ...layer,
     id: HIT_LAYER,
-    paint: { 'line-color': 'transparent', 'line-width': HIT_WIDTH, 'line-opacity': 0 },
+    paint: { 'line-color': 'transparent', 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 },
   });
 }
 
