@@ -1,22 +1,15 @@
 // The root page's globe: every site's route lines from routes.pmtiles (feature
 // property f = the site's slug) over the OpenFreeMap basemap, filtered to the
 // catalog search's results. Lines from stop positions (feature property s =
-// 0) and of expired routes (e = 1) show only when their toggle is on. The
-// pointer and view set the spot and view filters (globe-pointer.ts).
+// 0) and of expired routes (e = 1) show only when their toggle is on. Hover,
+// clicks and the view are the shared lines map's (lines-map.ts).
 
-import { ROUTE_HIT_WIDTH } from 'gtfs-zone-web-common/map/layer-specs';
-import { loadCatalog } from './catalog';
-import { type Matches, matches } from './feed-filters';
-import { trackPointer } from './globe-pointer';
-import { isDark, type MapLibre, maplibreWithPmtiles } from './maplibre';
+import { onTheme, styleUrl } from './basemap';
+import { type Catalog, feedHref, loadCatalog, SHAPE_LINES } from './catalog';
+import { type Matches, matches, spot, view } from './feed-filters';
+import { linesMap } from './lines-map';
+import { maplibreWithPmtiles } from './maplibre';
 import { whenNear } from './text';
-
-const STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-};
-const styleUrl = () => (isDark() ? STYLES.dark : STYLES.light);
-const HIT_LAYER = 'routes-hit';
 
 function lineFilter(found: Matches, noShapes: boolean, expired: boolean): unknown {
   const parts: unknown[] = [];
@@ -29,29 +22,10 @@ function lineFilter(found: Matches, noShapes: boolean, expired: boolean): unknow
   return ['all', ...parts];
 }
 
-function addRoutes(map: MapLibre, url: string, filter: unknown): void {
-  map.setProjection({ type: 'globe' });
-  map.addSource('routes', { type: 'vector', url: `pmtiles://${url}` });
-  const layer = { source: 'routes', 'source-layer': 'routes', filter, type: 'line' };
-  map.addLayer({
-    ...layer,
-    id: 'routes',
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: {
-      'line-color': ['get', 'c'],
-      'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.7, 6, 1.2, 10, 2, 14, 3],
-    },
-  });
-  map.addLayer({
-    ...layer,
-    id: HIT_LAYER,
-    paint: { 'line-color': 'transparent', 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 },
-  });
-}
-
 async function initGlobe(el: HTMLElement): Promise<void> {
   const L = await maplibreWithPmtiles();
   const url = new URL(el.dataset.src!, location.href).href;
+  const root = el.dataset.root ?? '';
   const map = new L.Map({
     container: el.querySelector('.area-map'),
     style: styleUrl(),
@@ -64,29 +38,75 @@ async function initGlobe(el: HTMLElement): Promise<void> {
   const toggle = (name: string) => el.querySelector<HTMLInputElement>(`input[name=${name}]`);
   const noShapes = toggle('no-shapes');
   const expired = toggle('expired');
+
+  const catalog = () => loadCatalog(el.dataset.search!);
+  // The catalog once loaded, for names and the listed feeds
+  let loaded: Catalog | undefined;
+  void catalog().then(
+    (c) => (loaded = c),
+    () => undefined
+  );
+
+  const lines = linesMap(L, map, {
+    id: 'routes',
+    source: 'routes',
+    sourceLayer: 'routes',
+    color: ['get', 'c'],
+    itemsOf: (p) => [String(p.f)],
+    match: (slugs) => ['in', ['get', 'f'], ['literal', slugs]],
+    names: (slugs) =>
+      loaded
+        ? slugs.flatMap((s) => {
+            const i = loaded!.bySlug.get(s);
+            return i == null ? [] : [loaded!.feeds[i].name];
+          })
+        : null,
+    open: async (slug) => {
+      const c = await catalog().catch(() => undefined);
+      const i = c?.bySlug.get(slug);
+      const href = i == null ? null : feedHref(i, c!, root);
+      if (!href) return false;
+      location.href = href;
+      return true;
+    },
+    listed: () => {
+      if (!loaded) return null;
+      const c = loaded;
+      const shapesOnly = !(noShapes?.checked ?? false);
+      const found = matches.get()?.found ?? c.feeds.map((_, i) => i);
+      return new Set(
+        found.flatMap((i) => {
+          const n = c.lines[i];
+          const slug = c.feeds[i].feedId;
+          return slug && n && (!shapesOnly || n === SHAPE_LINES) ? [slug] : [];
+        })
+      );
+    },
+    // Tiles below the source's max zoom drop lines where they crowd
+    complete: () => {
+      const max = map.getSource('routes')?.maxzoom;
+      return max != null && map.getZoom() >= max;
+    },
+    cap: el.querySelector('.map-cap'),
+    text: { more: 'root.more', clickOpen: 'root.click_open', clickList: 'root.click_list' },
+    spot,
+    view,
+  });
+
   const current = () =>
     lineFilter(matches.get(), noShapes?.checked ?? false, expired?.checked ?? false);
-  const refilter = () => {
-    for (const id of ['routes', HIT_LAYER]) {
-      if (map.getLayer(id)) map.setFilter(id, current());
-    }
+  const draw = () => {
+    map.setProjection({ type: 'globe' });
+    map.addSource('routes', { type: 'vector', url: `pmtiles://${url}` });
+    lines.setFilter(current());
+    lines.draw();
   };
-  const draw = () => addRoutes(map, url, current());
   map.once('style.load', draw);
-  document.addEventListener('themechange', () => {
-    map.once('style.load', draw);
-    map.setStyle(styleUrl(), { diff: false });
-  });
+  onTheme(map, draw);
+  const refilter = () => lines.setFilter(current());
   matches.on(refilter);
   noShapes?.addEventListener('change', refilter);
   expired?.addEventListener('change', refilter);
-
-  trackPointer(map, {
-    layer: HIT_LAYER,
-    cap: el.querySelector('.map-cap'),
-    catalog: () => loadCatalog(el.dataset.search!),
-    root: el.dataset.root ?? '',
-  });
 }
 
 export function initGlobes(): void {

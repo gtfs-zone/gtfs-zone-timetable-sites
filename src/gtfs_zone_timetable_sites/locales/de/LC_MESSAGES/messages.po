@@ -251,6 +251,22 @@ msgstr "Position {ago}"
 msgid "map.open_timetable"
 msgstr "Fahrplan öffnen"
 
+msgid "map.click_open"
+msgstr "Klicken, um den Fahrplan zu öffnen"
+
+msgid "map.click_list"
+msgstr "Klicken, um diese Linien aufzulisten"
+
+msgid "map.routes_here"
+msgid_plural "map.routes_here"
+msgstr[0] "{n} Linie an dieser Stelle"
+msgstr[1] "{n} Linien an dieser Stelle"
+
+msgid "map.routes_in_view"
+msgid_plural "map.routes_in_view"
+msgstr[0] "{n} Linie im Kartenausschnitt"
+msgstr[1] "{n} Linien im Kartenausschnitt"
+
 msgid "map.live"
 msgid_plural "map.live"
 msgstr[0] "Live: {n} Fahrzeug auf der Karte"

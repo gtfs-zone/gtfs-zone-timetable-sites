@@ -252,6 +252,24 @@ msgstr "Pozycja {ago}"
 msgid "map.open_timetable"
 msgstr "Otwórz rozkład"
 
+msgid "map.click_open"
+msgstr "Kliknij, aby otworzyć rozkład"
+
+msgid "map.click_list"
+msgstr "Kliknij, aby wyświetlić te linie"
+
+msgid "map.routes_here"
+msgid_plural "map.routes_here"
+msgstr[0] "{n} linia w tym miejscu"
+msgstr[1] "{n} linie w tym miejscu"
+msgstr[2] "{n} linii w tym miejscu"
+
+msgid "map.routes_in_view"
+msgid_plural "map.routes_in_view"
+msgstr[0] "{n} linia w widoku mapy"
+msgstr[1] "{n} linie w widoku mapy"
+msgstr[2] "{n} linii w widoku mapy"
+
 msgid "map.live"
 msgid_plural "map.live"
 msgstr[0] "Na żywo: {n} pojazd na mapie"

@@ -10,7 +10,7 @@ export const isDark = (): boolean => {
   return theme ? theme === 'dark' : prefersDark.matches;
 };
 
-// MapLibre's module, typed loosely: it is not bundled.
+// MapLibre's module and its objects, typed loosely: it is not bundled.
 export type MapLibre = any;
 let lib: Promise<MapLibre> | undefined;
 export function maplibre(): Promise<MapLibre> {
@@ -18,7 +18,10 @@ export function maplibre(): Promise<MapLibre> {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = `${MAPLIBRE}maplibre-gl.css`;
-    document.head.append(css);
+    // Before the page's stylesheet, so its map rules win at equal specificity
+    const own = document.querySelector('link[rel="stylesheet"][href$="style.css"]');
+    if (own) own.before(css);
+    else document.head.append(css);
     return import(`${MAPLIBRE}maplibre-gl.mjs`);
   })();
   return lib;

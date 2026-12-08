@@ -25,8 +25,13 @@
 </div>
 </div>
 </section>
+<div class="route-filter flex flex-wrap items-center gap-2" hidden>
+<p class="route-filter-status text-sm text-base-content/70" role="status"></p>
+<button class="route-filter-clear btn btn-xs" type="button" hidden>{{ t("root.clear_spot") }}</button>
+</div>
 {% endif %}
 {% for group in groups %}
+<section class="route-group space-y-6">
 {% if groups | length > 1 %}
 <h2 class="text-xl font-semibold" id="{{ group.anchor }}">{{ group.heading }}</h2>
 {% endif %}
@@ -45,8 +50,10 @@
 </details></li>
 {% endfor %}
 </ul>
+</section>
 {% endfor %}
 {% if expired %}
+<section class="route-group space-y-6">
 <h2 class="text-xl font-semibold" id="expired">{{ t("index.expired") }}</h2>
 <ul class="list rounded-box bg-base-100 shadow-sm">
 {% for route in expired %}
@@ -58,6 +65,7 @@
 </a></li>
 {% endfor %}
 </ul>
+</section>
 {% endif %}
 <section class="card bg-base-100 shadow-sm">
 <div class="card-body space-y-1 p-4">

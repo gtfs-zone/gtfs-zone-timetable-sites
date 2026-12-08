@@ -1,9 +1,11 @@
-// Page strings from the #root-text JSON the build writes, in the page's language.
+// Page strings from the #root-text (root and country pages) or #map-text (site
+// pages) JSON the build writes, in the page's language.
 
 type Forms = Partial<Record<Intl.LDMLPluralRule, string>>;
 
 const TEXT: Record<string, string | Forms> = JSON.parse(
-  document.getElementById('root-text')?.textContent ?? '{}'
+  (document.getElementById('root-text') ?? document.getElementById('map-text'))?.textContent ??
+    '{}'
 );
 export const LANG = document.documentElement.lang;
 const PLURALS = new Intl.PluralRules(LANG);

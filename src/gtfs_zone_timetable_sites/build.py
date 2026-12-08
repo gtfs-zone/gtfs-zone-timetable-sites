@@ -806,7 +806,7 @@ script_json = compact_json
 LIVE_FILE = "live.json"
 
 # Plural text map.js shows, by i18n key: forms by CLDR category.
-MAP_PLURALS = ("map.live",)
+MAP_PLURALS = ("map.live", "map.routes_here", "map.routes_in_view", "root.more")
 # Text map.js shows, by i18n key.
 MAP_TEXT = (
     "map.in_timetable",
@@ -818,6 +818,8 @@ MAP_TEXT = (
     "map.position_ago",
     "map.open_timetable",
     "map.updated",
+    "map.click_open",
+    "map.click_list",
     "rt.on_time",
     "rt.skipped",
     "rt.canceled",

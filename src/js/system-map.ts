@@ -1,0 +1,215 @@
+// A feed page's system map: every route's lines (map.json), drawn and handled
+// by the shared lines map, with mode chips, transfer stops and live vehicles.
+// Its spot and view narrow the page's route list.
+
+import { boundsOf, FONT, ink, type LngLat, newMap, onTheme, paper, quietBasemap } from './basemap';
+import { channel } from './channel';
+import { lineColor } from './colors';
+import { type Items, linesMap, sameItems } from './lines-map';
+import { popupLink } from './map-click';
+import { maplibre } from './maplibre';
+import { narrowRoutes } from './route-list';
+import { t } from './text';
+import { type Drawer, vehicleDrawer, vehiclePoller } from './vehicles';
+
+/** A route of map.json. */
+export interface SystemRoute {
+  slug: string;
+  badge: string;
+  title: string;
+  color: string | null;
+  text: string | null;
+  mode: string;
+  /** Its GTFS route_ids. */
+  ids: string[];
+}
+
+/** map.json, as build.system_data writes it. */
+interface SystemData {
+  routes: SystemRoute[];
+  /** Lines with the indexes of the routes that run on them. */
+  lines: { r: number[]; c: LngLat[] }[];
+  /** Transfer stops: [lon, lat, name, route indexes]. */
+  stops: [number, number, string, number[]][];
+  rt?: string;
+}
+
+function systemGeojson(data: SystemData) {
+  const modes = (owners: number[]) =>
+    `,${[...new Set(owners.map((i) => data.routes[i].mode))].join(',')},`;
+  const features = data.lines.map((line) => ({
+    type: 'Feature',
+    properties: {
+      rs: `,${line.r.join(',')},`,
+      ms: modes(line.r),
+      color: lineColor(data.routes[line.r[0]].color),
+    },
+    geometry: { type: 'LineString', coordinates: line.c.length > 1 ? line.c : [line.c[0], line.c[0]] },
+  }));
+  const stops = data.stops.map(([lon, lat, name, owners]) => ({
+    type: 'Feature',
+    properties: { name, ms: modes(owners) },
+    geometry: { type: 'Point', coordinates: [lon, lat] },
+  }));
+  return {
+    lines: { type: 'FeatureCollection', features },
+    stops: { type: 'FeatureCollection', features: stops },
+  };
+}
+
+function modeFilter(enabled: Set<string>): unknown {
+  return ['any', ...[...enabled].map((m) => ['in', `,${m},`, ['get', 'ms']])];
+}
+
+function badge(route: SystemRoute): HTMLSpanElement {
+  const span = document.createElement('span');
+  span.className = 'badge badge-sm h-auto min-w-10 whitespace-normal border-0 font-bold';
+  if (route.color) {
+    span.style.background = route.color;
+    span.style.color = route.text ?? '#fff';
+  }
+  span.textContent = route.badge;
+  return span;
+}
+
+/** Opens a route's accordion item through the hash. */
+export function openRoute(slug: string, openFromHash: () => void): void {
+  if (location.hash === `#r-${slug}`) openFromHash();
+  else location.hash = `r-${slug}`;
+}
+
+export async function initSystemMap(el: HTMLElement, openFromHash: () => void): Promise<void> {
+  const [L, data] = await Promise.all([
+    maplibre(),
+    fetch(el.dataset.src!).then((r) => r.json() as Promise<SystemData>),
+  ]);
+  if (!data.lines.length) return;
+  const bounds = boundsOf(L, data.lines.flatMap((l) => l.c));
+  const map = newMap(L, el.querySelector<HTMLElement>('.system-map')!, bounds, {
+    fitBoundsOptions: { padding: 30 },
+  });
+  map.addControl(new L.NavigationControl({ showCompass: false }), 'top-right');
+  const modes = [...new Set(data.routes.map((r) => r.mode))];
+  const enabled = new Set(modes);
+  const withLines = new Set(data.lines.flatMap((l) => l.r));
+  const open = (slug: string) => openRoute(slug, openFromHash);
+
+  const spot = channel<Items>(null, sameItems);
+  const view = channel<Items>(null, sameItems);
+  narrowRoutes(spot, view, (i) => data.routes[+i].slug);
+
+  const lines = linesMap(L, map, {
+    id: 'sys-lines',
+    source: 'lines',
+    color: ['get', 'color'],
+    itemsOf: (p) =>
+      String(p.rs)
+        .split(',')
+        .filter((i) => i && enabled.has(data.routes[+i].mode)),
+    match: (ids) => ['any', ...ids.map((i) => ['in', `,${i},`, ['get', 'rs']])],
+    names: (ids) => ids.map((i) => data.routes[+i].title),
+    open: (i) => {
+      open(data.routes[+i].slug);
+      return true;
+    },
+    listed: () =>
+      new Set(
+        [...withLines].filter((i) => enabled.has(data.routes[i].mode)).map(String)
+      ),
+    complete: () => true,
+    cap: el.querySelector('.map-cap'),
+    text: { more: 'root.more', clickOpen: 'map.click_open', clickList: 'map.click_list' },
+    spot,
+    view,
+    pointer: ['vehicles-hit'],
+  });
+
+  let vehicles: Drawer | null = null;
+  const filtered = ['sys-transfers', 'sys-transfer-names'];
+  const showModes = () => {
+    const filter = enabled.size < modes.length ? modeFilter(enabled) : null;
+    lines.setFilter(filter);
+    for (const id of filtered) if (map.getLayer(id)) map.setFilter(id, filter);
+    spot.set(null);
+    vehicles?.refresh();
+  };
+
+  // Line colors depend on the basemap, so the GeoJSON is rebuilt per style
+  const draw = () => {
+    const geo = systemGeojson(data);
+    quietBasemap(map);
+    map.addSource('lines', { type: 'geojson', data: geo.lines });
+    map.addSource('transfers', { type: 'geojson', data: geo.stops });
+    lines.draw();
+    map.addLayer({
+      id: 'sys-transfers',
+      type: 'circle',
+      source: 'transfers',
+      minzoom: 13,
+      paint: { 'circle-radius': 4, 'circle-color': paper(), 'circle-stroke-color': ink(), 'circle-stroke-width': 1.5 },
+    });
+    map.addLayer({
+      id: 'sys-transfer-names',
+      type: 'symbol',
+      source: 'transfers',
+      minzoom: 14,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': FONT,
+        'text-size': 11,
+        'text-variable-anchor': ['left', 'right'],
+        'text-radial-offset': 0.8,
+        'text-optional': true,
+      },
+      paint: { 'text-color': ink(), 'text-halo-color': paper(), 'text-halo-width': 1.5 },
+    });
+    if (enabled.size < modes.length) showModes();
+    vehicles?.draw();
+  };
+  map.once('load', () => {
+    draw();
+    if (data.rt) {
+      const byId = new Map<string, number>();
+      data.routes.forEach((r, i) => r.ids.forEach((id) => byId.set(id, i)));
+      vehicles = vehiclePoller(el, data.rt).add(
+        vehicleDrawer(
+          L,
+          map,
+          (v) => {
+            const i = v.routeId == null ? undefined : byId.get(v.routeId);
+            return i == null || !enabled.has(data.routes[i].mode) ? null : data.routes[i];
+          },
+          (_, route) => {
+            const head = document.createElement('div');
+            head.className = 'map-popup-route';
+            const title = document.createElement('span');
+            title.textContent = route.title;
+            head.append(badge(route), title);
+            return { head, link: popupLink(map, t('map.open_timetable'), () => open(route.slug)) };
+          },
+          el.querySelector<HTMLElement>('.map-live')
+        )
+      );
+    }
+  });
+  onTheme(map, draw);
+
+  // Mode chips come with the page, so the map's place is set before it loads.
+  // Shown modes filled in the text color, hidden ones outlined, for contrast in both themes
+  const chips = el.querySelector('.map-modes');
+  const chipClass = (on: boolean) =>
+    `btn btn-sm ${on ? 'border-base-content bg-base-content text-base-100' : 'btn-outline'}`;
+  for (const button of chips?.children ?? []) {
+    const mode = (button as HTMLElement).dataset.mode!;
+    button.addEventListener('click', () => {
+      if (enabled.has(mode) && enabled.size > 1) enabled.delete(mode);
+      else enabled.add(mode);
+      for (const b of chips!.children as HTMLCollectionOf<HTMLElement>) {
+        const on = enabled.has(b.dataset.mode!);
+        b.className = chipClass(on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+      showModes();
+    });
+  }
+}
