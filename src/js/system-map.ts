@@ -123,6 +123,7 @@ export async function initSystemMap(el: HTMLElement, openFromHash: () => void): 
     text: { more: 'root.more', clickOpen: 'map.click_open', clickList: 'map.click_list' },
     spot,
     view,
+    labels: LABELS_LAYER,
     pointer: ['vehicles-hit'],
   });
 

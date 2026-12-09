@@ -487,7 +487,7 @@ export async function initRouteMap(card: Element): Promise<void> {
   const map = newMap(L, holder.querySelector<HTMLElement>('.route-map')!, boundsOf(L, allCoords(data)));
   map.addControl(new L.NavigationControl({ showCompass: false }), 'top-right');
   // The route's name along its lines
-  const named = [{ badge: (holder as HTMLElement).dataset.badge ?? '', color: data.color }];
+  const named = [{ badge: (holder as HTMLElement).dataset.badge ?? '', color: data.color, text: data.text }];
   const labelLines = data.lines.map((c) => ({ r: [0], c }));
   const labelsOn = (m: MapLibre) => lineLabels(m, named, labelLines);
   const drawLabels = labelsOn(map);

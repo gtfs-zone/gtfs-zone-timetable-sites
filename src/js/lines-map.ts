@@ -1,6 +1,6 @@
 // A map of lines that belong to items (the globe: feeds, a feed page's system
-// map: routes), drawn and handled the same on both. Hovering lines widens
-// them and names their items in the map's caption; a click opens the item
+// map: routes), drawn and handled the same on both. Hovering lines or their
+// labels widens the lines and names their items in the map's caption; a click opens the item
 // when it is the only one there, else sets the spot filter until the map
 // moves; once some listed item has no line in view, the view filter holds the
 // items with lines in view. Both filters narrow the page's list.
@@ -62,6 +62,8 @@ export interface LinesOptions {
   spot: Channel<Items>;
   /** Items with lines in view. */
   view: Channel<Items>;
+  /** A label layer over the lines, hovered and clicked as they are. */
+  labels?: string;
   /** Other layers whose features take the pointer. */
   pointer?: string[];
 }
@@ -129,14 +131,12 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
 
   const itemsAt = (features: { properties: Props }[]): string[] =>
     [...new Set(features.flatMap((f) => o.itemsOf(f.properties)))].sort();
-  // Items under point, or in the whole view without one
+  // Items under point (lines and labels), or with lines in the whole view without one
   const at = (point?: unknown): string[] => {
     if (!map.getLayer(hit)) return [];
-    return itemsAt(
-      point == null
-        ? map.queryRenderedFeatures({ layers: [hit] })
-        : map.queryRenderedFeatures(point, { layers: [hit] })
-    );
+    if (point == null) return itemsAt(map.queryRenderedFeatures({ layers: [hit] }));
+    const layers = o.labels && map.getLayer(o.labels) ? [hit, o.labels] : [hit];
+    return itemsAt(map.queryRenderedFeatures(point, { layers }));
   };
 
   // The caption: the items' names, then what a click does
