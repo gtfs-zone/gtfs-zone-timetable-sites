@@ -240,7 +240,6 @@ def test_root_pages_carry_root_js_text():
         assert text["root.feeds"] == {"one": "{n} feed", "other": "{n} feeds"}
         assert text["state.unknown"] == "Inaccessible"
         assert text["role.chip_down"] == "{role}: did not answer the last daily check"
-    assert "1 agency<" in files["index.html"].decode()
 
 
 def test_root_status_from_outcomes():
@@ -347,6 +346,7 @@ def test_site_json():
         "lat": None,
         "lon": None,
         "noindex": [],
+        "lines": "",
         "languages": ["en"],
     }
 
@@ -463,13 +463,15 @@ def test_build_root():
         "k3y.txt",
     }
     home = files["index.html"]
-    # By name, Other last.
+    # Country pages are linked from the footer, by name, Other last.
+    footer = home[home.index("<footer") :]
+    assert "Timetables by country: " in footer
     assert (
-        home.index('href="countries/ca/"')
-        < home.index('href="countries/us/"')
-        < home.index('href="countries/other/"')
+        footer.index('href="countries/ca/">Canada</a>')
+        < footer.index('href="countries/us/">United States</a>')
+        < footer.index('href="countries/other/"')
     )
-    assert "United States</span>" in home and "2 agencies" in home
+    assert "2 agencies" not in home
     assert re.search(r"\.gtfs\.zone<sup[^>]*>v\d+\.\d+\.\d+</sup>", home)
     assert 'href="https://gtfs.zone" target="_blank"' in home
     assert 'timetable-sites" target="_blank" rel="noopener">timetable-sites</a>' in home
@@ -1158,11 +1160,11 @@ def test_root_and_country_pages_per_ui_language():
     assert '<html lang="fr">' in root_fr
     assert 'src="../../root.js"' in root_fr
     assert 'data-src="../../search.json"' in root_fr
-    assert 'href="../../countries/ca/fr/" data-key="ca"' in root_fr
-    assert 'href="../../countries/fr/" data-key="fr"' in root_fr
-    assert 'href="../../countries/jp/" data-key="jp"' in root_fr
+    assert 'href="../../countries/ca/fr/">' in root_fr
+    assert 'href="../../countries/fr/">' in root_fr
+    assert 'href="../../countries/jp/">' in root_fr
     # Country names from CLDR in the page's language.
-    assert ">Japon</span>" in root_fr and ">Japan</span>" in files["index.html"]
+    assert ">Japon</a>" in root_fr and ">Japan</a>" in files["index.html"]
     assert 'href="./" lang="en"' not in root_fr
     assert 'href="../../" lang="en" hreflang="en"' in root_fr
     assert 'href="lang/fr/" lang="fr" hreflang="fr"' in files["index.html"]
@@ -1297,9 +1299,13 @@ def test_root_search_index():
             "routes": 1,
             "valid_through": "2026-12-01",
             "languages": ["fr", "en"],
-        }
+            "lines": "stops",
+        },
+        {"slug": "d", "title": "Delta", "routes": 1, "lines": ""},
     ]
-    files = build_root(summaries, MONDAY, catalog=catalog, slugs={"f-1": "c"})
+    files = build_root(
+        summaries, MONDAY, catalog=catalog, slugs={"f-1": "c", "f-2": "d"}
+    )
     assert json.loads(files["search.json"]) == {
         "feeds": [
             {
@@ -1317,10 +1323,18 @@ def test_root_search_index():
                     "vehicles": ["https://rt.example"],
                 },
                 "lg": ["en"],
+                "ln": 1,
             },
-            {"i": "", "n": "No page", "st": "down", "rs": {}, "u": {}},
+            {"i": "d", "n": "No page", "st": "down", "rs": {}, "u": {}},
         ]
     }
+    page = files["index.html"].decode()
+    assert '<li data-count="root.no_line">1 feed not on the map</li>' in page
+    assert (
+        '<li data-count="root.stop_lines_only">1 feed with only routes without'
+        " shapes</li>" in page
+    )
+    assert '<li data-count="root.no_place">1 feed without a country</li>' in page
 
 
 SOURCE_STATS = {

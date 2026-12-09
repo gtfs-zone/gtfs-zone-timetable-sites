@@ -1,9 +1,8 @@
 // Choropleth maps of countries (root) or regions (country page). MapLibre
 // loads from jsdelivr when a map first comes near the viewport.
 
+import { isDark, type MapLibre, maplibre } from './maplibre';
 import { LANG, t, whenNear } from './text';
-
-const MAPLIBRE = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/';
 
 interface AreaProps {
   count: number;
@@ -23,12 +22,6 @@ interface Areas {
 }
 type Ring = [number, number][];
 
-// The page's theme, set by base.html, or the system's
-const prefersDark = matchMedia('(prefers-color-scheme: dark)');
-const isDark = (): boolean => {
-  const theme = document.documentElement.dataset.theme;
-  return theme ? theme === 'dark' : prefersDark.matches;
-};
 // Fill colors from no sites up to the most, then sea and borders, per theme
 const PALETTE = {
   light: {
@@ -47,20 +40,6 @@ const PALETTE = {
   },
 };
 const palette = () => PALETTE[isDark() ? 'dark' : 'light'];
-
-// MapLibre's module, typed loosely: it is not bundled.
-type MapLibre = any;
-let lib: Promise<MapLibre> | undefined;
-function maplibre(): Promise<MapLibre> {
-  lib ??= (async () => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = `${MAPLIBRE}maplibre-gl.css`;
-    document.head.append(css);
-    return import(`${MAPLIBRE}maplibre-gl.mjs`);
-  })();
-  return lib;
-}
 
 const REGION_NAMES = new Intl.DisplayNames([LANG], { type: 'region', fallback: 'none' });
 // A world.json country in the page's language, else as the file names it

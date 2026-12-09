@@ -4,7 +4,7 @@
 <div class="flex flex-wrap items-center gap-2">
 <span class="badge {{ state_badge[feed.state] | default("badge-ghost") }}" title="{{ feed.state_text }}">{{ feed.state_label }}</span>
 {% for role in feed.roles if role.role != "scheduled" %}
-<span class="badge badge-sm {{ state_badge[role.state] | default("badge-ghost") }} font-mono" title="{{ role.chip_title }}">{{ role.short }}</span>
+<span class="badge badge-sm {{ state_badge[role.state] | default("badge-ghost") }}" title="{{ role.chip_title }}">{{ role.badge }}</span>
 {% endfor %}
 <span class="text-sm text-base-content/70">{{ feed.state_text }}</span>
 </div>

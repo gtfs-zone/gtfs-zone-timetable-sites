@@ -1,5 +1,6 @@
 """build_site: the only entry point from a GTFS zip to a site's files."""
 
+import gzip
 import hashlib
 import json
 import re
@@ -77,6 +78,8 @@ from gtfs_zone_timetable_sites.i18n import (
 from gtfs_zone_timetable_sites.languages import feed_languages, translate
 from gtfs_zone_timetable_sites.maps.geo import (
     SystemRoute,
+    feed_lines,
+    lines_kind,
     route_data,
     shape_points,
     system_data,
@@ -739,6 +742,18 @@ def build_site(
     other_titles = {
         lang: title for lang, title in titles.items() if title != titles[sets[0].lang]
     }
+    lines = (
+        feed_lines(
+            feed,
+            [
+                (rt.route.route_id, view.colors[0], view.state == "expired")
+                for rt, view in zip(timetables, routes, strict=True)
+            ],
+            site.feed,
+        )
+        if site.feed
+        else b""
+    )
     files["site.json"] = summary_json(
         slug=site.slug,
         title=titles[sets[0].lang],
@@ -762,17 +777,26 @@ def build_site(
         lat=place.lat if place and place.region else None,
         lon=place.lon if place and place.region else None,
         noindex=sorted(noindex),
+        # The globe's lines: "shapes" with a line from shapes.txt, "stops"
+        # with only stop-to-stop lines, "" with none.
+        lines=lines_kind(lines),
     )
     files["content.json"] = summary_json(
         **feed_facts(source, read, site.routes != RouteFilter(), stations, digest),
         # Why the feed's fares could not be read, when they could not.
         **({"faresError": fares_error} if fares_error else {}),
     )
+    if lines:
+        files[LINES_FILE] = gzip.compress(lines, mtime=0)
     files["style.css"] = asset("style.css")
     files["map.js"] = asset("map.js")
     files["logo.svg"] = asset("logo.svg")
     return files
 
+
+# The site's route lines for the root globe (gzipped GeoJSONSeq, see
+# `feed_lines`); the pipeline stores it outside the site's pages.
+LINES_FILE = "lines.geojsonl.gz"
 
 # JSON safe to put inside a <script> element.
 script_json = compact_json
@@ -782,7 +806,7 @@ script_json = compact_json
 LIVE_FILE = "live.json"
 
 # Plural text map.js shows, by i18n key: forms by CLDR category.
-MAP_PLURALS = ("map.live",)
+MAP_PLURALS = ("map.live", "map.routes_here", "map.routes_in_view", "root.more")
 # Text map.js shows, by i18n key.
 MAP_TEXT = (
     "map.in_timetable",
@@ -794,6 +818,8 @@ MAP_TEXT = (
     "map.position_ago",
     "map.open_timetable",
     "map.updated",
+    "map.click_open",
+    "map.click_list",
     "rt.on_time",
     "rt.skipped",
     "rt.canceled",
@@ -812,7 +838,16 @@ def map_text(locale: Locale) -> Markup:
 
 
 # Plural text root.js shows, by i18n key: forms by CLDR category.
-ROOT_PLURALS = ("root.agencies", "root.feeds")
+ROOT_PLURALS = (
+    "root.agencies",
+    "root.feeds",
+    "root.no_line",
+    "root.stop_lines_only",
+    "root.no_place",
+    "root.feeds_here",
+    "root.feeds_in_view",
+    "root.more",
+)
 # Text root.js shows, by i18n key.
 ROOT_TEXT = (
     "root.map_count",
@@ -821,9 +856,12 @@ ROOT_TEXT = (
     "root.loading",
     "root.load_error",
     "root.modified",
+    "root.click_open",
+    "root.click_list",
     *(f"state.{state}" for state in STATES),
     *(f"role.{role}" for role in RT_ROLES),
     *(f"role.chip_{state}" for state in STATES),
+    "role.badge_realtime",
 )
 
 
@@ -1164,23 +1202,35 @@ def with_counts(doc: dict, key: str, counts: dict[str, int]) -> bytes:
     ).encode()
 
 
+# search.json's `ln` for site.json's `lines`.
+LINE_KINDS = {"shapes": 2, "stops": 1}
+
 # search.json fields root.js reads.
 SEARCH_FIELDS = ("n", "s", "a", "p", "pt", "cc", "st", "m")
 
 
-def search_index(
+def search_feeds(
     catalog: dict | None, slugs: dict[str, str], countries: list[dict]
-) -> bytes:
-    """search.json for root.js: data.gtfs.zone's search.json entries with `i`
+) -> list[dict]:
+    """search.json's feeds for root.js: data.gtfs.zone's search.json entries with `i`
     the feed's slug ("" with none), each URL cut to its host, `rs` without
-    the schedule, the fields root.js does not read dropped, and `lg` the
-    other page-set languages of a site with several."""
+    the schedule, the fields root.js does not read dropped, `lg` the
+    other page-set languages of a site with several and `ln` the site's
+    globe lines (2 with a line from shapes.txt, 1 with only stop-to-stop
+    lines, absent with none)."""
     langs = {
         site["slug"]: codes[1:]
         for place in countries
         for group in place["subdivisions"]
         for site in group["sites"]
         if len(codes := site.get("languages") or []) > 1
+    }
+    kinds = {
+        site["slug"]: LINE_KINDS[site["lines"]]
+        for place in countries
+        for group in place["subdivisions"]
+        for site in group["sites"]
+        if site.get("lines")
     }
     feeds = []
     for entry in (catalog or {}).get("feeds", []):
@@ -1197,10 +1247,24 @@ def search_index(
         }
         if slug in langs:
             feed["lg"] = langs[slug]
+        if slug in kinds:
+            feed["ln"] = kinds[slug]
         feeds.append(feed)
-    return json.dumps(
-        {"feeds": feeds}, separators=(",", ":"), ensure_ascii=False
-    ).encode()
+    return feeds
+
+
+def result_counts(feeds: list[dict]) -> list[tuple[str, int]]:
+    """The counts in the root's results header over search.json's `feeds`,
+    by i18n key: feeds with no line, with only stop-to-stop lines and with
+    no country."""
+    return [
+        ("root.no_line", sum(1 for f in feeds if "ln" not in f)),
+        (
+            "root.stop_lines_only",
+            sum(1 for f in feeds if f.get("ln") == LINE_KINDS["stops"]),
+        ),
+        ("root.no_place", sum(1 for f in feeds if not f.get("cc"))),
+    ]
 
 
 def url_host(url: str) -> str:
@@ -1333,6 +1397,8 @@ def build_root(
         "name": ROOT_TITLE,
         "url": f"{BASE_URL}/",
     }
+    feeds = search_feeds(catalog, slugs or {}, countries)
+    counts = result_counts(feeds)
     files = {
         "error.html": render(
             "error.html",
@@ -1347,7 +1413,9 @@ def build_root(
         "style.css": asset("style.css"),
         "logo.svg": asset("logo.svg"),
         "root.js": asset("root.js"),
-        "search.json": search_index(catalog, slugs or {}, countries),
+        "search.json": json.dumps(
+            {"feeds": feeds}, separators=(",", ":"), ensure_ascii=False
+        ).encode(),
         "world.json": with_counts(
             world(), "key", {c["key"]: len(c["sites"]) for c in countries}
         ),
@@ -1371,6 +1439,7 @@ def build_root(
                 for g in groups
             ],
             total=sum(len(g["sites"]) for g in groups),
+            result_counts=counts,
             jsonld=website | {"url": f"{BASE_URL}/{path}"},
             languages=picker(root_paths, root, locale),
             sources=sources is not None and sources_paths[locale],

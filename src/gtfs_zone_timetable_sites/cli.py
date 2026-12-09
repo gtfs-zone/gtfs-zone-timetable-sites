@@ -7,6 +7,7 @@ import gzip
 import io
 import json
 import logging
+import re
 import shutil
 import socket
 import subprocess
@@ -24,6 +25,7 @@ from gtfs_zone_feed_fetch.localities import Localities
 from gtfs_zone_feed_fetch.pool import run_all
 
 from gtfs_zone_timetable_sites.build import (
+    LINES_FILE,
     build_feed_page,
     build_root,
     build_site,
@@ -43,6 +45,7 @@ from gtfs_zone_timetable_sites.config import (
     with_rows,
 )
 from gtfs_zone_timetable_sites.messages import compile_catalogs
+from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, relabel, tile
 from gtfs_zone_timetable_sites.timetable import to_text
 
 log = logging.getLogger(__name__)
@@ -278,6 +281,17 @@ def build(args: argparse.Namespace) -> None:
         raise SystemExit(f"{len(failed)} of {len(sites)} sites failed")
 
 
+def routes(args: argparse.Namespace) -> None:
+    """routes.pmtiles in `dir` from every built site's lines there, as the
+    pipeline's routes step writes it."""
+    paths = sorted(args.dir.glob(f"*/{LINES_FILE}"))
+    tile(
+        (relabel(path.read_bytes(), path.parent.name) for path in paths),
+        args.dir / ROUTES,
+    )
+    log.info("tiled %d sites' lines into %s", len(paths), args.dir / ROUTES)
+
+
 def dump(args: argparse.Namespace) -> None:
     site = find_site(load_sites(args.config, None), args.site)
     today = args.date or date.today()
@@ -305,6 +319,29 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def send_head(self) -> BinaryIO | None:
+        """One byte range of a file when the request asks for it, as the
+        bucket serves it (routes.pmtiles is read in ranges)."""
+        match = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        path = Path(self.translate_path(self.path))
+        if not match or not path.is_file():
+            return super().send_head()
+        size = path.stat().st_size
+        start = int(match[1])
+        end = min(int(match[2]) if match[2] else size - 1, size - 1)
+        if start > end:
+            self.send_error(416)
+            return None
+        with path.open("rb") as source:
+            source.seek(start)
+            body = source.read(end - start + 1)
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        return io.BytesIO(body)
 
     def send_error(
         self, code: int, message: str | None = None, explain: str | None = None
@@ -446,6 +483,12 @@ def parser() -> argparse.ArgumentParser:
         "--date", type=date.fromisoformat, help="horizon start (default today)"
     )
     dump_cmd.set_defaults(func=dump)
+
+    routes_cmd = commands.add_parser(
+        "routes", help="tile built sites' lines into routes.pmtiles (tippecanoe)"
+    )
+    routes_cmd.add_argument("--dir", type=Path, default=Path("dist"))
+    routes_cmd.set_defaults(func=routes)
 
     sizes_cmd = commands.add_parser("sizes", help="report the largest built pages")
     sizes_cmd.add_argument("--dir", type=Path, default=Path("dist"))

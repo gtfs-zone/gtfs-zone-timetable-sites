@@ -7,13 +7,13 @@ and commits its digest into `gtfs-zone-infra/gtfs`; pushes to `main` do not depl
 
 ## Commands
 
-The `timetable-sites` CLI (`dev`, `build`, `dump`, `serve`, `sizes`) and the
+The `timetable-sites` CLI (`dev`, `build`, `dump`, `serve`, `sizes`, `routes`) and the
 pipeline's env vars are in [README.md](README.md).
 
 ```bash
 uv sync --all-extras          # include the Dagster pipeline
 pnpm run build:css            # rebuild templates/style.css (committed) after template changes
-pnpm run build:js             # bundle src/js/ into templates/root.js (committed); check:js typechecks
+pnpm run build:js             # bundle src/js/ into templates/root.js and map.js (committed); check:js typechecks
 pnpm run build:mo             # compile locales/*/LC_MESSAGES/messages.po (the CLI and tests also do)
 ```
 
@@ -33,17 +33,17 @@ pnpm run build:mo             # compile locales/*/LC_MESSAGES/messages.po (the C
 | `places.py` | A parsed feed's located stations (stop times per station), for gtfs-zone-feed-fetch's `places`: page titles, JSON-LD, location and place tags |
 | `boundaries.py` | Bundled country (Natural Earth) and ADM1 region (geoBoundaries) GeoJSON in `boundaries/`, written by `scripts/boundaries.py`, and the region a point is in, for the root pages' maps and sections |
 | `facts.py` | What a parsed zip contains (feed_info, service range, agencies, counts, location, place tags) for the content report, as gtfs-zone-feed-fetch's `feed_facts` of a `Summary` of the feed |
-| `maps/geo.py` | Route and system map data for `map.js`: shapes (or stop sequences) simplified by Douglas-Peucker at a share of the map's extent, parts that retrace a line dropped, numbered stops, lines shared by routes stored once |
-| `templates/map.js` | MapLibre route maps (numbered stops, insets for crowded stops), the system map (mode toggles, hover, click to open a route), the index's route accordion, live vehicles and live times in the timetables (from `<slug>/live.json`); MapLibre and the GTFS-RT decoder come from jsdelivr |
+| `maps/geo.py` | Route and system map data for `map.js`: shapes (or stop sequences) simplified by Douglas-Peucker at a share of the map's extent, parts that retrace a line dropped, numbered stops, lines shared by routes stored once; the site's route lines for the root globe as GeoJSONSeq (`feed_lines`, stored at `_lines/<slug>.geojsonl.gz`) |
+| `templates/map.js` | The site pages' script, bundled from `src/js/map.ts` (committed): MapLibre route maps (numbered stops, insets for crowded stops), the system map, the index's route accordion, live vehicles and live times in the timetables (from `<slug>/live.json`); MapLibre and the GTFS-RT decoder come from jsdelivr |
 | `sources.py` | feed-catalog's `source-stats.json` to the sources page's content: what each catalog adds (reach bars), which catalogs list a feed by level, and every entry each catalog lists, kept or excluded by reason group |
-| `src/js/` | TypeScript for the root and country pages, bundled by esbuild into `templates/root.js` (committed, `pnpm run build:js`): MapLibre choropleths of countries and regions by site count (MapLibre from jsdelivr), search over the bucket's `search.json` (`build.search_index`: data.gtfs.zone's search.json with slugs for ids, URLs cut to hosts, page-set languages) with gtfs-zone-web-common's `FeedMatcher`, state, realtime and no-country filters, and the country pages' list filter |
+| `src/js/` | TypeScript bundled by esbuild into `templates/root.js` (root and country pages, `root.ts`) and `templates/map.js` (site pages, `map.ts`), both committed (`pnpm run build:js`). `lines-map.ts` is the one lines map of the root globe (`globe.ts`, routes.pmtiles) and a feed page's system map (`system-map.ts`, map.json): casing, hover, caption, click to open one item or list several (spot), and the view filter once some listed item has no line in view (from the pmtiles' max zoom on the globe); both narrow the page's list (`search.ts`, `route-list.ts`). Also the choropleths, search over the bucket's `search.json` (`build.search_index`) with gtfs-zone-web-common's `FeedMatcher`, and the country pages' list filter |
 | `i18n.py` | `t()` over the gettext catalogs in `locales/` (`ngettext` plurals, English fallback), Babel dates, weekday names, lists and prices |
 | `messages.py` | Catalog tooling: `.po` to `.mo`, and the Babel extractors for templates and JS (`babel.cfg`) |
 | `render.py` | Jinja environment over `templates/`, with `t()` as a global in the page's `locale` |
 | `templates/` | Page templates and CSS (Tailwind + daisyUI, `style.css` built by `pnpm run build:css` and committed) |
 | `tests/fixtures/<name>/` | Synthetic GTFS feeds as text files, zipped by `fixture_zip` |
 | `cli.py` | `timetable-sites build`, `dump`, `sizes`, `serve` and `dev`; downloads and writes files locally, with the root pages built as in the bucket |
-| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers, shard file and content report, skip known-bad feeds, rewrite the root, Gatus heartbeat |
+| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers, shard file and content report, skip known-bad feeds, rewrite the root, Gatus heartbeat; once every shard has run, `routes.py` tiles every site's lines into `routes.pmtiles` with tippecanoe, `f` the site's slug |
 
 - The core is pure: nothing outside `cli.py` and `pipeline/` does network or
   disk I/O, so `build_site` can later run in Pyodide or on the fly.

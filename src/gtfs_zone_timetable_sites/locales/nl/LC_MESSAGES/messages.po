@@ -248,6 +248,22 @@ msgstr "Positie {ago}"
 msgid "map.open_timetable"
 msgstr "Dienstregeling openen"
 
+msgid "map.click_open"
+msgstr "Klik om de dienstregeling te openen"
+
+msgid "map.click_list"
+msgstr "Klik om deze lijnen te tonen"
+
+msgid "map.routes_here"
+msgid_plural "map.routes_here"
+msgstr[0] "{n} lijn op deze plek"
+msgstr[1] "{n} lijnen op deze plek"
+
+msgid "map.routes_in_view"
+msgid_plural "map.routes_in_view"
+msgstr[0] "{n} lijn in de kaartweergave"
+msgstr[1] "{n} lijnen in de kaartweergave"
+
 msgid "map.live"
 msgid_plural "map.live"
 msgstr[0] "Live: {n} voertuig op de kaart"
@@ -660,6 +676,9 @@ msgstr "Storingsmeldingen"
 msgid "role.realtime"
 msgstr "Realtime (type niet opgegeven)"
 
+msgid "role.badge_realtime"
+msgstr "Realtime"
+
 msgid "role.chip_up"
 msgstr "{role}: reageerde op de laatste dagelijkse controle"
 
@@ -830,6 +849,27 @@ msgid_plural "root.feeds"
 msgstr[0] "{n} feed"
 msgstr[1] "{n} feeds"
 
+msgid "root.no_shapes"
+msgstr "Lijnen zonder shapes tonen"
+
+msgid "root.expired_routes"
+msgstr "Verlopen lijnen tonen"
+
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n} feed niet op de kaart"
+msgstr[1] "{n} feeds niet op de kaart"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n} feed met alleen lijnen zonder shapes"
+msgstr[1] "{n} feeds met alleen lijnen zonder shapes"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n} feed zonder land"
+msgstr[1] "{n} feeds zonder land"
+
 msgid "root.no_feeds"
 msgstr "Geen feeds gevonden"
 
@@ -839,17 +879,32 @@ msgstr "Feedlijst laden..."
 msgid "root.load_error"
 msgstr "De feedlijst kon niet worden geladen."
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "{n} feed op deze plek"
+msgstr[1] "{n} feeds op deze plek"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "{n} feed in de kaartweergave"
+msgstr[1] "{n} feeds in de kaartweergave"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "+{n} andere"
+msgstr[1] "+{n} andere"
+
+msgid "root.click_open"
+msgstr "Klik om de dienstregeling te openen"
+
+msgid "root.click_list"
+msgstr "Klik om deze feeds te tonen"
+
+msgid "root.clear_spot"
+msgstr "Selectie wissen"
+
 msgid "root.modified"
 msgstr "bijgewerkt op {date}"
-
-msgid "root.filters"
-msgstr "Feeds filteren"
-
-msgid "root.no_country"
-msgstr "Zonder land"
-
-msgid "root.only_realtime"
-msgstr "Alleen met realtime"
 
 msgid "root.show_more"
 msgstr "Meer tonen"
@@ -973,6 +1028,9 @@ msgstr "Vind de dienstregelingen van uw vervoerder"
 
 msgid "root.sources"
 msgstr "Waar de feeds vandaan komen"
+
+msgid "root.country_pages"
+msgstr "Dienstregelingen per land: {links}"
 
 msgid "sources.title"
 msgstr "Bronnen van de feeds"

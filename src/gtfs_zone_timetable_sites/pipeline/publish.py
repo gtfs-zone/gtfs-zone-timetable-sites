@@ -16,6 +16,10 @@ the root redirects an old slug's pages to the current ones.
 A catalog feed with no site, and a site that has never built, gets its feed
 page published the same way, under its own slug in the shard of that slug.
 
+A built site's route lines for the root globe go to `_lines/<slug>.geojsonl.gz`,
+kept while the site's last build stands and deleted with its pages; the
+daily `routes.pmtiles` is tiled from all of them (`routes.py`).
+
 Each shard also keeps `_content/<nn>.json`, per site the outcome of its last
 download (ok or why the feed is unusable) and, when ok, what the zip contains.
 feed-catalog reads these, listed in `_content/index.json`. A feed that was
@@ -45,6 +49,7 @@ from gtfs_zone_feed_fetch.store import (
 )
 
 from gtfs_zone_timetable_sites.build import (
+    LINES_FILE,
     EmptyFeed,
     build_feed_page,
     build_root,
@@ -70,10 +75,22 @@ ALIASES = "aliases.json"
 SHARD_PREFIX = "_shards/"
 CONTENT_PREFIX = "_content/"
 CONTENT_INDEX = f"{CONTENT_PREFIX}index.json"
+# Each built site's route lines, `_lines/<slug>.geojsonl.gz`.
+LINES_PREFIX = "_lines/"
+# The root globe's tiles, rewritten daily from every site's lines.
+ROUTES = "routes.pmtiles"
 # Keys at the root that are state, not pages, and never pruned.
 # The sha256 of every root file as last uploaded, by path.
 ROOT_MANIFEST = "_root.json"
-STATE = (SLUGS, ALIASES, SHARD_PREFIX, CONTENT_PREFIX, ROOT_MANIFEST)
+STATE = (
+    SLUGS,
+    ALIASES,
+    SHARD_PREFIX,
+    CONTENT_PREFIX,
+    LINES_PREFIX,
+    ROOT_MANIFEST,
+    ROUTES,
+)
 # Outcomes that are the feed's fault, or that a retry alone with the whole
 # memory cap could not fix; such a feed is skipped until it changes.
 BAD = UNUSABLE | {"memory"}
@@ -319,6 +336,11 @@ def build_and_publish(
         }
     with body:
         files = checked_build(body, site, today, localities)
+    lines = files.pop(LINES_FILE, None)
+    if lines:
+        store.put(lines_key(site.slug), lines)
+    else:
+        store.delete({lines_key(site.slug)})
     counts, changed, pages = publish_site(
         store, site.slug, files, source, today, version
     )
@@ -339,6 +361,7 @@ def publish_feed_page(
     the pages changed today and its shard entry."""
     files = build_feed_page(site, today, listed)
     counts, changed, pages = publish_site(store, site.slug, files, {}, today, version)
+    store.delete({lines_key(site.slug)})
     summary = json.loads(files["site.json"])
     return {
         "counts": counts,
@@ -463,6 +486,10 @@ def shard_key(shard: int) -> str:
 
 def content_key(shard: int) -> str:
     return f"{CONTENT_PREFIX}{shard:02d}.json"
+
+
+def lines_key(slug: str) -> str:
+    return f"{LINES_PREFIX}{slug}.geojsonl.gz"
 
 
 def run_shard(
@@ -663,6 +690,12 @@ def publish_root(
             if key not in files
             and not key.startswith(STATE)
             and key.split("/", 1)[0] not in live
+        }
+        kept_lines = {lines_key(slug) for slug in live}
+        dropped |= {
+            key
+            for key in keys
+            if key.startswith(LINES_PREFIX) and key not in kept_lines
         }
         if dropped:
             log.info("deleting %d objects no longer built", len(dropped))

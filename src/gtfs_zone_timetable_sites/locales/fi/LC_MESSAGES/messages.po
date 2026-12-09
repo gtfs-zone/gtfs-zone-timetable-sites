@@ -248,6 +248,22 @@ msgstr "Sijainti {ago}"
 msgid "map.open_timetable"
 msgstr "Avaa aikataulu"
 
+msgid "map.click_open"
+msgstr "Avaa aikataulu napsauttamalla"
+
+msgid "map.click_list"
+msgstr "Listaa nämä linjat napsauttamalla"
+
+msgid "map.routes_here"
+msgid_plural "map.routes_here"
+msgstr[0] "{n} linja tässä kohdassa"
+msgstr[1] "{n} linjaa tässä kohdassa"
+
+msgid "map.routes_in_view"
+msgid_plural "map.routes_in_view"
+msgstr[0] "{n} linja kartan näkymässä"
+msgstr[1] "{n} linjaa kartan näkymässä"
+
 msgid "map.live"
 msgid_plural "map.live"
 msgstr[0] "Reaaliaikainen: {n} ajoneuvo kartalla"
@@ -656,6 +672,9 @@ msgstr "Häiriötiedotteet"
 msgid "role.realtime"
 msgstr "Reaaliaika (tyyppiä ei ilmoitettu)"
 
+msgid "role.badge_realtime"
+msgstr "Reaaliaika"
+
 msgid "role.chip_up"
 msgstr "{role}: vastasi viimeisimpään päivittäiseen tarkistukseen"
 
@@ -826,6 +845,27 @@ msgid_plural "root.feeds"
 msgstr[0] "{n} syöte"
 msgstr[1] "{n} syötettä"
 
+msgid "root.no_shapes"
+msgstr "Näytä linjat ilman shapes-tietoja"
+
+msgid "root.expired_routes"
+msgstr "Näytä päättyneet linjat"
+
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n} syöte ei kartalla"
+msgstr[1] "{n} syötettä ei kartalla"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n} syöte, jonka linjoilla ei ole shapes-tietoja"
+msgstr[1] "{n} syötettä, joiden linjoilla ei ole shapes-tietoja"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n} syöte ilman maata"
+msgstr[1] "{n} syötettä ilman maata"
+
 msgid "root.no_feeds"
 msgstr "Ei vastaavia syötteitä"
 
@@ -835,17 +875,32 @@ msgstr "Ladataan syöteluetteloa..."
 msgid "root.load_error"
 msgstr "Syöteluetteloa ei voitu ladata."
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "{n} syöte tässä kohdassa"
+msgstr[1] "{n} syötettä tässä kohdassa"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "{n} syöte kartan näkymässä"
+msgstr[1] "{n} syötettä kartan näkymässä"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "+{n} muu"
+msgstr[1] "+{n} muuta"
+
+msgid "root.click_open"
+msgstr "Avaa aikataulut napsauttamalla"
+
+msgid "root.click_list"
+msgstr "Listaa nämä syötteet napsauttamalla"
+
+msgid "root.clear_spot"
+msgstr "Poista valinta"
+
 msgid "root.modified"
 msgstr "päivitetty {date}"
-
-msgid "root.filters"
-msgstr "Suodata syötteitä"
-
-msgid "root.no_country"
-msgstr "Ei maata"
-
-msgid "root.only_realtime"
-msgstr "Vain reaaliaikaiset"
 
 msgid "root.show_more"
 msgstr "Näytä lisää"
@@ -967,6 +1022,9 @@ msgstr "Etsi liikennöitsijäsi aikataulut"
 
 msgid "root.sources"
 msgstr "Mistä syötteet tulevat"
+
+msgid "root.country_pages"
+msgstr "Aikataulut maittain: {links}"
 
 msgid "sources.title"
 msgstr "Syötteiden lähteet"

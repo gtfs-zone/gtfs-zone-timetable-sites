@@ -12,44 +12,44 @@
 </a>
 {% endblock %}
 {% block main %}
-<h1 class="text-3xl font-bold">{{ t("root.title") }}</h1>
+<h1 class="sr-only">{{ t("root.title") }}</h1>
 <div class="flex flex-col gap-4" id="catalog-search" data-src="{{ root }}search.json" data-root="{{ root }}">
 <label class="input input-lg w-full">
 <svg class="size-5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 <input type="search" aria-controls="search-results" placeholder="{{ t("root.search") }}" autocomplete="off" aria-describedby="search-status">
 </label>
-<div class="flex flex-wrap items-center gap-2" role="group" aria-label="{{ t("root.filters") }}">
-{% for state in ("up", "partial", "down", "unknown") %}
-<input class="btn btn-sm min-h-11" type="checkbox" name="status" value="{{ state }}" data-label="{{ t("state." ~ state) }}" aria-label="{{ t("state." ~ state) }}">
-{% endfor %}
-<input class="btn btn-sm min-h-11" type="checkbox" name="np" data-label="{{ t("root.no_country") }}" aria-label="{{ t("root.no_country") }}">
-<label class="label min-h-11 cursor-pointer gap-2 px-2">
-<input class="toggle toggle-sm" type="checkbox" name="rt" data-label="{{ t("root.only_realtime") }}" aria-label="{{ t("root.only_realtime") }}">
-<span aria-hidden="true">{{ t("root.only_realtime") }}</span>
+<section class="globe relative" data-src="{{ root }}routes.pmtiles" data-search="{{ root }}search.json" data-root="{{ root }}">
+<div class="area-map globe-map shadow-sm" role="region" aria-label="{{ t("root.map") }}"></div>
+<p class="map-cap" hidden></p>
+<div class="globe-toggles">
+<label class="label min-h-9 cursor-pointer gap-2">
+<input class="toggle toggle-sm" type="checkbox" name="no-shapes">
+<span>{{ t("root.no_shapes") }}</span>
+</label>
+<label class="label min-h-9 cursor-pointer gap-2">
+<input class="toggle toggle-sm" type="checkbox" name="expired">
+<span>{{ t("root.expired_routes") }}</span>
 </label>
 </div>
-<p class="search-status text-sm text-base-content/70" id="search-status" role="status"></p>
-<ul class="search-results list rounded-box bg-base-100 shadow-sm" id="search-results" hidden></ul>
-<button class="search-more btn self-center" type="button" hidden>{{ t("root.show_more") }}</button>
-</div>
-<section class="card area bg-base-100 shadow-sm" data-src="{{ root }}world.json" data-key="key" data-href="{{ root }}countries/{}/">
-<div class="card-body p-2">
-<div class="relative">
-<div class="area-map" role="region" aria-label="{{ t("root.map") }}"></div>
-<p class="map-cap" hidden></p>
-</div>
-</div>
 </section>
-<ul class="list rounded-box bg-base-100 shadow-sm">
-{% for country in countries %}
-<li><a class="flex min-h-14 items-center gap-4 rounded-box px-4 py-3 hover:bg-base-200 focus-visible:bg-base-200" href="{{ root }}{{ country.href }}" data-key="{{ country.key }}">
-<span class="flex-1 font-semibold">{{ country.name }}</span>
-<span class="text-sm text-base-content/70">{{ t("root.agencies", n=country.sites | length) }}</span>
-</a></li>
+<div class="search-list rounded-box">
+<div class="search-head">
+<p class="search-status text-sm text-base-content/70" id="search-status" role="status"></p>
+<ul class="search-counts">
+{% for key, n in result_counts %}
+<li data-count="{{ key }}"{% if not n %} hidden{% endif %}>{{ t(key, n=n) }}</li>
 {% endfor %}
 </ul>
+<button class="search-clear btn btn-xs" type="button" hidden>{{ t("root.clear_spot") }}</button>
+</div>
+<ul class="search-results list" id="search-results" hidden></ul>
+</div>
+<button class="search-more btn self-center" type="button" hidden>{{ t("root.show_more") }}</button>
+</div>
 {% endblock %}
 {% block footer %}
+{% set links %}{% for country in countries %}<a class="link" href="{{ root }}{{ country.href }}">{{ country.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}
+<p>{{ t("root.country_pages", links=links) }}</p>
 {% if sources %}
 <p><a class="link" href="{{ root }}{{ sources }}">{{ t("root.sources") }}</a></p>
 {% endif %}

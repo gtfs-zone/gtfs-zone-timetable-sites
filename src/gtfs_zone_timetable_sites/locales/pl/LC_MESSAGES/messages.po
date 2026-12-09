@@ -252,6 +252,24 @@ msgstr "Pozycja {ago}"
 msgid "map.open_timetable"
 msgstr "Otwórz rozkład"
 
+msgid "map.click_open"
+msgstr "Kliknij, aby otworzyć rozkład"
+
+msgid "map.click_list"
+msgstr "Kliknij, aby wyświetlić te linie"
+
+msgid "map.routes_here"
+msgid_plural "map.routes_here"
+msgstr[0] "{n} linia w tym miejscu"
+msgstr[1] "{n} linie w tym miejscu"
+msgstr[2] "{n} linii w tym miejscu"
+
+msgid "map.routes_in_view"
+msgid_plural "map.routes_in_view"
+msgstr[0] "{n} linia w widoku mapy"
+msgstr[1] "{n} linie w widoku mapy"
+msgstr[2] "{n} linii w widoku mapy"
+
 msgid "map.live"
 msgid_plural "map.live"
 msgstr[0] "Na żywo: {n} pojazd na mapie"
@@ -667,6 +685,9 @@ msgstr "Komunikaty"
 msgid "role.realtime"
 msgstr "Czas rzeczywisty (typ nie podany)"
 
+msgid "role.badge_realtime"
+msgstr "Czas rzeczywisty"
+
 msgid "role.chip_up"
 msgstr "{role}: odpowiedział przy ostatniej codziennej kontroli"
 
@@ -841,6 +862,30 @@ msgstr[0] "{n} feed"
 msgstr[1] "{n} feedy"
 msgstr[2] "{n} feedów"
 
+msgid "root.no_shapes"
+msgstr "Pokaż linie bez shapes"
+
+msgid "root.expired_routes"
+msgstr "Pokaż wygasłe linie"
+
+msgid "root.no_line"
+msgid_plural "root.no_line"
+msgstr[0] "{n} feed poza mapą"
+msgstr[1] "{n} feedy poza mapą"
+msgstr[2] "{n} feedów poza mapą"
+
+msgid "root.stop_lines_only"
+msgid_plural "root.stop_lines_only"
+msgstr[0] "{n} feed tylko z liniami bez shapes"
+msgstr[1] "{n} feedy tylko z liniami bez shapes"
+msgstr[2] "{n} feedów tylko z liniami bez shapes"
+
+msgid "root.no_place"
+msgid_plural "root.no_place"
+msgstr[0] "{n} feed bez kraju"
+msgstr[1] "{n} feedy bez kraju"
+msgstr[2] "{n} feedów bez kraju"
+
 msgid "root.no_feeds"
 msgstr "Brak pasujących feedów"
 
@@ -850,17 +895,35 @@ msgstr "Wczytywanie listy feedów..."
 msgid "root.load_error"
 msgstr "Nie udało się wczytać listy feedów."
 
+msgid "root.feeds_here"
+msgid_plural "root.feeds_here"
+msgstr[0] "{n} feed w tym miejscu"
+msgstr[1] "{n} feedy w tym miejscu"
+msgstr[2] "{n} feedów w tym miejscu"
+
+msgid "root.feeds_in_view"
+msgid_plural "root.feeds_in_view"
+msgstr[0] "{n} feed w widoku mapy"
+msgstr[1] "{n} feedy w widoku mapy"
+msgstr[2] "{n} feedów w widoku mapy"
+
+msgid "root.more"
+msgid_plural "root.more"
+msgstr[0] "+{n} inny"
+msgstr[1] "+{n} inne"
+msgstr[2] "+{n} innych"
+
+msgid "root.click_open"
+msgstr "Kliknij, aby otworzyć rozkłady"
+
+msgid "root.click_list"
+msgstr "Kliknij, aby wyświetlić te feedy"
+
+msgid "root.clear_spot"
+msgstr "Wyczyść wybór"
+
 msgid "root.modified"
 msgstr "zaktualizowano {date}"
-
-msgid "root.filters"
-msgstr "Filtruj feedy"
-
-msgid "root.no_country"
-msgstr "Bez kraju"
-
-msgid "root.only_realtime"
-msgstr "Tylko z czasem rzeczywistym"
 
 msgid "root.show_more"
 msgstr "Pokaż więcej"
@@ -984,6 +1047,9 @@ msgstr "Znajdź rozkłady swojego przewoźnika"
 
 msgid "root.sources"
 msgstr "Skąd pochodzą feedy"
+
+msgid "root.country_pages"
+msgstr "Rozkłady jazdy według kraju: {links}"
 
 msgid "sources.title"
 msgstr "Źródła feedów"

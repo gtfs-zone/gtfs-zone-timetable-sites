@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build:css": "tailwindcss -i src/gtfs_zone_timetable_sites/templates/input.css -o src/gtfs_zone_timetable_sites/templates/style.css --minify && sed -i 's|/\\*! 🌼 daisyUI|/*! daisyUI|' src/gtfs_zone_timetable_sites/templates/style.css",
-    "build:js": "esbuild src/js/root.ts --bundle --format=esm --minify --target=es2022 --legal-comments=none --tsconfig=tsconfig.json --outfile=src/gtfs_zone_timetable_sites/templates/root.js",
+    "build:js": "esbuild src/js/root.ts src/js/map.ts --bundle --format=esm --minify --target=es2022 --legal-comments=none --tsconfig=tsconfig.json --outdir=src/gtfs_zone_timetable_sites/templates",
     "build:mo": "uv run pybabel compile -d src/gtfs_zone_timetable_sites/locales",
     "check:js": "tsc --noEmit",
     "vuln": "sh scripts/vuln-gate.sh"
@@ -15,7 +15,8 @@
     "@tailwindcss/cli": "4.3.5",
     "daisyui": "5.7.46",
     "esbuild": "0.25.12",
-    "gtfs-zone-web-common": "github:gtfs-zone/gtfs-zone-web-common#v7.20.0",
+    "gtfs-zone-web-common": "github:gtfs-zone/gtfs-zone-web-common#v8.1.0",
+    "maplibre-gl": "6.16.0",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
   }
