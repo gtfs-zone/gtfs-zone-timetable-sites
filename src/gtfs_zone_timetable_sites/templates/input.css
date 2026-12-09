@@ -2,6 +2,7 @@
 @source "./*.html";
 @source "./map.js";
 @source "../../js/*.ts";
+@source "../../../node_modules/gtfs-zone-web-common/src/util/tooltip-position.ts";
 @plugin "daisyui" {
   themes: light --default, dark --prefersdark;
   include: properties, rootcolor, rootscrolllock, scrollbar, svg, button, badge, card, navbar, list, link, swap, input, dropdown, toggle, table;

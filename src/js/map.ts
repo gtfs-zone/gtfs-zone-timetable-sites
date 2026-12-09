@@ -1,6 +1,7 @@
 // The site pages' script, bundled into templates/map.js by `pnpm run
 // build:js`: route maps, the system map, the route accordion and live times.
 
+import { initFieldTooltipPortal } from 'gtfs-zone-web-common/util/tooltip-position';
 import { initLiveTimes } from './live-times';
 import { initRouteMap } from './route-map';
 import { initSystemMap } from './system-map';
@@ -57,6 +58,7 @@ openFromHash();
 
 /* Start */
 
+initFieldTooltipPortal();
 for (const card of document.querySelectorAll('[data-route-body]')) {
   const holder = card.querySelector('.route-maps');
   if (holder) whenNear(holder, () => void initRouteMap(card));
