@@ -3,7 +3,7 @@
 // stop's row. Marks stay until the next pick, a click on no map item, or the
 // route closes.
 
-import { folded, liveConfig, type LiveConfig, scrollAcross, unfold } from './live-times';
+import { folded, leftmostNext, liveConfig, type LiveConfig, scrollAcross, unfold } from './live-times';
 import { showAgo } from './realtime';
 import { t } from './text';
 import { type Drawer, statusLine, type Vehicle, type VehicleParts } from './vehicles';
@@ -66,7 +66,7 @@ function columnHeadsign(table: HTMLTableElement, col: number): string {
 }
 
 /**
- * Scrolls each timetable of a card sideways to its first trip running now,
+ * Scrolls each timetable of a card sideways to its leftmost trip running now,
  * once the card is loaded and live times have marked them; with page, the
  * page scrolls to the first timetable that has one, else to the first
  * timetable.
@@ -74,9 +74,9 @@ function columnHeadsign(table: HTMLTableElement, col: number): string {
 export function scrollToRunning(card: Element, page: boolean): void {
   const run = () => {
     let first: Element | null = null;
-    const open = [...card.querySelectorAll('table.timetable')].filter((table) => !folded(table));
+    const open = [...card.querySelectorAll<HTMLTableElement>('table.timetable')].filter((table) => !folded(table));
     for (const table of open) {
-      const next = table.querySelector('td.next');
+      const next = leftmostNext(table);
       if (!next) continue;
       first ??= table;
       scrollAcross(next);

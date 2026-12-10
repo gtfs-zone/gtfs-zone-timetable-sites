@@ -144,14 +144,19 @@ export function unfold(el: Element): void {
   if (day && !day.open) day.open = true;
 }
 
-// Scrolls a table's box sideways at once so cell is in its middle; at once,
-// so a smooth page scroll started with it does not cancel it
-export function scrollAcross(cell: Element): void {
+// Scrolls a table's box sideways at once so cell sits just right of the
+// sticky stop column; at once, so a smooth page scroll started with it does
+// not cancel it
+export function scrollAcross(cell: HTMLTableCellElement): void {
   const box = cell.closest('.overflow-x-auto');
   if (!box) return;
-  const c = cell.getBoundingClientRect();
-  const b = box.getBoundingClientRect();
-  box.scrollLeft += c.left - b.left - (b.width - c.width) / 2;
+  const stops = cell.parentElement?.firstElementChild?.getBoundingClientRect().width ?? 0;
+  box.scrollLeft += cell.getBoundingClientRect().left - box.getBoundingClientRect().left - stops;
+}
+
+// The leftmost cell of a table marked as a running trip's next stop
+export function leftmostNext(table: HTMLTableElement): HTMLTableCellElement | undefined {
+  return [...table.querySelectorAll<HTMLTableCellElement>('td.next')].sort((a, b) => a.cellIndex - b.cellIndex)[0];
 }
 
 // The element the location hash names, if inside body
@@ -260,7 +265,7 @@ export function initLiveTimes(body: Element): void {
     target?.scrollIntoView({ block: 'start' });
   }
 
-  // Scrolls each open table in el sideways to its first trip running now,
+  // Scrolls each open table in el sideways to its leftmost trip running now,
   // else its first trip still to run today
   function scrollTables(el: Element) {
     if (!config) return;
@@ -269,7 +274,7 @@ export function initLiveTimes(body: Element): void {
     const seconds = secondsOfDay(now, config.tz);
     for (const table of el.querySelectorAll<HTMLTableElement>('table.timetable')) {
       if (folded(table)) continue;
-      const next = table.querySelector('td.next');
+      const next = leftmostNext(table);
       if (next) {
         scrollAcross(next);
         continue;

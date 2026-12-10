@@ -38,7 +38,10 @@ async function loadRoute(details: HTMLDetailsElement): Promise<void> {
   } catch (err) {
     console.warn('route', err);
     const p = body.querySelector('.route-loading');
-    if (p) p.textContent = t('index.load_error');
+    if (p) {
+      p.textContent = t('index.load_error');
+      p.classList.remove('route-skeleton', 'skeleton');
+    }
   }
 }
 

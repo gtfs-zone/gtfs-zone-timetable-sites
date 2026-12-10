@@ -192,6 +192,8 @@
 .route-inset-letter { font-weight: 700; margin-inline-end: .4rem; }
 .route-inset-map { flex: 1; min-height: 0; border-radius: var(--radius-field); overflow: hidden; }
 .system-map { height: 30rem; border-radius: var(--radius-box); overflow: hidden; }
+/* A route body loading in the accordion: the route map's card, its height plus padding */
+.route-skeleton { height: calc(18rem + 2rem); padding: 1rem; }
 /* Country and region choropleths on the root pages */
 .area-map { aspect-ratio: 2 / 1; max-height: 28rem; width: 100%; border-radius: var(--radius-box); overflow: hidden; }
 .area[data-key="id"] .area-map { aspect-ratio: 4 / 3; }
@@ -244,6 +246,7 @@
 [data-theme="dark"] .maplibregl-ctrl-attrib a { color: var(--color-base-content); }
 @media (max-width: 40rem) {
   .route-maps { height: 14rem; }
+  .route-skeleton { height: calc(14rem + 2rem); }
   .system-map { height: 24rem; }
 }
 
