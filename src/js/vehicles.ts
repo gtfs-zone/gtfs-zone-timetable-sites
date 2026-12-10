@@ -3,9 +3,9 @@
 
 import { ink } from './basemap';
 import { lineColor } from './colors';
-import { hits, onClick, RANK_VEHICLE } from './map-click';
+import { type Caption, hits, onPointer, RANK_VEHICLE } from './map-pointer';
 import type { MapLibre } from './maplibre';
-import { fetchFeed, num, pollWhileShown, showAgo, showStatus, trackStatus } from './realtime';
+import { agoLine, fetchFeed, num, pollWhileShown, showStatus, trackStatus } from './realtime';
 import { t } from './text';
 
 type LngLat = [number, number];
@@ -27,20 +27,37 @@ export interface VehicleRoute {
   color?: string | null;
 }
 
-/** A vehicle popup's parts: a node above the label, the name of its stop and a node below. */
+/** What names a vehicle: a line above its label and the name of its stop. */
 export interface VehicleParts {
-  head?: Node | null;
+  head?: string | null;
   stop?: string | null;
-  link?: Node | null;
 }
 
-export interface Drawer {
+/** Takes a vehicle poll's results. */
+export interface Listener {
+  update(list: Vehicle[], feedTs: number): void;
+  failed(): void;
+}
+
+export interface Drawer extends Listener {
   /** Puts the vehicle layers on a new basemap style. */
   draw(): void;
   /** Rebuilds the vehicles after routeOf changes. */
   refresh(): void;
-  update(list: Vehicle[], feedTs: number): void;
-  failed(): void;
+  /** Rings these vehicles as hovered ones are. */
+  mark(ids: string[]): void;
+}
+
+/** Where a vehicle is relative to its stop, from currentStatus. */
+export function statusLine(v: Vehicle, stop: string): string {
+  return t(STATUS_TEXT[v.status] ?? STATUS_TEXT[2], { stop });
+}
+
+/** A vehicle's caption lines: names first, then notes. */
+export function vehicleLines(v: Vehicle, parts: VehicleParts): Caption {
+  const names = [...(parts.head ? [parts.head] : []), t('map.vehicle', { label: v.label })];
+  const notes = [...(parts.stop ? [statusLine(v, parts.stop)] : []), ...(v.ts ? [agoLine(v.ts)] : [])];
+  return { names, notes };
 }
 
 // Bearing in degrees from a to b
@@ -300,8 +317,8 @@ const STATUS_TEXT = ['map.arriving_at', 'map.stopped_at', 'map.next_stop'];
  * drawer.update(list, ts) now if a poll has returned and after each poll,
  * drawer.failed() when one fails.
  */
-export function vehiclePoller(el: Element, url: string): { add(drawer: Drawer): Drawer } {
-  const drawers = new Set<Drawer>();
+export function vehiclePoller(el: Element, url: string): { add<D extends Listener>(drawer: D): D } {
+  const drawers = new Set<Listener>();
   let list: Vehicle[] | null = null;
   let feedTs = 0;
   // Last position and bearing per vehicle, for feeds that send no bearing
@@ -353,23 +370,31 @@ export function vehiclePoller(el: Element, url: string): { add(drawer: Drawer): 
   };
 }
 
+/** What a vehicle drawer is told. */
+export interface VehicleOptions<R extends VehicleRoute> {
+  /** A vehicle's route, or null to leave it off this map. */
+  routeOf(v: Vehicle): R | null;
+  /** What names a vehicle in the caption. */
+  describe(v: Vehicle, route: R): VehicleParts;
+  /** The caption's key for what a click on these vehicles does. */
+  hint(vs: Vehicle[]): string;
+  /** Opens the clicked vehicles. */
+  pick(vs: Vehicle[]): void;
+  /** The line that counts the vehicles drawn. */
+  status?: HTMLElement | null;
+}
+
 /**
- * Draws a poller's vehicles on one map, with its own focus and popup.
- * routeOf(v) gives a vehicle's route, or null to leave it off this map;
- * describe(v, route) gives its popup's parts. status, if given, is the line
- * that counts the vehicles drawn.
+ * Draws a poller's vehicles on one map. Hovered vehicles get a ring and are
+ * named in the map's caption; a click picks the vehicles under it.
  */
-export function vehicleDrawer<R extends VehicleRoute>(
-  L: MapLibre,
-  map: MapLibre,
-  routeOf: (v: Vehicle) => R | null,
-  describe: (v: Vehicle, route: R) => VehicleParts,
-  status: HTMLElement | null = null
-): Drawer {
+export function vehicleDrawer<R extends VehicleRoute>(map: MapLibre, o: VehicleOptions<R>): Drawer {
+  const status = o.status ?? null;
   let list: Vehicle[] = [];
-  // The vehicle whose popup is open
-  let focused: string | null = null;
-  let popup: MapLibre = null;
+  // Ringed vehicles: hovered and marked
+  let hovered: string[] = [];
+  let marked: string[] = [];
+  let ringed = new Set<string>();
   // The features last drawn and their crowd scale
   let shown: Points = { type: 'FeatureCollection', features: [] };
   let scale = 1;
@@ -377,7 +402,7 @@ export function vehicleDrawer<R extends VehicleRoute>(
   const features = (): Points => {
     const out: Point[] = [];
     for (const v of list) {
-      const route = routeOf(v);
+      const route = o.routeOf(v);
       if (!route) continue;
       const properties: Record<string, unknown> = {
         id: v.id,
@@ -389,14 +414,20 @@ export function vehicleDrawer<R extends VehicleRoute>(
     }
     return { type: 'FeatureCollection', features: out };
   };
-  const setFocus = (id: string | null) => {
-    if (focused != null && map.getSource('vehicles')) {
-      map.setFeatureState({ source: 'vehicles', id: focused }, { focused: false });
+  // Sets the focused state of every ringed vehicle, or all of them again after a redraw
+  const setRings = (all = false) => {
+    const next = new Set([...hovered, ...marked]);
+    if (!map.getSource('vehicles')) {
+      ringed = next;
+      return;
     }
-    focused = id;
-    if (focused != null && map.getSource('vehicles')) {
-      map.setFeatureState({ source: 'vehicles', id: focused }, { focused: true });
+    for (const id of ringed) {
+      if (all || !next.has(id)) map.setFeatureState({ source: 'vehicles', id }, { focused: false });
     }
+    for (const id of next) {
+      if (all || !ringed.has(id)) map.setFeatureState({ source: 'vehicles', id }, { focused: true });
+    }
+    ringed = next;
   };
   const rescale = () => {
     const next = crowdScale(map, shown.features);
@@ -411,70 +442,47 @@ export function vehicleDrawer<R extends VehicleRoute>(
   };
   const draw = () => {
     addVehicleLayers(map, shown, scale);
-    setFocus(focused);
+    setRings(true);
   };
-  const refresh = () => {
-    show();
-    if (focused != null && !list.some((v) => v.id === focused && routeOf(v))) popup?.remove();
-  };
+  const refresh = () => show();
 
-  const content = (v: Vehicle, route: R) => {
-    const { head, stop, link } = describe(v, route);
-    const root = document.createElement('div');
-    root.className = 'map-popup-vehicle';
-    if (head) root.append(head);
-    const label = document.createElement('strong');
-    label.textContent = t('map.vehicle', { label: v.label });
-    root.append(label);
-    if (stop) {
-      const line = document.createElement('div');
-      line.textContent = t(STATUS_TEXT[v.status] ?? STATUS_TEXT[2], { stop });
-      root.append(line);
-    }
-    if (v.ts) {
-      const line = document.createElement('div');
-      line.className = 'vehicle-ago';
-      line.dataset.ts = String(v.ts);
-      showAgo(line);
-      root.append(line);
-    }
-    if (link) root.append(link);
-    return root;
+  // The vehicles drawn at point
+  const at = (point: { x: number; y: number }): Vehicle[] => {
+    const ids = new Set(hits(map, point, ['vehicles-hit'], 4).map((f) => f.properties.id));
+    return list.filter((v) => ids.has(v.id) && o.routeOf(v));
   };
 
   draw();
-  onClick(L, map, RANK_VEHICLE, (e) => {
-    const [found] = hits(map, e.point, ['vehicles-hit'], 4);
-    const v = found && list.find((x) => x.id === found.properties.id);
-    const route = v && routeOf(v);
-    if (!v || !route) return null;
-    return {
-      at: v.at,
-      content: content(v, route),
-      opened: (p) => {
-        popup = p;
-        setFocus(v.id);
-        p.on('close', () => {
-          if (popup !== p) return;
-          popup = null;
-          setFocus(null);
-        });
-      },
-    };
+  onPointer(map, {
+    rank: RANK_VEHICLE,
+    hover(point) {
+      const vs = point ? at(point) : [];
+      const ids = vs.map((v) => v.id);
+      if (ids.join('\n') !== hovered.join('\n')) {
+        hovered = ids;
+        setRings();
+      }
+      if (!vs.length) return null;
+      const hint = t(o.hint(vs));
+      if (vs.length > 1) {
+        return { names: vs.map((v) => t('map.vehicle', { label: v.label })), more: 'root.more', notes: [hint] };
+      }
+      const lines = vehicleLines(vs[0], o.describe(vs[0], o.routeOf(vs[0])!));
+      return { ...lines, notes: [...lines.notes, hint] };
+    },
+    click(point) {
+      const vs = at(point);
+      if (!vs.length) return false;
+      o.pick(vs);
+      return true;
+    },
   });
-  map.on('mouseenter', 'vehicles-hit', () => (map.getCanvas().style.cursor = 'pointer'));
-  map.on('mouseleave', 'vehicles-hit', () => (map.getCanvas().style.cursor = ''));
   map.on('moveend', rescale);
   if (status) trackStatus(status);
 
   const update = (next: Vehicle[], feedTs: number) => {
     list = next;
     show();
-    // The open popup follows its vehicle, and closes once it leaves the map
-    const v = focused != null ? list.find((x) => x.id === focused) : undefined;
-    const route = v && routeOf(v);
-    if (v && route && popup) popup.setLngLat(v.at).setDOMContent(content(v, route));
-    else popup?.remove();
     if (status) {
       status.dataset.n = String(shown.features.length);
       status.dataset.ts = String(feedTs);
@@ -485,5 +493,9 @@ export function vehicleDrawer<R extends VehicleRoute>(
   const failed = () => {
     if (status) status.hidden = true;
   };
-  return { draw, refresh, update, failed };
+  const mark = (ids: string[]) => {
+    marked = ids;
+    setRings();
+  };
+  return { draw, refresh, update, failed, mark };
 }

@@ -1,7 +1,8 @@
 // The site pages' script, bundled into templates/map.js by `pnpm run
 // build:js`: route maps, the system map, the route accordion and live times.
 
-import { initLiveTimes } from './live-times';
+import { initFieldTooltipPortal } from 'gtfs-zone-web-common/util/tooltip-position';
+import { initLiveTimes, openHashDay } from './live-times';
 import { initRouteMap } from './route-map';
 import { initSystemMap } from './system-map';
 import { t, whenNear } from './text';
@@ -33,10 +34,14 @@ async function loadRoute(details: HTMLDetailsElement): Promise<void> {
     else body.append(...content.childNodes);
     if (body.querySelector('.route-data')) void initRouteMap(body);
     if (body.querySelector('.rt-data')) initLiveTimes(body);
+    body.dispatchEvent(new Event('route-loaded'));
   } catch (err) {
     console.warn('route', err);
     const p = body.querySelector('.route-loading');
-    if (p) p.textContent = t('index.load_error');
+    if (p) {
+      p.textContent = t('index.load_error');
+      p.classList.remove('route-skeleton', 'skeleton');
+    }
   }
 }
 
@@ -53,10 +58,12 @@ for (const details of document.querySelectorAll<HTMLDetailsElement>('details.rou
   details.addEventListener('toggle', () => details.open && void loadRoute(details));
 }
 addEventListener('hashchange', openFromHash);
+addEventListener('hashchange', openHashDay);
 openFromHash();
 
 /* Start */
 
+initFieldTooltipPortal();
 for (const card of document.querySelectorAll('[data-route-body]')) {
   const holder = card.querySelector('.route-maps');
   if (holder) whenNear(holder, () => void initRouteMap(card));

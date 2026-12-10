@@ -1,6 +1,7 @@
 // A map of lines that belong to items (the globe: feeds, a feed page's system
-// map: routes), drawn and handled the same on both. Hovering lines widens
-// them and names their items in the map's caption; a click opens the item
+// map: routes), drawn and handled the same on both. Hovering lines or their
+// labels widens the lines and names their items in the map's caption; a label
+// takes the pointer over anything under it; a click opens the item
 // when it is the only one there, else sets the spot filter until the map
 // moves; once some listed item has no line in view, the view filter holds the
 // items with lines in view. Both filters narrow the page's list.
@@ -8,7 +9,7 @@
 import { ROUTE_HIT_WIDTH } from 'gtfs-zone-web-common/map/layer-specs';
 import { paper } from './basemap';
 import type { Channel } from './channel';
-import { onClick, RANK_LINE } from './map-click';
+import { onPointer, RANK_LABEL, RANK_LINE, setCaption } from './map-pointer';
 import type { MapLibre } from './maplibre';
 import { t } from './text';
 
@@ -18,8 +19,6 @@ export type Items = string[] | null;
 export const sameItems = (a: Items, b: Items): boolean =>
   a === b || (a != null && b != null && a.join('\n') === b.join('\n'));
 
-// Item names in the caption before "+n more"
-const CAPTION_NAMES = 5;
 // Line width by zoom as [zoom, px, ...]: thin at a world view, the feed
 // map's former 2.5 px from z10. Casing and hover scale it
 const WIDTH = [0, 0.7, 6, 1.2, 10, 2.5];
@@ -62,8 +61,8 @@ export interface LinesOptions {
   spot: Channel<Items>;
   /** Items with lines in view. */
   view: Channel<Items>;
-  /** Other layers whose features take the pointer. */
-  pointer?: string[];
+  /** A label layer over the lines, hovered and clicked as they are. */
+  labels?: string;
 }
 
 export interface Lines {
@@ -73,13 +72,6 @@ export interface Lines {
   setFilter(filter: unknown): void;
 }
 
-function span(className: string, text: string): HTMLSpanElement {
-  const node = document.createElement('span');
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
-
 const both = (a: unknown, b: unknown): unknown => (a == null ? b : ['all', a, b]);
 
 export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
@@ -87,7 +79,10 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
   const hover = `${o.id}-hover`;
   const hit = `${o.id}-hit`;
   let filter: unknown = null;
+  // Items hovered through labels and through lines; labels win
   let hovered: string[] = [];
+  let labelHovered: string[] = [];
+  let lineHovered: string[] = [];
 
   const setHover = () => {
     if (!map.getLayer(hover)) return;
@@ -129,74 +124,53 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
 
   const itemsAt = (features: { properties: Props }[]): string[] =>
     [...new Set(features.flatMap((f) => o.itemsOf(f.properties)))].sort();
-  // Items under point, or in the whole view without one
-  const at = (point?: unknown): string[] => {
-    if (!map.getLayer(hit)) return [];
-    return itemsAt(
-      point == null
-        ? map.queryRenderedFeatures({ layers: [hit] })
-        : map.queryRenderedFeatures(point, { layers: [hit] })
-    );
-  };
-
-  // The caption: the items' names, then what a click does
-  let captioned = '';
-  const caption = (ids: string[]) => {
-    const names = ids.length ? o.names(ids) : [];
-    // Before names are known, nothing is shown and the next move tries again
-    const key = names ? ids.join('\n') : '';
-    if (!o.cap || (key && key === captioned)) return;
-    captioned = key;
-    if (!names?.length) {
-      o.cap.hidden = true;
-      return;
-    }
-    const rest = names.length - CAPTION_NAMES;
-    const note = 'block font-normal text-base-content/70';
-    o.cap.replaceChildren(
-      ...names.slice(0, rest > 1 ? CAPTION_NAMES : undefined).map((n) => span('block', n)),
-      ...(rest > 1 ? [span(note, t(o.text.more, { n: rest }))] : []),
-      span(note, t(names.length === 1 ? o.text.clickOpen : o.text.clickList))
-    );
-    o.cap.hidden = false;
-  };
-
-  // Hover, one hit test per frame
-  let frame = 0;
-  const pointAt = (point: { x: number; y: number }) => {
-    const ids = at(point);
-    const other = (o.pointer ?? []).filter((id) => map.getLayer(id));
-    const onOther = other.length > 0 && map.queryRenderedFeatures(point, { layers: other }).length > 0;
-    map.getCanvas().style.cursor = ids.length || onOther ? 'pointer' : '';
-    if (ids.join('\n') !== hovered.join('\n')) {
-      hovered = ids;
-      setHover();
-    }
-    caption(ids);
-  };
-  map.on('mousemove', (e: { point: { x: number; y: number } }) => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => pointAt(e.point));
-  });
-  map.on('mouseout', () => {
-    cancelAnimationFrame(frame);
-    hovered = [];
-    setHover();
-    caption([]);
-  });
+  // Items with lines in the whole view
+  const inViewItems = (): string[] =>
+    map.getLayer(hit) ? itemsAt(map.queryRenderedFeatures({ layers: [hit] })) : [];
+  // Items of the lines, or of the labels, under point
+  const linesAt = (point: unknown): string[] =>
+    map.getLayer(hit) ? itemsAt(map.queryRenderedFeatures(point, { layers: [hit] })) : [];
+  const labelsAt = (point: unknown): string[] =>
+    o.labels && map.getLayer(o.labels) ? itemsAt(map.queryRenderedFeatures(point, { layers: [o.labels] })) : [];
 
   const pick = async (ids: string[]) => {
     if (ids.length === 1 && (await o.open(ids[0]))) return;
     o.spot.set(ids);
   };
-  onClick(L, map, RANK_LINE, (e) => {
-    const ids = at(e.point);
-    if (!ids.length) {
-      o.spot.set(null);
-      return null;
+  setCaption(map, o.cap);
+  // Hovered lines widen; their items are named once their names are known
+  const hoverOn = (ids: string[]) => {
+    const next = labelHovered.length ? labelHovered : lineHovered;
+    if (next.join('\n') !== hovered.join('\n')) {
+      hovered = next;
+      setHover();
     }
+    if (!ids.length) return null;
+    const names = o.names(ids);
+    if (!names) return { names: [], notes: [] };
+    return { names, more: o.text.more, notes: [t(names.length === 1 ? o.text.clickOpen : o.text.clickList)] };
+  };
+  const clickOn = (ids: string[]) => {
+    if (!ids.length) return false;
     void pick(ids);
     return true;
+  };
+  onPointer(map, {
+    rank: RANK_LABEL,
+    hover(point) {
+      labelHovered = point ? labelsAt(point) : [];
+      return hoverOn(labelHovered);
+    },
+    click: (point) => clickOn(labelsAt(point)),
+  });
+  onPointer(map, {
+    rank: RANK_LINE,
+    hover(point) {
+      lineHovered = point ? linesAt(point) : [];
+      return hoverOn(lineHovered);
+    },
+    click: (point) => clickOn(linesAt(point)),
+    miss: () => o.spot.set(null),
   });
   map.on('movestart', () => o.spot.set(null));
 
@@ -204,7 +178,7 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
   // the lines at this zoom are all there
   const inView = (): Items => {
     if (!o.complete() || !map.getLayer(hit)) return null;
-    const ids = at();
+    const ids = inViewItems();
     const shown = new Set(ids);
     const listed = o.listed();
     if (listed && [...listed].every((id) => shown.has(id))) return null;

@@ -133,6 +133,48 @@ function scheduledNext(
   return -1;
 }
 
+// Whether el is inside a folded day section
+export function folded(el: Element): boolean {
+  return el.closest('details.day:not([open])') != null;
+}
+
+// Opens the folded day section holding el, if any
+export function unfold(el: Element): void {
+  const day = el.closest<HTMLDetailsElement>('details.day');
+  if (day && !day.open) day.open = true;
+}
+
+// Scrolls a table's box sideways at once so cell sits just right of the
+// sticky stop column; at once, so a smooth page scroll started with it does
+// not cancel it
+export function scrollAcross(cell: HTMLTableCellElement): void {
+  const box = cell.closest('.overflow-x-auto');
+  if (!box) return;
+  const stops = cell.parentElement?.firstElementChild?.getBoundingClientRect().width ?? 0;
+  box.scrollLeft += cell.getBoundingClientRect().left - box.getBoundingClientRect().left - stops;
+}
+
+// The leftmost cell of a table marked as a running trip's next stop
+export function leftmostNext(table: HTMLTableElement): HTMLTableCellElement | undefined {
+  return [...table.querySelectorAll<HTMLTableCellElement>('td.next')].sort((a, b) => a.cellIndex - b.cellIndex)[0];
+}
+
+// The element the location hash names, if inside body
+function hashTarget(body: Element): Element | null {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const el = id ? document.getElementById(id) : null;
+  return el && body.contains(el) ? el : null;
+}
+
+/** Opens the day section a hash link points into (the section or one of its tables) and scrolls to it. */
+export function openHashDay(): void {
+  const el = hashTarget(document.body);
+  const day = el && (el.closest('details.day') ?? el.querySelector(':scope > details.day'));
+  if (!(day instanceof HTMLDetailsElement) || day.open) return;
+  day.open = true;
+  el!.scrollIntoView({ block: 'start' });
+}
+
 interface Place {
   table: HTMLTableElement;
   col: number;
@@ -152,6 +194,9 @@ type Updates = Map<string, Realtime> & { enums?: Realtime };
 export function initLiveTimes(body: Element): void {
   let config: LiveConfig | null = null;
   const byTrip = new Map<string, Place[]>();
+  // Columns with a trip, and those without one's service (frequencies), by table
+  const byTable = new Map<HTMLTableElement, Place[]>();
+  const unknown = new Set<HTMLTableElement>();
   async function load() {
     config = await liveConfig(body);
     if (!config) return;
@@ -164,18 +209,88 @@ export function initLiveTimes(body: Element): void {
       data.trips.forEach((trip, col) => {
         if (!trip) return;
         const own = config!.svc[i][col].map((s) => services[s]);
-        if (!byTrip.has(trip)) byTrip.set(trip, []);
-        byTrip.get(trip)!.push({
+        if (!own.length) unknown.add(table);
+        const place: Place = {
           table,
           col,
           stops: data.stops,
           sched: fromSteps(data.sched[col]),
           shifts: data.shifts,
           runs: (day) => own.some((runs) => runs(day)),
-        });
+        };
+        if (!byTrip.has(trip)) byTrip.set(trip, []);
+        byTrip.get(trip)!.push(place);
+        if (!byTable.has(table)) byTable.set(table, []);
+        byTable.get(table)!.push(place);
       });
+      if (data.trips.some((trip) => !trip)) unknown.add(table);
     });
+    foldDays();
   }
+
+  // Whether a table has a trip on the service day `back` days before today
+  // still to run or running at seconds after midnight
+  const runsNow = (table: HTMLTableElement, today: number, seconds: number) =>
+    (byTable.get(table) ?? []).some(({ sched, runs }) => {
+      const last = Math.max(...sched.map((time) => time ?? -1));
+      return (runs(today) && last >= 0) || (runs(today - 1) && last > seconds + 86400);
+    });
+
+  // Folds the day sections that do not run today in the feed's zone, unless
+  // a hash points into them; with none running today, the ones running on
+  // the next date within a week stay open, else the first. Sections with a
+  // table of unknown days (frequencies) stay open
+  function foldDays() {
+    const days = [...body.querySelectorAll<HTMLDetailsElement>('details.day')];
+    if (!config || !days.length) return;
+    const now = Date.now() / 1000;
+    const today = dayOf(now, config.tz);
+    const seconds = secondsOfDay(now, config.tz);
+    const tablesOf = (day: Element) => [...day.querySelectorAll<HTMLTableElement>('table.timetable')];
+    const known = (day: Element) => !tablesOf(day).some((table) => unknown.has(table));
+    const runsOn = (day: Element, date: number) =>
+      tablesOf(day).some((table) => byTable.get(table)?.some((p) => p.runs(date)));
+    let open = days.filter((day) => !known(day) || tablesOf(day).some((table) => runsNow(table, today, seconds)));
+    for (let ahead = 1; ahead <= 7 && !open.length; ahead++) {
+      open = days.filter((day) => runsOn(day, today + ahead));
+    }
+    if (!open.length) open = [days[0]];
+    const target = hashTarget(body);
+    for (const day of days) {
+      day.open = open.includes(day) || (target != null && (day.contains(target) || target.contains(day)));
+      // A section opened by the reader scrolls its tables to their trips
+      day.addEventListener('toggle', () => day.open && scrollTables(day));
+    }
+    // The browser scrolled to the hash before sections above it folded
+    target?.scrollIntoView({ block: 'start' });
+  }
+
+  // Scrolls each open table in el sideways to its leftmost trip running now,
+  // else its first trip still to run today
+  function scrollTables(el: Element) {
+    if (!config) return;
+    const now = Date.now() / 1000;
+    const today = dayOf(now, config.tz);
+    const seconds = secondsOfDay(now, config.tz);
+    for (const table of el.querySelectorAll<HTMLTableElement>('table.timetable')) {
+      if (folded(table)) continue;
+      const next = leftmostNext(table);
+      if (next) {
+        scrollAcross(next);
+        continue;
+      }
+      const ahead = (byTable.get(table) ?? [])
+        .filter(({ sched, runs }) => {
+          const first = sched.find((time) => time != null);
+          return runs(today) && first != null && first > seconds;
+        })
+        .sort((a, b) => a.col - b.col)[0];
+      const row = ahead?.sched.findIndex((time) => time != null) ?? -1;
+      const cell = ahead && row >= 0 ? cellAt(table, row, ahead.col) : undefined;
+      if (cell) scrollAcross(cell);
+    }
+  }
+  let scrolled = false;
   const cellAt = (table: HTMLTableElement, row: number, col: number): HTMLTableCellElement | undefined =>
     table.tBodies[0].rows[row]?.cells[col + 1];
   // The legend entry for the highlight, under its table
@@ -311,8 +426,17 @@ export function initLiveTimes(body: Element): void {
       const key = keyOf(table);
       if (!key) continue;
       key.hidden = !table.querySelector('td.next');
-      // A list with only this entry shows with it
-      if (key.parentElement?.children.length === 1) key.parentElement.hidden = key.hidden;
+      // The list shows while any of its entries does
+      const list = key.parentElement;
+      if (list) list.hidden = ![...list.children].some((li) => !(li as HTMLElement).hidden);
     }
+    // The first pass scrolls the tables to their trips
+    if (!scrolled) {
+      scrolled = true;
+      scrollTables(body);
+    }
+    // Each pass is announced, for marks that scroll to running trips
+    (body as HTMLElement).dataset.live = '1';
+    body.dispatchEvent(new Event('live-times'));
   });
 }

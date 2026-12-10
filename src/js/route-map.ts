@@ -1,5 +1,7 @@
 // A route's map: its lines and numbered stops, inset maps where stops crowd,
-// and its live vehicles.
+// and its live vehicles. Hovering any of them widens it and names it in the
+// map's caption; a click on stops or vehicles marks their rows or trips in
+// the timetables, on the line scrolls them to the trips running now.
 
 import {
   boundsOf,
@@ -12,10 +14,10 @@ import {
   quietBasemap,
 } from './basemap';
 import { DOT, dotText, lineColor, onColor } from './colors';
-import { flash, hits, onClick, popupLink, RANK_STOP } from './map-click';
+import { hits, onPointer, RANK_LABEL, RANK_LINE, RANK_STOP, setCaption } from './map-pointer';
 import { type MapLibre, maplibre } from './maplibre';
-import { lineLabels } from './line-labels';
-import { liveConfig, type LiveConfig } from './live-times';
+import { LABELS_LAYER, lineLabels } from './line-labels';
+import { cardMarks, type Marks, scrollToRunning } from './trip-marks';
 import { LANG, t } from './text';
 import { type Drawer, type Vehicle, vehicleDrawer, vehiclePoller } from './vehicles';
 
@@ -97,12 +99,29 @@ function addRouteLayers(map: MapLibre, data: RouteData): void {
   map.addSource('route', { type: 'geojson', data: routeGeojson(data) });
   map.addLayer({ id: 'casing', type: 'line', source: 'route', filter: isLine, layout, paint: { 'line-color': paper(), 'line-width': SIZE.casing } });
   map.addLayer({ id: 'line', type: 'line', source: 'route', filter: isLine, layout, paint: { 'line-color': color, 'line-width': SIZE.line } });
+  // Hovered lines twice as wide, as the lines map draws them
+  map.addLayer({
+    id: 'line-hover',
+    type: 'line',
+    source: 'route',
+    filter: isLine,
+    layout: { ...layout, visibility: 'none' },
+    paint: { 'line-color': color, 'line-width': SIZE.line * 2 },
+  });
   map.addLayer({
     id: 'stops',
     type: 'circle',
     source: 'route',
     filter: isStop,
     paint: { 'circle-radius': SIZE.tick, 'circle-color': DOT, 'circle-stroke-color': color, 'circle-stroke-width': 1.5 },
+  });
+  // A ring in the line color under hovered and marked stops
+  map.addLayer({
+    id: 'stop-ring',
+    type: 'circle',
+    source: 'route',
+    filter: ['all', isStop, ['in', ['get', 'num'], ['literal', []]]],
+    paint: { 'circle-radius': SIZE.end + SIZE.stroke + 3, 'circle-color': color, 'circle-opacity': 0.35 },
   });
   map.addLayer({
     id: 'stop-marks',
@@ -141,87 +160,81 @@ function addRouteLayers(map: MapLibre, data: RouteData): void {
 
 type StopProps = { num: number; name: string };
 
-// Each stop's number and name, with a link to its timetable row
-function stopPopup(map: MapLibre, card: Element, stops: StopProps[]): HTMLElement {
-  const root = document.createElement('div');
-  root.className = 'map-popup-stops';
-  for (const props of stops) {
-    const item = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = `${props.num}. ${props.name}`;
-    item.append(name);
-    const row = card.querySelector(`th[data-num="${props.num}"]`);
-    if (row) {
-      item.append(
-        popupLink(map, t('map.in_timetable'), () => {
-          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          flash([row.parentElement!]);
-        })
-      );
-    }
-    root.append(item);
-  }
-  return root;
+// Rings the stops by number on a map drawn by addRouteLayers
+function ringStops(map: MapLibre, nums: number[]): void {
+  if (!map.getLayer('stop-ring')) return;
+  map.setFilter('stop-ring', ['all', ['==', ['get', 'kind'], 'stop'], ['in', ['get', 'num'], ['literal', nums]]]);
 }
 
-function stopHandlers(L: MapLibre, map: MapLibre, card: Element): void {
-  onClick(L, map, RANK_STOP, (e) => {
-    const found = hits(map, e.point, ['stops'], 8);
-    if (!found.length) return null;
-    const stops = [
-      ...new Map<number, StopProps>(found.map((f) => [f.properties.num, f.properties])).values(),
+// Hover and click on a route map's stops and lines: stops are named and
+// marked in the timetables, the line names the route and scrolls the
+// timetables to its running trips
+function pointerHandlers(map: MapLibre, card: Element, marks: Marks, title: string): void {
+  let hovered: number[] = [];
+  const ring = () => ringStops(map, [...new Set([...hovered, ...marks.marked()])]);
+  marks.onStops(ring);
+  const stopsAt = (point: { x: number; y: number }): StopProps[] =>
+    [
+      ...new Map<number, StopProps>(
+        hits(map, point, ['stops'], 8).map((f) => [f.properties.num, f.properties])
+      ).values(),
     ].sort((a, b) => a.num - b.num);
-    return { at: found[0].geometry.coordinates, content: stopPopup(map, card, stops) };
+  onPointer(map, {
+    rank: RANK_STOP,
+    hover(point) {
+      const stops = point ? stopsAt(point) : [];
+      const nums = stops.map((s) => s.num);
+      if (nums.join() !== hovered.join()) {
+        hovered = nums;
+        ring();
+      }
+      if (!stops.length) return null;
+      return {
+        names: stops.map((s) => `${s.num}. ${s.name}`),
+        more: 'root.more',
+        notes: [t('map.click_rows')],
+      };
+    },
+    click(point) {
+      const stops = stopsAt(point);
+      if (!stops.length) return false;
+      marks.stops(stops.map((s) => s.num));
+      return true;
+    },
+    miss: () => marks.clear(),
   });
-  map.on('mouseenter', 'stops', () => (map.getCanvas().style.cursor = 'pointer'));
-  map.on('mouseleave', 'stops', () => (map.getCanvas().style.cursor = ''));
-}
-
-// A row's stop as the stop popups name it: "num. name", without the rail and notes
-function rowStop(th: HTMLElement): string {
-  const stop = th.querySelector('.stop')?.cloneNode(true) as HTMLElement | undefined;
-  if (!stop) return '';
-  for (const el of stop.querySelectorAll('.rail, small, svg')) el.remove();
-  const name = (stop.textContent ?? '').trim();
-  return th.dataset.num ? `${th.dataset.num}. ${name}` : name;
-}
-
-// The headsign over a table column, from the colspans of its "to" row
-function columnHeadsign(table: HTMLTableElement, col: number): string {
-  const cells = table.tHead?.querySelector<HTMLTableRowElement>('tr.to')?.cells;
-  if (!cells) return '';
-  let at = 0;
-  for (const cell of [...cells].slice(1)) {
-    at += cell.colSpan;
-    if (col < at) return (cell.textContent ?? '').trim();
-  }
-  return '';
-}
-
-// A route map vehicle's popup parts from the timetables its trip runs in:
-// its headsign, the name of its stop, and a link that shows its column
-function vehiclePlace(map: MapLibre, card: Element, config: LiveConfig | null, v: Vehicle) {
-  const tables = card.querySelectorAll<HTMLTableElement>('table.timetable');
-  const trip = v.tripId;
-  const i = trip && config ? config.tables.findIndex((data) => data.trips.includes(trip)) : -1;
-  const table = tables[i];
-  if (!trip || !config || !table?.tBodies[0]) return {};
-  const data = config.tables[i];
-  const col = data.trips.indexOf(trip);
-  const rows = [...table.tBodies[0].rows];
-  const row = v.stopId ? data.stops.indexOf(config.parents[v.stopId] ?? v.stopId) : -1;
-  const headsign = columnHeadsign(table, col);
-  let head: HTMLElement | null = null;
-  if (headsign) {
-    head = document.createElement('div');
-    head.textContent = t('map.to', { headsign });
-  }
-  const link = popupLink(map, t('map.in_timetable'), () => {
-    const cells = rows.map((r) => r.cells[col + 1]);
-    (cells[row] ?? cells[0])?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    flash(cells.filter(Boolean));
+  // The line widens while it or its label is hovered; the label takes the
+  // pointer over stops and vehicles under it
+  let onLabel = false;
+  let onLine = false;
+  const widen = () => {
+    if (map.getLayer('line-hover')) map.setLayoutProperty('line-hover', 'visibility', onLabel || onLine ? 'visible' : 'none');
+  };
+  const caption = (on: boolean) => (on ? { names: title ? [title] : [], notes: [t('map.click_timetable')] } : null);
+  const open = (on: boolean) => {
+    if (!on) return false;
+    marks.clear();
+    scrollToRunning(card, true);
+    return true;
+  };
+  onPointer(map, {
+    rank: RANK_LABEL,
+    hover(point) {
+      onLabel = point != null && hits(map, point, [LABELS_LAYER], 0).length > 0;
+      widen();
+      return caption(onLabel);
+    },
+    click: (point) => open(hits(map, point, [LABELS_LAYER], 0).length > 0),
   });
-  return { head, stop: row >= 0 && rows[row]?.cells[0] ? rowStop(rows[row].cells[0]) : null, link };
+  onPointer(map, {
+    rank: RANK_LINE,
+    hover(point) {
+      onLine = point != null && hits(map, point, ['line'], 4).length > 0;
+      widen();
+      return caption(onLine);
+    },
+    click: (point) => open(hits(map, point, ['line'], 4).length > 0),
+  });
 }
 
 /* Insets */
@@ -413,18 +426,19 @@ function insetFigures(container: Element, n: number): Figure[] {
 type AddVehicles = (map: MapLibre, status?: HTMLElement | null) => Drawer | null;
 
 // An inset map per pick in its figure; onView gets each inset's index and
-// view ring whenever it settles, labelsOn(map) names the route on its lines
-// and addVehicles(map) draws live vehicles on it
+// view ring whenever it settles, labelsOn(map) names the route on its lines,
+// addVehicles(map) draws live vehicles on it and setup(map, cap) adds its
+// pointer with its caption
 function buildInsets(
   L: MapLibre,
   figs: Figure[],
-  card: Element,
   data: RouteData,
   picks: Pick[],
   zoom: number,
   onView: (i: number, ring: LngLat[]) => void,
   labelsOn: (map: MapLibre) => () => void,
-  addVehicles: AddVehicles
+  addVehicles: AddVehicles,
+  setup: (map: MapLibre, cap: HTMLElement) => void
 ): void {
   picks.forEach((pick, i) => {
     const { cap, name, div } = figs[i];
@@ -445,9 +459,13 @@ function buildInsets(
       drawLabels();
       vehicles?.draw();
     };
+    const mapCap = document.createElement('p');
+    mapCap.className = 'map-cap';
+    mapCap.hidden = true;
+    div.append(mapCap);
     map.once('load', () => {
       draw();
-      stopHandlers(L, map, card);
+      setup(map, mapCap);
       vehicles = addVehicles(map);
       map.once('idle', () => (name.textContent = placeName(map, pick.coords) || ' '));
       onView(i, viewRing(map));
@@ -487,26 +505,39 @@ export async function initRouteMap(card: Element): Promise<void> {
   const map = newMap(L, holder.querySelector<HTMLElement>('.route-map')!, boundsOf(L, allCoords(data)));
   map.addControl(new L.NavigationControl({ showCompass: false }), 'top-right');
   // The route's name along its lines
-  const named = [{ badge: (holder as HTMLElement).dataset.badge ?? '', color: data.color }];
+  const named = [{ badge: (holder as HTMLElement).dataset.badge ?? '', color: data.color, text: data.text }];
   const labelLines = data.lines.map((c) => ({ r: [0], c }));
   const labelsOn = (m: MapLibre) => lineLabels(m, named, labelLines);
   const drawLabels = labelsOn(map);
-  // The route's one vehicle poll, drawn by a drawer per map
+  const el = holder as HTMLElement;
+  const marks = cardMarks(card);
+  const setup = (m: MapLibre, cap: HTMLElement | null) => {
+    setCaption(m, cap);
+    pointerHandlers(m, card, marks, el.dataset.title ?? '');
+  };
+  // The route's one vehicle poll, drawn by a drawer per map and marked in the timetables
   let addVehicles: AddVehicles = () => null;
   if (data.rt) {
     const routes = new Set(data.rt.routes);
     const trips = new Set(data.rt.trips);
     const route = { color: data.color };
-    let config: LiveConfig | null = null;
-    liveConfig(card).then(
-      (c) => (config = c),
-      () => undefined
-    );
     const poller = vehiclePoller(holder, data.rt.url);
+    poller.add(marks);
     const routeOf = (v: Vehicle) =>
       (v.routeId != null && routes.has(v.routeId)) || (v.tripId != null && trips.has(v.tripId)) ? route : null;
-    addVehicles = (m, status = null) =>
-      poller.add(vehicleDrawer(L, m, routeOf, (v) => vehiclePlace(m, card, config, v), status));
+    addVehicles = (m, status = null) => {
+      const drawer = poller.add(
+        vehicleDrawer(m, {
+          routeOf,
+          describe: (v) => marks.describe(v),
+          hint: () => 'map.click_rows',
+          pick: (vs) => marks.vehicles(vs.map((v) => v.id)),
+          status,
+        })
+      );
+      marks.addDrawer(drawer);
+      return drawer;
+    };
   }
   let vehicles: Drawer | null = null;
   const rings: LngLat[][] = [];
@@ -519,14 +550,13 @@ export async function initRouteMap(card: Element): Promise<void> {
   };
   map.once('load', () => {
     draw();
-    stopHandlers(L, map, card);
+    setup(map, holder.querySelector<HTMLElement>('.route-main .map-cap'));
     vehicles = addVehicles(map, holder.querySelector<HTMLElement>('.map-live'));
   });
   onTheme(map, draw);
   buildInsets(
     L,
     figs,
-    card,
     data,
     picks,
     zoom,
@@ -535,6 +565,7 @@ export async function initRouteMap(card: Element): Promise<void> {
       drawBoxes(map, rings);
     },
     labelsOn,
-    addVehicles
+    addVehicles,
+    setup
   );
 }

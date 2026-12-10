@@ -27,11 +27,10 @@ type Point = tuple[float, float]
 
 @dataclass(frozen=True, slots=True)
 class SystemRoute:
-    """One route on the system map: what map.js shows for it and its tables."""
+    """One route on the system map: what map.js shows for it and its tables.
+    Its text is in `system_text`, per page set."""
 
     slug: str
-    badge: str
-    title: str
     colors: tuple[str, str] | None
     mode: str
     tables: Sequence[Timetable]
@@ -336,10 +335,11 @@ def route_data(
 
 def system_data(
     feed: Feed, routes: Sequence[SystemRoute], vehicles: str | None = None
-) -> dict:
-    """The system map's data: its routes, lines shared by several routes once
-    with the indexes of their routes, and stops served by two or more routes
-    as [lon, lat, name, [route indexes]]."""
+) -> tuple[dict, list[str]]:
+    """The system map's data, shared by the page sets so it holds no text: its
+    routes, lines shared by several routes once with the indexes of their
+    routes, and stops served by two or more routes as [lon, lat, [route
+    indexes]]. Also the ids of those stops, for `system_text`."""
     paths = [route_paths(feed, route.tables) for route in routes]
     tol = tolerance(
         [path for each in paths for path in each], SYSTEM_TOLERANCE, SYSTEM_SHARE
@@ -357,12 +357,15 @@ def system_data(
             owners = served.setdefault(stop_id, [])
             if i not in owners:
                 owners.append(i)
+    stops = [
+        (stop_id, point, owners)
+        for stop_id, owners in served.items()
+        if len(owners) > 1 and (point := stop_point(feed, stop_id))
+    ]
     return {
         "routes": [
             {
                 "slug": r.slug,
-                "badge": r.badge,
-                "title": r.title,
                 "color": hex_color(r.colors[0]) if r.colors else None,
                 "text": hex_color(r.colors[1]) if r.colors else None,
                 "mode": r.mode,
@@ -371,10 +374,17 @@ def system_data(
             for r in routes
         ],
         "lines": [{"r": owners, "c": line} for line, owners in lines.items()],
-        "stops": [
-            [*point, stop_name(feed, stop_id), owners]
-            for stop_id, owners in served.items()
-            if len(owners) > 1 and (point := stop_point(feed, stop_id))
-        ],
+        "stops": [[*point, owners] for _, point, owners in stops],
         "rt": vehicles,
+    }, [stop_id for stop_id, _, _ in stops]
+
+
+def system_text(
+    text: Feed, names: Sequence[tuple[str, str]], stop_ids: Sequence[str]
+) -> dict:
+    """A page set's text for the system map, by `system_data`'s indexes: each
+    route's [badge, title] and each stop's name, from the set's feed text."""
+    return {
+        "routes": [list(pair) for pair in names],
+        "stops": [stop_name(text, stop_id) for stop_id in stop_ids],
     }

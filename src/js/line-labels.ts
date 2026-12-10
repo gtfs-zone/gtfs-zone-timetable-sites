@@ -1,6 +1,6 @@
 // Route names along a map's lines, drawn by web-common's label layer: each
-// line carries one label naming every route that runs on it, each name in its
-// route's color.
+// line carries one label naming every route that runs on it, a pill per route
+// in its colors. A label's `rs` matches its line's, so clicks treat it alike.
 
 import {
   clearRouteLabelImages,
@@ -14,10 +14,12 @@ import type { MapLibre } from './maplibre';
 
 const SOURCE = 'line-labels';
 
-/** A route's badge text, color and mode. */
+/** A route's badge text, colors and mode. */
 export interface LabelRoute {
   badge: string;
   color: string | null;
+  /** Its route_text_color, else black or white by contrast. */
+  text?: string | null;
   mode?: string;
 }
 
@@ -32,21 +34,26 @@ export interface LabelLine {
 
 /** Draws the labels; call on each new style, after the lines. */
 export function lineLabels(map: MapLibre, routes: LabelRoute[], lines: LabelLine[]): () => void {
-  // A line's label key: its routes' indexes, sorted and comma-joined; `ms`
-  // its routes' modes as ",bus,tram," for mode filters
+  // A line's label key: its routes' indexes, sorted and comma-joined; `rs`
+  // the same as ",1,39,", `ms` its routes' modes as ",bus,tram," for mode filters
   const data = {
     type: 'FeatureCollection',
     features: lines.map((line) => ({
       type: 'Feature',
       properties: {
         route_id: [...line.r].sort((a, b) => a - b).join(','),
+        rs: `,${line.r.join(',')},`,
         ms: `,${[...new Set(line.r.map((i) => routes[i].mode))].join(',')},`,
       },
       geometry: { type: 'LineString', coordinates: line.c.length > 1 ? line.c : [line.c[0], line.c[0]] },
     })),
   };
   installRouteLabelImages(map, (key) => {
-    const parts = key.split(',').map((i) => ({ text: routes[+i].badge, color: lineColor(routes[+i].color) }));
+    const parts = key.split(',').map((i) => ({
+      text: routes[+i].badge,
+      color: lineColor(routes[+i].color),
+      textColor: (routes[+i].color && routes[+i].text) || undefined,
+    }));
     return { text: parts.map((p) => p.text).join(' / '), color: parts[0].color, textColor: '#fff', parts };
   });
   return () => {

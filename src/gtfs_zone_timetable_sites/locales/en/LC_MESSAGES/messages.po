@@ -223,8 +223,8 @@ msgstr "Map of every {site} route"
 msgid "map.modes"
 msgstr "Modes shown on the map"
 
-msgid "map.in_timetable"
-msgstr "Show in the timetable"
+msgid "map.click_rows"
+msgstr "Click to show in the timetable"
 
 msgid "map.vehicle"
 msgstr "Vehicle {label}"
@@ -244,8 +244,8 @@ msgstr "Next stop: {stop}"
 msgid "map.position_ago"
 msgstr "Position {ago}"
 
-msgid "map.open_timetable"
-msgstr "Open the timetable"
+msgid "map.click_timetable"
+msgstr "Click to go to the timetable"
 
 msgid "map.click_open"
 msgstr "Click to open its timetable"

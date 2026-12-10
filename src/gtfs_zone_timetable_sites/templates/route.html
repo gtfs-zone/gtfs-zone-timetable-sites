@@ -112,8 +112,10 @@
 {% endif %}
 {% for day in days %}
 <section class="card bg-base-100 shadow-sm" id="{{ day.anchor }}">
-<div class="card-body min-w-0 gap-3 p-4">
-<h2 class="text-lg font-semibold">{{ day.name }} <span class="text-sm font-normal text-base-content/70">{{ t("route.trips", n=day.trips) }}</span></h2>
+{# Open as built; the page's script folds days the route does not run today #}
+<details class="day" open>
+<summary class="cursor-pointer p-4"><h2 class="inline text-lg font-semibold">{{ day.name }} <span class="text-sm font-normal text-base-content/70">{{ t("route.trips", n=day.trips) }}</span></h2></summary>
+<div class="card-body min-w-0 gap-3 p-4 pt-0">
 {% if day.first %}
 <p class="text-base-content/80">{% if day.first == day.last %}{{ t("route.trips_start", time=day.first) }}{% else %}{{ t("route.first_last", first=day.first, last=day.last) }}{% endif %}</p>
 {% endif %}
@@ -178,6 +180,7 @@
 </div>
 {% endfor %}
 </div>
+</details>
 </section>
 {% endfor %}
 </div>

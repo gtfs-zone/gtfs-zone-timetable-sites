@@ -227,8 +227,8 @@ msgstr "Karte aller Linien von {site}"
 msgid "map.modes"
 msgstr "Verkehrsmittel auf der Karte"
 
-msgid "map.in_timetable"
-msgstr "Im Fahrplan zeigen"
+msgid "map.click_rows"
+msgstr "Klicken, um im Fahrplan zu zeigen"
 
 msgid "map.vehicle"
 msgstr "Fahrzeug {label}"
@@ -248,8 +248,8 @@ msgstr "Nächster Halt: {stop}"
 msgid "map.position_ago"
 msgstr "Position {ago}"
 
-msgid "map.open_timetable"
-msgstr "Fahrplan öffnen"
+msgid "map.click_timetable"
+msgstr "Klicken, um zum Fahrplan zu gehen"
 
 msgid "map.click_open"
 msgstr "Klicken, um den Fahrplan zu öffnen"
