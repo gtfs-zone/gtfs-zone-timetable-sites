@@ -1,3 +1,38 @@
+## v0.35.0 (2026-12-10)
+
+### Feat
+
+- **route**: fold timetable days that do not run today
+- **map**: one hover and click for lines, vehicles and stops, no popups
+- **ui**: draw page titles through web-common's portal tooltip
+- **map**: web-common v10.1.0 route label pills, a click on a label opens its route
+- **map**: route names along the system and route map lines
+- **root**: list every feed with no search, search.json after the globe's first view
+- **root**: globe's first view fits the whole sphere in the map box
+- **maps**: one lines map for the globe and the feed page system map
+- **root**: globe's feed counts move into the results header
+- **root**: tighter landing page with the globe's toggles and counts over the map
+- **root**: country pages linked from the footer instead of a list under the globe
+- **root**: globe names feeds on hover and narrows the feed list on click and zoom
+- **root**: site.json and search.json say which globe lines a site has
+- **root**: daily routes.pmtiles from every site's lines, keyed by slug
+- **root**: globe hides expired routes, a toggle shows them
+- **maps**: each built site writes its route lines for the globe
+- **root**: globe shows shape lines only, a toggle adds stop-to-stop lines
+- **root**: globe of route lines from routes.pmtiles, filtered by the search
+- **sources**: every entry accounted for, per catalog
+
+### Fix
+
+- **route**: scroll to the leftmost running trip, reserve the map's height while a route loads
+- **map**: labels take the pointer first, route opens scroll their timetables
+- **map**: system map names in each page set's language
+- **sources**: drop noCurrentUrl and word the noUrl and kept groups for rows without a link
+
+### Refactor
+
+- **root**: globe hit layer uses web-common's ROUTE_HIT_WIDTH
+
 ## v0.34.0 (2026-12-02)
 
 ### Feat
