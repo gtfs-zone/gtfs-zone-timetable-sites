@@ -14,7 +14,7 @@ import {
   quietBasemap,
 } from './basemap';
 import { DOT, dotText, lineColor, onColor } from './colors';
-import { hits, onPointer, RANK_LINE, RANK_STOP, setCaption } from './map-pointer';
+import { hits, onPointer, RANK_LABEL, RANK_LINE, RANK_STOP, setCaption } from './map-pointer';
 import { type MapLibre, maplibre } from './maplibre';
 import { LABELS_LAYER, lineLabels } from './line-labels';
 import { cardMarks, type Marks, scrollToRunning } from './trip-marks';
@@ -203,23 +203,37 @@ function pointerHandlers(map: MapLibre, card: Element, marks: Marks, title: stri
     },
     miss: () => marks.clear(),
   });
-  let lineHovered = false;
+  // The line widens while it or its label is hovered; the label takes the
+  // pointer over stops and vehicles under it
+  let onLabel = false;
+  let onLine = false;
+  const widen = () => {
+    if (map.getLayer('line-hover')) map.setLayoutProperty('line-hover', 'visibility', onLabel || onLine ? 'visible' : 'none');
+  };
+  const caption = (on: boolean) => (on ? { names: title ? [title] : [], notes: [t('map.click_timetable')] } : null);
+  const open = (on: boolean) => {
+    if (!on) return false;
+    marks.clear();
+    scrollToRunning(card, true);
+    return true;
+  };
+  onPointer(map, {
+    rank: RANK_LABEL,
+    hover(point) {
+      onLabel = point != null && hits(map, point, [LABELS_LAYER], 0).length > 0;
+      widen();
+      return caption(onLabel);
+    },
+    click: (point) => open(hits(map, point, [LABELS_LAYER], 0).length > 0),
+  });
   onPointer(map, {
     rank: RANK_LINE,
     hover(point) {
-      const on = point != null && hits(map, point, ['line', LABELS_LAYER], 4).length > 0;
-      if (on !== lineHovered && map.getLayer('line-hover')) {
-        map.setLayoutProperty('line-hover', 'visibility', on ? 'visible' : 'none');
-      }
-      lineHovered = on;
-      return on ? { names: title ? [title] : [], notes: [t('map.click_timetable')] } : null;
+      onLine = point != null && hits(map, point, ['line'], 4).length > 0;
+      widen();
+      return caption(onLine);
     },
-    click(point) {
-      if (!hits(map, point, ['line', LABELS_LAYER], 4).length) return false;
-      marks.clear();
-      scrollToRunning(card, true);
-      return true;
-    },
+    click: (point) => open(hits(map, point, ['line'], 4).length > 0),
   });
 }
 

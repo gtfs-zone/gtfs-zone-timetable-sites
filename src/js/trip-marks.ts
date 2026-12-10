@@ -65,19 +65,21 @@ function columnHeadsign(table: HTMLTableElement, col: number): string {
   return '';
 }
 
-// Scrolls a table's box sideways so cell is in its middle
+// Scrolls a table's box sideways at once so cell is in its middle; at once,
+// so a smooth page scroll started with it does not cancel it
 function scrollAcross(cell: Element): void {
   const box = cell.closest('.overflow-x-auto');
   if (!box) return;
   const c = cell.getBoundingClientRect();
   const b = box.getBoundingClientRect();
-  box.scrollBy({ left: c.left - b.left - (b.width - c.width) / 2, behavior: 'smooth' });
+  box.scrollLeft += c.left - b.left - (b.width - c.width) / 2;
 }
 
 /**
  * Scrolls each timetable of a card sideways to its first trip running now,
- * once live times have marked them; with page, the page scrolls to the first
- * timetable that has one, else to the first timetable.
+ * once the card is loaded and live times have marked them; with page, the
+ * page scrolls to the first timetable that has one, else to the first
+ * timetable.
  */
 export function scrollToRunning(card: Element, page: boolean): void {
   const run = () => {
@@ -91,7 +93,11 @@ export function scrollToRunning(card: Element, page: boolean): void {
     first ??= card.querySelector('table.timetable');
     if (page) first?.closest('[data-table]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  if (!card.querySelector('.rt-data') || (card as HTMLElement).dataset.live) run();
+  const el = card as HTMLElement;
+  // An accordion body still loading says so with route-loaded
+  if (card.querySelector('.route-loading')) {
+    card.addEventListener('route-loaded', () => scrollToRunning(card, page), { once: true });
+  } else if (!card.querySelector('.rt-data') || el.dataset.live) run();
   else card.addEventListener('live-times', run, { once: true });
 }
 

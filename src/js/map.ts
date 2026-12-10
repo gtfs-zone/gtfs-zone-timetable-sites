@@ -34,6 +34,7 @@ async function loadRoute(details: HTMLDetailsElement): Promise<void> {
     else body.append(...content.childNodes);
     if (body.querySelector('.route-data')) void initRouteMap(body);
     if (body.querySelector('.rt-data')) initLiveTimes(body);
+    body.dispatchEvent(new Event('route-loaded'));
   } catch (err) {
     console.warn('route', err);
     const p = body.querySelector('.route-loading');

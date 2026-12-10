@@ -1,13 +1,15 @@
 // The pointer on a map: hovers and clicks go to its handlers by rank
-// (vehicles, stops, lines), the first that finds something takes it. What is
+// (labels, vehicles, stops, lines), the first that finds something takes it. What is
 // hovered is named in the map's caption; there are no popups.
 
 import type { MapLibre } from './maplibre';
 import { t } from './text';
 
-export const RANK_VEHICLE = 0;
-export const RANK_STOP = 1;
-export const RANK_LINE = 2;
+// Labels first: they take the pointer over anything under them
+export const RANK_LABEL = 0;
+export const RANK_VEHICLE = 1;
+export const RANK_STOP = 2;
+export const RANK_LINE = 3;
 
 type Point = { x: number; y: number };
 

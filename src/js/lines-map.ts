@@ -1,6 +1,7 @@
 // A map of lines that belong to items (the globe: feeds, a feed page's system
 // map: routes), drawn and handled the same on both. Hovering lines or their
-// labels widens the lines and names their items in the map's caption; a click opens the item
+// labels widens the lines and names their items in the map's caption; a label
+// takes the pointer over anything under it; a click opens the item
 // when it is the only one there, else sets the spot filter until the map
 // moves; once some listed item has no line in view, the view filter holds the
 // items with lines in view. Both filters narrow the page's list.
@@ -8,7 +9,7 @@
 import { ROUTE_HIT_WIDTH } from 'gtfs-zone-web-common/map/layer-specs';
 import { paper } from './basemap';
 import type { Channel } from './channel';
-import { onPointer, RANK_LINE, setCaption } from './map-pointer';
+import { onPointer, RANK_LABEL, RANK_LINE, setCaption } from './map-pointer';
 import type { MapLibre } from './maplibre';
 import { t } from './text';
 
@@ -78,7 +79,10 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
   const hover = `${o.id}-hover`;
   const hit = `${o.id}-hit`;
   let filter: unknown = null;
+  // Items hovered through labels and through lines; labels win
   let hovered: string[] = [];
+  let labelHovered: string[] = [];
+  let lineHovered: string[] = [];
 
   const setHover = () => {
     if (!map.getLayer(hover)) return;
@@ -120,39 +124,52 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
 
   const itemsAt = (features: { properties: Props }[]): string[] =>
     [...new Set(features.flatMap((f) => o.itemsOf(f.properties)))].sort();
-  // Items under point (lines and labels), or with lines in the whole view without one
-  const at = (point?: unknown): string[] => {
-    if (!map.getLayer(hit)) return [];
-    if (point == null) return itemsAt(map.queryRenderedFeatures({ layers: [hit] }));
-    const layers = o.labels && map.getLayer(o.labels) ? [hit, o.labels] : [hit];
-    return itemsAt(map.queryRenderedFeatures(point, { layers }));
-  };
+  // Items with lines in the whole view
+  const inViewItems = (): string[] =>
+    map.getLayer(hit) ? itemsAt(map.queryRenderedFeatures({ layers: [hit] })) : [];
+  // Items of the lines, or of the labels, under point
+  const linesAt = (point: unknown): string[] =>
+    map.getLayer(hit) ? itemsAt(map.queryRenderedFeatures(point, { layers: [hit] })) : [];
+  const labelsAt = (point: unknown): string[] =>
+    o.labels && map.getLayer(o.labels) ? itemsAt(map.queryRenderedFeatures(point, { layers: [o.labels] })) : [];
 
   const pick = async (ids: string[]) => {
     if (ids.length === 1 && (await o.open(ids[0]))) return;
     o.spot.set(ids);
   };
   setCaption(map, o.cap);
+  // Hovered lines widen; their items are named once their names are known
+  const hoverOn = (ids: string[]) => {
+    const next = labelHovered.length ? labelHovered : lineHovered;
+    if (next.join('\n') !== hovered.join('\n')) {
+      hovered = next;
+      setHover();
+    }
+    if (!ids.length) return null;
+    const names = o.names(ids);
+    if (!names) return { names: [], notes: [] };
+    return { names, more: o.text.more, notes: [t(names.length === 1 ? o.text.clickOpen : o.text.clickList)] };
+  };
+  const clickOn = (ids: string[]) => {
+    if (!ids.length) return false;
+    void pick(ids);
+    return true;
+  };
+  onPointer(map, {
+    rank: RANK_LABEL,
+    hover(point) {
+      labelHovered = point ? labelsAt(point) : [];
+      return hoverOn(labelHovered);
+    },
+    click: (point) => clickOn(labelsAt(point)),
+  });
   onPointer(map, {
     rank: RANK_LINE,
-    // Hovered lines widen; their items are named once their names are known
     hover(point) {
-      const ids = point ? at(point) : [];
-      if (ids.join('\n') !== hovered.join('\n')) {
-        hovered = ids;
-        setHover();
-      }
-      if (!ids.length) return null;
-      const names = o.names(ids);
-      if (!names) return { names: [], notes: [] };
-      return { names, more: o.text.more, notes: [t(names.length === 1 ? o.text.clickOpen : o.text.clickList)] };
+      lineHovered = point ? linesAt(point) : [];
+      return hoverOn(lineHovered);
     },
-    click(point) {
-      const ids = at(point);
-      if (!ids.length) return false;
-      void pick(ids);
-      return true;
-    },
+    click: (point) => clickOn(linesAt(point)),
     miss: () => o.spot.set(null),
   });
   map.on('movestart', () => o.spot.set(null));
@@ -161,7 +178,7 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
   // the lines at this zoom are all there
   const inView = (): Items => {
     if (!o.complete() || !map.getLayer(hit)) return null;
-    const ids = at();
+    const ids = inViewItems();
     const shown = new Set(ids);
     const listed = o.listed();
     if (listed && [...listed].every((id) => shown.has(id))) return null;
