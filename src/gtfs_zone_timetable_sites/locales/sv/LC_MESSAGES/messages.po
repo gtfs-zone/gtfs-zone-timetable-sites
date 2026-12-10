@@ -224,8 +224,8 @@ msgstr "Karta över alla linjer: {site}"
 msgid "map.modes"
 msgstr "Trafikslag på kartan"
 
-msgid "map.in_timetable"
-msgstr "Visa i tidtabellen"
+msgid "map.click_rows"
+msgstr "Klicka för att visa i tidtabellen"
 
 msgid "map.vehicle"
 msgstr "Fordon {label}"
@@ -245,8 +245,8 @@ msgstr "Nästa hållplats: {stop}"
 msgid "map.position_ago"
 msgstr "Position {ago}"
 
-msgid "map.open_timetable"
-msgstr "Öppna tidtabellen"
+msgid "map.click_timetable"
+msgstr "Klicka för att gå till tidtabellen"
 
 msgid "map.click_open"
 msgstr "Klicka för att öppna tidtabellen"

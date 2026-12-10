@@ -311,8 +311,12 @@ export function initLiveTimes(body: Element): void {
       const key = keyOf(table);
       if (!key) continue;
       key.hidden = !table.querySelector('td.next');
-      // A list with only this entry shows with it
-      if (key.parentElement?.children.length === 1) key.parentElement.hidden = key.hidden;
+      // The list shows while any of its entries does
+      const list = key.parentElement;
+      if (list) list.hidden = ![...list.children].some((li) => !(li as HTMLElement).hidden);
     }
+    // Each pass is announced, for marks that scroll to running trips
+    (body as HTMLElement).dataset.live = '1';
+    body.dispatchEvent(new Event('live-times'));
   });
 }

@@ -224,8 +224,8 @@ msgstr "Kaikkien linjojen kartta: {site}"
 msgid "map.modes"
 msgstr "Kartalla näytettävät kulkumuodot"
 
-msgid "map.in_timetable"
-msgstr "Näytä aikataulussa"
+msgid "map.click_rows"
+msgstr "Näytä aikataulussa napsauttamalla"
 
 msgid "map.vehicle"
 msgstr "Ajoneuvo {label}"
@@ -245,8 +245,8 @@ msgstr "Seuraava pysäkki: {stop}"
 msgid "map.position_ago"
 msgstr "Sijainti {ago}"
 
-msgid "map.open_timetable"
-msgstr "Avaa aikataulu"
+msgid "map.click_timetable"
+msgstr "Siirry aikatauluun napsauttamalla"
 
 msgid "map.click_open"
 msgstr "Avaa aikataulu napsauttamalla"

@@ -819,14 +819,14 @@ LIVE_FILE = "live.json"
 MAP_PLURALS = ("map.live", "map.routes_here", "map.routes_in_view", "root.more")
 # Text map.js shows, by i18n key.
 MAP_TEXT = (
-    "map.in_timetable",
+    "map.click_rows",
     "map.vehicle",
     "map.to",
     "map.stopped_at",
     "map.arriving_at",
     "map.next_stop",
     "map.position_ago",
-    "map.open_timetable",
+    "map.click_timetable",
     "map.updated",
     "map.click_open",
     "map.click_list",

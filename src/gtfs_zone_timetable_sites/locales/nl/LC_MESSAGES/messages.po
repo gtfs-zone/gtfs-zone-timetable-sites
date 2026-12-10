@@ -224,8 +224,8 @@ msgstr "Kaart van alle lijnen van {site}"
 msgid "map.modes"
 msgstr "Vervoerswijzen op de kaart"
 
-msgid "map.in_timetable"
-msgstr "Tonen in de dienstregeling"
+msgid "map.click_rows"
+msgstr "Klik om in de dienstregeling te tonen"
 
 msgid "map.vehicle"
 msgstr "Voertuig {label}"
@@ -245,8 +245,8 @@ msgstr "Volgende halte: {stop}"
 msgid "map.position_ago"
 msgstr "Positie {ago}"
 
-msgid "map.open_timetable"
-msgstr "Dienstregeling openen"
+msgid "map.click_timetable"
+msgstr "Klik om naar de dienstregeling te gaan"
 
 msgid "map.click_open"
 msgstr "Klik om de dienstregeling te openen"

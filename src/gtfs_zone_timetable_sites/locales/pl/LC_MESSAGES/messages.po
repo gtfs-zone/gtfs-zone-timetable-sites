@@ -228,8 +228,8 @@ msgstr "Mapa wszystkich linii: {site}"
 msgid "map.modes"
 msgstr "Środki transportu na mapie"
 
-msgid "map.in_timetable"
-msgstr "Pokaż w rozkładzie"
+msgid "map.click_rows"
+msgstr "Kliknij, aby pokazać w rozkładzie"
 
 msgid "map.vehicle"
 msgstr "Pojazd {label}"
@@ -249,8 +249,8 @@ msgstr "Następny przystanek: {stop}"
 msgid "map.position_ago"
 msgstr "Pozycja {ago}"
 
-msgid "map.open_timetable"
-msgstr "Otwórz rozkład"
+msgid "map.click_timetable"
+msgstr "Kliknij, aby przejść do rozkładu"
 
 msgid "map.click_open"
 msgstr "Kliknij, aby otworzyć rozkład"

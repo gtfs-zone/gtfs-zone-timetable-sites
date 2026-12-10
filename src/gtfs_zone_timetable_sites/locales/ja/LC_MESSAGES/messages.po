@@ -226,8 +226,8 @@ msgstr "{site}の全路線図"
 msgid "map.modes"
 msgstr "地図に表示する交通手段"
 
-msgid "map.in_timetable"
-msgstr "時刻表で表示"
+msgid "map.click_rows"
+msgstr "クリックして時刻表で表示"
 
 msgid "map.vehicle"
 msgstr "車両 {label}"
@@ -247,8 +247,8 @@ msgstr "次は{stop}"
 msgid "map.position_ago"
 msgstr "{ago}の位置"
 
-msgid "map.open_timetable"
-msgstr "時刻表を開く"
+msgid "map.click_timetable"
+msgstr "クリックして時刻表へ移動"
 
 msgid "map.click_open"
 msgstr "クリックして時刻表を開く"

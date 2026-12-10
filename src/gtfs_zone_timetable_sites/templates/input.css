@@ -151,7 +151,11 @@
 }
 .timetable .dot:empty { min-width: .9rem; height: .9rem; padding: 0; box-shadow: inset 0 0 0 3px var(--line, var(--color-base-content)), 0 0 0 1px color-mix(in oklab, var(--color-base-content) 25%, transparent); }
 .timetable .dot.solid { background: var(--line, var(--color-base-content)); color: var(--line-text, var(--color-base-100)); }
-.timetable tbody :is(tr.hl > *, td.hl) { background: color-mix(in oklab, var(--line, var(--color-base-content)) 20%, var(--color-base-100)); transition: background .3s; }
+/* A trip column or stop row picked on a map: a neutral tint, under the live
+   highlight; its legend entry names the vehicle */
+.timetable .mark, .mark-swatch { background: color-mix(in oklab, var(--color-base-content) 12%, var(--color-base-100)); }
+.mark-swatch { display: inline-block; width: 1.4em; height: 1em; vertical-align: -.15em; border-radius: 3px; }
+.trip-key { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .6em; }
 /* Arrival over departure in one cell, tighter than the row spacing */
 .timetable td.dw { padding-block: .15rem; line-height: 1.15; }
 .timetable td.dw > span { display: block; font-weight: 400; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
@@ -229,30 +233,8 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / .15);
   font-size: .75rem; line-height: 1.3; pointer-events: none;
 }
-.map-popup-stops { display: grid; gap: .5rem; }
-.map-popup-vehicle { display: grid; gap: .25rem; }
-.map-popup-route { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
-/* Popups and controls in the page theme; the scripts load MapLibre's CSS
-   before this file, so these win at equal specificity */
-.maplibregl-popup-content {
-  padding: .6rem 2.25rem .6rem .75rem;
-  border: 1px solid color-mix(in oklab, var(--color-base-content) 25%, transparent); border-radius: var(--radius-field);
-  background: var(--color-base-100); color: var(--color-base-content);
-  box-shadow: 0 2px 8px rgb(0 0 0 / .25);
-  font-size: .875rem; line-height: 1.35;
-}
-.maplibregl-popup-anchor-top .maplibregl-popup-tip, .maplibregl-popup-anchor-top-left .maplibregl-popup-tip, .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--color-base-100); }
-.maplibregl-popup-anchor-bottom .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--color-base-100); }
-.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--color-base-100); }
-.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--color-base-100); }
-.maplibregl-popup-close-button {
-  top: .25rem; right: .25rem;
-  display: flex; align-items: center; justify-content: center;
-  width: 1.75rem; height: 1.75rem; border-radius: var(--radius-field);
-  color: var(--color-base-content); font-size: 1.25rem; line-height: 1;
-}
-.maplibregl-popup-close-button:hover { background-color: var(--color-base-200); }
-.maplibregl-popup-close-button:focus-visible { outline: 2px solid var(--color-base-content); outline-offset: -2px; }
+/* Controls in the page theme; the scripts load MapLibre's CSS before this
+   file, so these win at equal specificity */
 [data-theme="dark"] .maplibregl-ctrl-group { background: var(--color-base-200); }
 [data-theme="dark"] .maplibregl-ctrl-group:not(:empty) { box-shadow: 0 0 0 2px rgb(255 255 255 / .2); }
 [data-theme="dark"] .maplibregl-ctrl-group button + button { border-top-color: var(--color-base-300); }

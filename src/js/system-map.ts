@@ -1,17 +1,17 @@
 // A feed page's system map: every route's lines (map.json), drawn and handled
 // by the shared lines map, with mode chips, transfer stops and live vehicles.
-// Its spot and view narrow the page's route list.
+// Its spot and view narrow the page's route list. A click on vehicles of one
+// route opens it with their trips marked; of several, narrows the list to them.
 
 import { boundsOf, FONT, ink, type LngLat, newMap, onTheme, paper, quietBasemap } from './basemap';
 import { channel } from './channel';
 import { lineColor } from './colors';
 import { LABELS_LAYER, lineLabels } from './line-labels';
 import { type Items, linesMap, sameItems } from './lines-map';
-import { popupLink } from './map-click';
 import { maplibre } from './maplibre';
 import { narrowRoutes } from './route-list';
-import { t } from './text';
-import { type Drawer, vehicleDrawer, vehiclePoller } from './vehicles';
+import { markOnOpen, scrollToRunning } from './trip-marks';
+import { type Drawer, type Vehicle, vehicleDrawer, vehiclePoller } from './vehicles';
 
 /** A route of map.json. */
 export interface SystemRoute {
@@ -89,21 +89,15 @@ function modeFilter(enabled: Set<string>): unknown {
   return ['any', ...[...enabled].map((m) => ['in', `,${m},`, ['get', 'ms']])];
 }
 
-function badge(route: SystemRoute): HTMLSpanElement {
-  const span = document.createElement('span');
-  span.className = 'badge badge-sm h-auto min-w-10 whitespace-normal border-0 font-bold';
-  if (route.color) {
-    span.style.background = route.color;
-    span.style.color = route.text ?? '#fff';
-  }
-  span.textContent = route.badge;
-  return span;
-}
-
-/** Opens a route's accordion item through the hash. */
-export function openRoute(slug: string, openFromHash: () => void): void {
+/**
+ * Opens a route's accordion item through the hash; with running, its
+ * timetables scroll to the trips running now.
+ */
+export function openRoute(slug: string, openFromHash: () => void, running = true): void {
   if (location.hash === `#r-${slug}`) openFromHash();
   else location.hash = `r-${slug}`;
+  const body = document.getElementById(`r-${slug}`)?.querySelector('.route-body');
+  if (body && running) scrollToRunning(body, false);
 }
 
 export async function initSystemMap(el: HTMLElement, openFromHash: () => void): Promise<void> {
@@ -153,7 +147,6 @@ export async function initSystemMap(el: HTMLElement, openFromHash: () => void): 
     spot,
     view,
     labels: LABELS_LAYER,
-    pointer: ['vehicles-hit'],
   });
 
   let vehicles: Drawer | null = null;
@@ -204,24 +197,32 @@ export async function initSystemMap(el: HTMLElement, openFromHash: () => void): 
     if (data.rt) {
       const byId = new Map<string, number>();
       data.routes.forEach((r, i) => r.ids.forEach((id) => byId.set(id, i)));
+      const routeOf = (v: Vehicle) => {
+        const i = v.routeId == null ? undefined : byId.get(v.routeId);
+        return i == null || !enabled.has(data.routes[i].mode) ? null : i;
+      };
+      const routesOf = (vs: Vehicle[]) => [...new Set(vs.map((v) => routeOf(v)!))].sort((a, b) => a - b);
       vehicles = vehiclePoller(el, data.rt).add(
-        vehicleDrawer(
-          L,
-          map,
-          (v) => {
-            const i = v.routeId == null ? undefined : byId.get(v.routeId);
-            return i == null || !enabled.has(data.routes[i].mode) ? null : data.routes[i];
+        vehicleDrawer(map, {
+          routeOf: (v) => {
+            const i = routeOf(v);
+            return i == null ? null : data.routes[i];
           },
-          (_, route) => {
-            const head = document.createElement('div');
-            head.className = 'map-popup-route';
-            const title = document.createElement('span');
-            title.textContent = route.title;
-            head.append(badge(route), title);
-            return { head, link: popupLink(map, t('map.open_timetable'), () => open(route.slug)) };
+          describe: (_, route) => ({ head: route.title }),
+          hint: (vs) => (routesOf(vs).length === 1 ? 'map.click_open' : 'map.click_list'),
+          pick(vs) {
+            const routes = routesOf(vs);
+            if (routes.length > 1) {
+              spot.set(routes.map(String).sort());
+              return;
+            }
+            // Marked after the hash change scrolls to the route, so the mark's scroll wins
+            const slug = data.routes[routes[0]].slug;
+            openRoute(slug, openFromHash, false);
+            setTimeout(() => markOnOpen(`r-${slug}`, vs.map((v) => v.id)));
           },
-          el.querySelector<HTMLElement>('.map-live')
-        )
+          status: el.querySelector<HTMLElement>('.map-live'),
+        })
       );
     }
   });

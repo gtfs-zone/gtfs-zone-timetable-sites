@@ -76,9 +76,12 @@ export function trackStatus(el: HTMLElement): void {
   statuses.add(el);
 }
 
-/** Writes a vehicle popup's "Position ... ago" line from its data-ts. */
+/** A vehicle's "Position ... ago" line for its position time ts. */
+export const agoLine = (ts: number): string => t('map.position_ago', { ago: agoText(Date.now() / 1000 - ts) });
+
+/** Writes a "Position ... ago" line from its data-ts. */
 export function showAgo(el: HTMLElement): void {
-  el.textContent = t('map.position_ago', { ago: agoText(Date.now() / 1000 - +el.dataset.ts!) });
+  el.textContent = agoLine(+el.dataset.ts!);
 }
 
 setInterval(() => {

@@ -225,8 +225,8 @@ msgstr "Mapa de todas las líneas de {site}"
 msgid "map.modes"
 msgstr "Medios de transporte en el mapa"
 
-msgid "map.in_timetable"
-msgstr "Ver en el horario"
+msgid "map.click_rows"
+msgstr "Haz clic para verlo en el horario"
 
 msgid "map.vehicle"
 msgstr "Vehículo {label}"
@@ -246,8 +246,8 @@ msgstr "Próxima parada: {stop}"
 msgid "map.position_ago"
 msgstr "Posición {ago}"
 
-msgid "map.open_timetable"
-msgstr "Abrir el horario"
+msgid "map.click_timetable"
+msgstr "Haz clic para ir al horario"
 
 msgid "map.click_open"
 msgstr "Haz clic para abrir su horario"
