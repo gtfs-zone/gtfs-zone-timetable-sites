@@ -13,10 +13,10 @@
   "devDependencies": {
     "@leeoniya/ufuzzy": "1.0.19",
     "@tailwindcss/cli": "4.3.5",
-    "daisyui": "5.7.46",
-    "esbuild": "0.25.12",
+    "daisyui": "5.8.3",
+    "esbuild": "0.28.2",
     "gtfs-zone-web-common": "github:gtfs-zone/gtfs-zone-web-common#v10.1.0",
-    "maplibre-gl": "6.16.0",
+    "maplibre-gl": "6.21.0",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
   }
