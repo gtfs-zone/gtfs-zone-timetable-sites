@@ -3,7 +3,7 @@
 // stop's row. Marks stay until the next pick, a click on no map item, or the
 // route closes.
 
-import { liveConfig, type LiveConfig } from './live-times';
+import { folded, liveConfig, type LiveConfig, scrollAcross, unfold } from './live-times';
 import { showAgo } from './realtime';
 import { t } from './text';
 import { type Drawer, statusLine, type Vehicle, type VehicleParts } from './vehicles';
@@ -65,16 +65,6 @@ function columnHeadsign(table: HTMLTableElement, col: number): string {
   return '';
 }
 
-// Scrolls a table's box sideways at once so cell is in its middle; at once,
-// so a smooth page scroll started with it does not cancel it
-function scrollAcross(cell: Element): void {
-  const box = cell.closest('.overflow-x-auto');
-  if (!box) return;
-  const c = cell.getBoundingClientRect();
-  const b = box.getBoundingClientRect();
-  box.scrollLeft += c.left - b.left - (b.width - c.width) / 2;
-}
-
 /**
  * Scrolls each timetable of a card sideways to its first trip running now,
  * once the card is loaded and live times have marked them; with page, the
@@ -84,13 +74,14 @@ function scrollAcross(cell: Element): void {
 export function scrollToRunning(card: Element, page: boolean): void {
   const run = () => {
     let first: Element | null = null;
-    for (const table of card.querySelectorAll('table.timetable')) {
+    const open = [...card.querySelectorAll('table.timetable')].filter((table) => !folded(table));
+    for (const table of open) {
       const next = table.querySelector('td.next');
       if (!next) continue;
       first ??= table;
       scrollAcross(next);
     }
-    first ??= card.querySelector('table.timetable');
+    first ??= open[0] ?? null;
     if (page) first?.closest('[data-table]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const el = card as HTMLElement;
@@ -210,7 +201,8 @@ export function cardMarks(card: Element): Marks {
 
   function render() {
     unrender();
-    let first: Element | null = null;
+    // Marked cells to scroll to, in page order of their tables
+    const firsts: Element[] = [];
     const tint = (els: (Element | undefined)[]) => {
       for (const el of els) {
         if (!el) continue;
@@ -229,7 +221,8 @@ export function cardMarks(card: Element): Marks {
         const body = [...table.tBodies[0].rows].map((r) => r.cells[col + 1]);
         tint([...headCells(table, col), ...body, ...[...table.tFoot?.rows ?? []].map((r) => r.cells[col + 1])]);
         const row = v.stopId ? data.stops.indexOf(parents[v.stopId] ?? v.stopId) : -1;
-        first ??= body[row] ?? body[0] ?? null;
+        const cell = body[row] ?? body[0];
+        if (cell) firsts.push(cell);
         const th = row >= 0 ? table.tBodies[0].rows[row]?.cells[0] : undefined;
         const li = legendEntry(v, th ? rowStop(th) : null);
         legendOf(table)?.append(li);
@@ -241,12 +234,15 @@ export function cardMarks(card: Element): Marks {
         const th = table.querySelector(`th[data-num="${num}"]`);
         if (!th?.parentElement) continue;
         tint([...th.parentElement.children]);
-        first ??= th;
+        firsts.push(th);
       }
     }
     for (const d of drawers) d.mark(vehicleIds);
+    // The first mark in an open day, else the first mark, its day opened
+    const first = firsts.find((el) => !folded(el)) ?? firsts[0];
     if (scroll && first) {
       scroll = false;
+      unfold(first);
       first.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
     }
   }

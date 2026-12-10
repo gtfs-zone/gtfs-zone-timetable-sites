@@ -124,7 +124,8 @@ def test_site_with_maps():
     assert '<link rel="stylesheet" href="../style.css">' in page
     assert '<script type="module" src="../map.js"></script>' in page
     assert "<nav" not in page.split("<main", 1)[1]
-    assert "<details" not in page
+    assert "route-item" not in page
+    assert '<details class="day" open>' in page
     assert '<div class="space-y-6" data-route-body>' in page
     assert '<section class="card bg-base-100 shadow-sm" id="' in page
     assert '<script type="application/json" class="route-data">{"color":"#' in page
@@ -665,7 +666,7 @@ def test_french_site():
     assert '<html lang="fr">' in home and '<html lang="fr">' in page
     assert "<title>Horaires de Test Transit - United States</title>" in home
     assert "Horaires valides du 10 oct. 2026 au 17 oct. 2026." in home
-    assert '<h2 class="text-lg font-semibold">Samedi ' in page
+    assert '<h2 class="inline text-lg font-semibold">Samedi ' in page
     assert "Aucun service : sam. 24 oct., sam. 31 oct.</p>" in page
     assert "Toutes les lignes" in page
     assert "Généré le" in page and "5 oct. 2026" in page

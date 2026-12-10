@@ -2,7 +2,7 @@
 // build:js`: route maps, the system map, the route accordion and live times.
 
 import { initFieldTooltipPortal } from 'gtfs-zone-web-common/util/tooltip-position';
-import { initLiveTimes } from './live-times';
+import { initLiveTimes, openHashDay } from './live-times';
 import { initRouteMap } from './route-map';
 import { initSystemMap } from './system-map';
 import { t, whenNear } from './text';
@@ -55,6 +55,7 @@ for (const details of document.querySelectorAll<HTMLDetailsElement>('details.rou
   details.addEventListener('toggle', () => details.open && void loadRoute(details));
 }
 addEventListener('hashchange', openFromHash);
+addEventListener('hashchange', openHashDay);
 openFromHash();
 
 /* Start */
