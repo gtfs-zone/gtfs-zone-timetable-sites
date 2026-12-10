@@ -2,6 +2,7 @@ import hashlib
 import html
 import io
 import json
+import posixpath
 import re
 from datetime import date
 
@@ -67,6 +68,7 @@ def test_site_files():
         "style.css",
         "map.js",
         "map.json",
+        "map-text.json",
         "logo.svg",
     }
     home = files["index.html"]
@@ -113,8 +115,8 @@ def test_site_with_maps():
     assert '<link rel="stylesheet" href="style.css">' in home
     assert '<script type="module" src="map.js"></script>' in home
     assert (
-        '<section class="card system bg-base-100 shadow-sm" data-src="map.json">'
-        in home
+        '<section class="card system bg-base-100 shadow-sm" data-src="map.json"'
+        ' data-text="map-text.json">' in home
     )
     assert '<details class="route-item" id="r-4">' in home
     assert 'aria-label="Open the route page: 4 Forks">Open the route page<svg' in home
@@ -1032,8 +1034,49 @@ def test_page_sets_show_translated_feed_text():
     assert "Quai nord" in files["en/traverse/index.html"]
     assert "Transit Corporation" in files["en/index.html"]
     assert "Société de transport" in files["index.html"]
-    # The shared system map keeps the default language's text.
-    assert '"title":"1 Centre-ville"' in files["map.json"]
+    # The shared system map holds no text; each set's map text is its own.
+    assert "Centre-ville" not in files["map.json"]
+    assert json.loads(files["map-text.json"])["routes"][0] == ["1", "1 Centre-ville"]
+    assert json.loads(files["en/map-text.json"])["routes"][0] == ["1", "1 Downtown"]
+
+
+# Attributes whose value is a file a page loads (links to other pages aside).
+LOADED = re.compile(r'(?:src|data-[a-z]+|href)="([^"#?]+)"')
+
+
+def loaded_files(files: dict[str, str], page: str) -> set[str]:
+    """The built files a page loads: scripts, styles and data files."""
+    return {
+        path
+        for value in LOADED.findall(files[page])
+        if not value.endswith((".html", "/"))
+        and (path := posixpath.normpath(posixpath.join(posixpath.dirname(page), value)))
+        in files
+    }
+
+
+def test_no_page_set_shows_text_another_language_translates():
+    # The fixture's names that translations.txt gives in en, in the feed's
+    # language (fr): none may reach an en page or any file one loads.
+    translated = {
+        "Gare centrale",
+        "Hôtel de ville",
+        "Centre-ville",
+        "Société de transport",
+    }
+    body = fixture_files("languages")
+    body["feed_info.txt"] = body["feed_info.txt"].replace(
+        "Société de transport", "Éditeur"
+    )
+    built = build_site(make_zip(body), Site(slug="test", url="u"), today=MONDAY)
+    files = {path: data.decode() for path, data in built.items()}
+    en_pages = [path for path in files if path.startswith("en/")]
+    shown = set(en_pages) | {f for page in en_pages for f in loaded_files(files, page)}
+    assert {"map.json", "en/map-text.json", "en/1/index.html"} <= shown
+    leaks = {
+        (path, text) for path in shown for text in translated if text in files[path]
+    }
+    assert not leaks
 
 
 def test_kana_readings_beside_names():

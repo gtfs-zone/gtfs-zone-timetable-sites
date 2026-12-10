@@ -10,7 +10,7 @@
 {% if overlaps %}{{ overlap_hatnote(overlaps) }}{% endif %}
 {% if fares_page %}<p><a class="link" href="fares/">{{ t("fares.link") }}</a></p>{% endif %}
 {% if system_map %}
-<section class="card system bg-base-100 shadow-sm" data-src="{{ assets }}map.json">
+<section class="card system bg-base-100 shadow-sm" data-src="{{ assets }}map.json" data-text="{{ root }}map-text.json">
 <div class="card-body gap-3 p-4">
 <h2 class="card-title">{{ t("index.map") }}</h2>
 {% if groups | length > 1 %}

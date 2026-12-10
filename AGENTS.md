@@ -52,6 +52,11 @@ pnpm run build:mo             # compile locales/*/LC_MESSAGES/messages.po (the C
   `locales/<lang>/LC_MESSAGES/messages.po`; `tests/test_i18n.py` extracts the
   keys and fails on one missing or untranslated.
   GTFS field names and values stay literal.
+- Feed text reaches a page set only from that set's translated feed
+  (`texts[lang]`). A file shared by the page sets (`map.json`, `live.json`,
+  `_lines/`) holds no feed text; the text goes in a file under the set's
+  prefix (`map-text.json`). `test_no_page_set_shows_text_another_language_translates`
+  checks every en page of the `languages` fixture and every file it loads.
 - `timetable.py`, `strip.py` and `colors.py` port gtfs-zone-web-common logic.
   Keep them in step with the TypeScript (`colors.py` is hex-exact).
 

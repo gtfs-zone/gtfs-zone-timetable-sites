@@ -83,6 +83,7 @@ from gtfs_zone_timetable_sites.maps.geo import (
     route_data,
     shape_points,
     system_data,
+    system_text,
 )
 from gtfs_zone_timetable_sites.pages import (
     RouteView,
@@ -708,32 +709,41 @@ def build_site(
                     *place_jsonld(place, common["place"], route_url),
                 ],
             )
-    # map.json is shared by the page sets: its text is the default set's.
+    # map.json is shared by the page sets and holds no text; each set's
+    # map-text.json names its routes and stops.
     by_slug = {
         view.slug: (view, tables)
         for view, tables in zip(routes, set_tables[sets[0].lang], strict=True)
     }
     if maps and shown:
+        system, stop_ids = system_data(
+            feed,
+            [
+                SystemRoute(
+                    slug=view.slug,
+                    colors=view.colors,
+                    mode=view.mode,
+                    tables=tables,
+                    route_ids=route_ids(read, tables)["routes"],
+                )
+                for view, tables in (by_slug[slug] for slug in shown)
+            ],
+            vehicles,
+        )
         files["map.json"] = json.dumps(
-            system_data(
-                texts[sets[0].lang],
-                [
-                    SystemRoute(
-                        slug=view.slug,
-                        badge=view.badge,
-                        title=view.title,
-                        colors=view.colors,
-                        mode=view.mode,
-                        tables=tables,
-                        route_ids=route_ids(read, tables)["routes"],
-                    )
-                    for view, tables in (by_slug[slug] for slug in shown)
-                ],
-                vehicles,
-            ),
-            separators=(",", ":"),
-            ensure_ascii=False,
+            system, separators=(",", ":"), ensure_ascii=False
         ).encode()
+        for s in sets:
+            set_views = {view.slug: view for view in views[s.lang]}
+            files[f"{s.prefix}map-text.json"] = json.dumps(
+                system_text(
+                    texts[s.lang],
+                    [(set_views[slug].badge, set_views[slug].title) for slug in shown],
+                    stop_ids,
+                ),
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode()
     download_url = commons[sets[0].lang]["source"]["download_url"]
     titles = {
         s.lang: with_locality(commons[s.lang]["site_title"], site.locality)

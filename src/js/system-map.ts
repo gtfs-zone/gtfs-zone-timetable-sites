@@ -25,15 +25,42 @@ export interface SystemRoute {
   ids: string[];
 }
 
-/** map.json, as build.system_data writes it. */
-interface SystemData {
-  routes: SystemRoute[];
+/** map.json, as build.system_data writes it: shared by the page sets, no text. */
+interface SharedData {
+  routes: Omit<SystemRoute, 'badge' | 'title'>[];
   /** Lines with the indexes of the routes that run on them. */
   lines: { r: number[]; c: LngLat[] }[];
+  /** Transfer stops: [lon, lat, route indexes]. */
+  stops: [number, number, number[]][];
+  rt?: string;
+}
+
+/** The page set's map-text.json, as build.system_text writes it, by map.json's indexes. */
+interface SystemText {
+  /** [badge, title] per route. */
+  routes: [string, string][];
+  /** A name per stop. */
+  stops: string[];
+}
+
+/** map.json with the page set's text. */
+interface SystemData {
+  routes: SystemRoute[];
+  lines: SharedData['lines'];
   /** Transfer stops: [lon, lat, name, route indexes]. */
   stops: [number, number, string, number[]][];
   rt?: string;
 }
+
+function withText(data: SharedData, text: SystemText): SystemData {
+  return {
+    ...data,
+    routes: data.routes.map((r, i) => ({ ...r, badge: text.routes[i][0], title: text.routes[i][1] })),
+    stops: data.stops.map(([lon, lat, owners], i) => [lon, lat, text.stops[i], owners]),
+  };
+}
+
+const getJson = <T>(url: string): Promise<T> => fetch(url).then((r) => r.json() as Promise<T>);
 
 function systemGeojson(data: SystemData) {
   const modes = (owners: number[]) =>
@@ -80,10 +107,12 @@ export function openRoute(slug: string, openFromHash: () => void): void {
 }
 
 export async function initSystemMap(el: HTMLElement, openFromHash: () => void): Promise<void> {
-  const [L, data] = await Promise.all([
+  const [L, shared, text] = await Promise.all([
     maplibre(),
-    fetch(el.dataset.src!).then((r) => r.json() as Promise<SystemData>),
+    getJson<SharedData>(el.dataset.src!),
+    getJson<SystemText>(el.dataset.text!),
   ]);
+  const data = withText(shared, text);
   if (!data.lines.length) return;
   const bounds = boundsOf(L, data.lines.flatMap((l) => l.c));
   const map = newMap(L, el.querySelector<HTMLElement>('.system-map')!, bounds, {

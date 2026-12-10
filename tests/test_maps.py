@@ -127,12 +127,15 @@ def test_system_map_shares_lines_and_lists_transfers():
     files["trips.txt"] = "\n".join([head, *rows, *copies]) + "\n"
     times = files["stop_times.txt"].splitlines()[1:]
     files["stop_times.txt"] += "".join(f"s-{line}\n" for line in times)
-    system = json.loads(build(files)["map.json"])
-    assert [r["badge"] for r in system["routes"]] == ["4", "5"]
+    built = build(files)
+    system = json.loads(built["map.json"])
+    text = json.loads(built["map-text.json"])
+    assert [badge for badge, _ in text["routes"]] == ["4", "5"]
     assert system["lines"] == [
         {"r": [0, 1], "c": [[-73.0, 42.0], [-73.6, 42.0], [-73.6, 42.6]]}
     ]
-    assert {name for *_, name, _ in system["stops"]} >= {"Alpha", "Delta"}
+    assert set(text["stops"]) >= {"Alpha", "Delta"}
+    assert len(text["stops"]) == len(system["stops"])
     assert all(owners == [0, 1] for *_, owners in system["stops"])
 
 
