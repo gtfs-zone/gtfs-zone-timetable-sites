@@ -277,9 +277,11 @@ def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
     shards = context.instance.get_latest_storage_id_by_partition(
         site_pages.key, DagsterEventType.ASSET_MATERIALIZATION
     )
-    if set(shards) != set(KEYS):
+    # Only the current shard keys count; retired partition keys keep their
+    # materializations in the instance.
+    if not set(KEYS) <= set(shards):
         return SkipReason("not every shard has been built")
-    built = min(shards.values())
+    built = min(shards[key] for key in KEYS)
     last = context.instance.fetch_materializations(routes_tiles.key, limit=1)
     if last.records and last.records[0].storage_id > built:
         return SkipReason("tiles are newer than a shard")

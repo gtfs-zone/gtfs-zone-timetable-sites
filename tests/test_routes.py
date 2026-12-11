@@ -126,5 +126,19 @@ def test_after_shards_waits_for_every_shard_since_the_last_tiles():
     assert again.run_key != request.run_key
 
 
+def test_after_shards_ignores_old_partition_keys():
+    instance = dg.DagsterInstance.ephemeral()
+    context = dg.build_sensor_context(instance=instance)
+    site_pages = definitions.site_pages.key
+    instance.report_runless_asset_event(
+        dg.AssetMaterialization(site_pages, partition="amtrak")
+    )
+    for key in definitions.KEYS:
+        instance.report_runless_asset_event(
+            dg.AssetMaterialization(site_pages, partition=key)
+        )
+    assert isinstance(definitions.after_shards(context), dg.RunRequest)
+
+
 def test_routes_job_is_heavy():
     assert definitions.routes_job.tags == {"gtfs.zone/memory": "heavy"}
