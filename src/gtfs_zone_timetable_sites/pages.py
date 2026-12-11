@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time
 from itertools import groupby
@@ -12,6 +12,7 @@ from gtfs_zone_feed_fetch.places import Place
 
 from gtfs_zone_timetable_sites.colors import route_color
 from gtfs_zone_timetable_sites.config import TimeFormat
+from gtfs_zone_timetable_sites.data.routes import slugify, tidy
 from gtfs_zone_timetable_sites.fares import (
     Fare,
     FlatFare,
@@ -69,15 +70,6 @@ DOT_CONTRAST = 3
 DOT_INK = "1F2937"
 # Arrival and departure are both shown when they differ by more than this.
 DWELL_SECONDS = 60
-
-
-def tidy(text: str) -> str:
-    """Collapse runs of whitespace and trim."""
-    return " ".join(text.split())
-
-
-def slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
 def luminance(color: str) -> float:
@@ -1081,20 +1073,6 @@ def valid_label(
     return t(locale, "day.valid_until", date=long_date(last, locale))
 
 
-def route_labels(feed: Feed, routes: list[Route]) -> dict[str, str]:
-    """route_id -> its agency's name, for routes whose name another agency's
-    route shares; e.g. two agencies' 'Commuter Rail'."""
-    agencies: dict[str, set[str]] = {}
-    for route in routes:
-        agencies.setdefault(tidy(route.name), set()).add(route.agency_id)
-    return {
-        route.route_id: tidy(agency.name)
-        for route in routes
-        if len(agencies[tidy(route.name)]) > 1
-        and (agency := feed.agencies.get(route.agency_id))
-    }
-
-
 def route_view(
     route: Route,
     slug: str,
@@ -1127,26 +1105,6 @@ def route_view(
         state_date=state_date,
         locale=locale,
     )
-
-
-def route_slugs(
-    routes: list[Route], labels: dict[str, str], reserved: Iterable[str] = ()
-) -> dict[str, str]:
-    """route_id -> a unique URL slug from the route's name and label, never
-    one of `reserved` (the site's other directories)."""
-    slugs: dict[str, str] = {}
-    taken: set[str] = set(reserved)
-    for route in routes:
-        text = f"{route.name} {labels.get(route.route_id, '')}"
-        base = slugify(text) or slugify(route.route_id) or "route"
-        slug = base
-        n = 2
-        while slug in taken:
-            slug = f"{base}-{n}"
-            n += 1
-        taken.add(slug)
-        slugs[route.route_id] = slug
-    return slugs
 
 
 def service_range(feed: Feed) -> tuple[date | None, date | None]:

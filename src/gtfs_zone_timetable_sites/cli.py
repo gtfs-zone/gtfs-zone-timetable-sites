@@ -1,4 +1,4 @@
-"""timetable-sites build | dump | sizes | serve | dev."""
+"""timetable-sites build | data | dump | sizes | serve | dev."""
 
 import argparse
 import contextlib
@@ -44,6 +44,8 @@ from gtfs_zone_timetable_sites.config import (
     load_config,
     with_rows,
 )
+from gtfs_zone_timetable_sites.data.routes import slugify
+from gtfs_zone_timetable_sites.data.writer import site_data
 from gtfs_zone_timetable_sites.messages import compile_catalogs
 from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, relabel, tile
 from gtfs_zone_timetable_sites.timetable import to_text
@@ -281,6 +283,29 @@ def build(args: argparse.Namespace) -> None:
         raise SystemExit(f"{len(failed)} of {len(sites)} sites failed")
 
 
+def data(args: argparse.Namespace) -> None:
+    """One site's data into a cleared `out/<slug>`, as the site_data asset
+    writes it under `_data/<slug>/`: a config site's, or a local zip's alone."""
+    if not args.site and not args.zip:
+        raise SystemExit("data needs --site, --zip or both")
+    if args.site:
+        sites, pages = load_catalog(args.config, args.cache)
+        site = find_site(sites + pages, args.site)
+    else:
+        site = Site(slug=slugify(args.zip.stem) or "feed")
+    with feed_zip(site, args.zip, args.cache) as source:
+        files = site_data(
+            source,
+            site,
+            Localities(args.localities) if args.localities else None,
+        )
+    root = args.out / site.slug
+    clear(root)
+    write_files(files, root)
+    size = sum(len(body) for body in files.values())
+    log.info("wrote %d files, %d bytes, to %s", len(files), size, root)
+
+
 def routes(args: argparse.Namespace) -> None:
     """routes.pmtiles in `dir` from every built site's lines there, as the
     pipeline's routes step writes it."""
@@ -474,6 +499,19 @@ def parser() -> argparse.ArgumentParser:
         "--workers", type=int, default=1, help="sites built in parallel"
     )
     build_cmd.set_defaults(func=build)
+
+    data_cmd = commands.add_parser("data", help="write one site's data (_data/)")
+    data_cmd.add_argument("--site", help="site slug in the config")
+    data_cmd.add_argument("--zip", type=Path, help="local GTFS zip instead of the feed")
+    data_cmd.add_argument(
+        "--cache", type=Path, help="dir to keep downloaded feeds in and reuse"
+    )
+    data_cmd.add_argument("--out", type=Path, default=Path("dist/_data"))
+    data_cmd.add_argument(
+        "--localities", type=Path, help="locality file for the feed's place"
+    )
+    data_cmd.add_argument("--config", type=Path, default=Path("sites.yaml"))
+    data_cmd.set_defaults(func=data)
 
     dump_cmd = commands.add_parser("dump", help="print one site's timetables")
     dump_cmd.add_argument("--site", required=True, help="site slug in the config")

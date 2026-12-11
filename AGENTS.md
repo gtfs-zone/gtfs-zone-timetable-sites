@@ -30,10 +30,11 @@ pnpm run build:mo             # compile locales/*/LC_MESSAGES/messages.po (the C
 | `colors.py` | Hashed color for a route without `route_color`, a hex-exact port of gtfs-zone-web-common's `route-colors.ts` |
 | `languages.py` | A parsed feed's languages (gtfs-zone-feed-fetch's `feed_languages` over its `feed_lang`, `agency_lang` and translations.txt codes); `translate` gives the feed with its text in one language |
 | `build.py` | `build_site(zip_bytes, site) -> {path: bytes}`, the only entry point; a page set per offered language, the default at the site root, others under `<lang>/`; `build_root` writes the root and country pages in each UI language |
+| `data/` | Site data for the new frontend (`docs/frontend-rewrite.md`), the contract in `schema/site-data.schema.json` and `schema/site-data.ts`: `writer.py` (`site_data(zip, site) -> {path: bytes}` under `_data/<slug>/`, route files), `summary.py` (summary, map and catalog view), `fares.py`, `routes.py` (route groups, order, labels, slugs), `lines.py` (Douglas-Peucker, polylines, the globe's lines), `schema.py` (`DATA_SCHEMA`, sorted-key JSON, translations). Whole service, no date: the same input gives the same bytes |
 | `places.py` | A parsed feed's located stations (stop times per station), for gtfs-zone-feed-fetch's `places`: page titles, JSON-LD, location and place tags |
 | `boundaries.py` | Bundled country (Natural Earth) and ADM1 region (geoBoundaries) GeoJSON in `boundaries/`, written by `scripts/boundaries.py`, and the region a point is in, for the root pages' maps and sections |
 | `facts.py` | What a parsed zip contains (feed_info, service range, agencies, counts, location, place tags) for the content report, as gtfs-zone-feed-fetch's `feed_facts` of a `Summary` of the feed |
-| `maps/geo.py` | Route and system map data for `map.js`: shapes (or stop sequences) simplified by Douglas-Peucker at a share of the map's extent, parts that retrace a line dropped, numbered stops, lines shared by routes stored once; the site's route lines for the root globe as GeoJSONSeq (`feed_lines`, stored at `_lines/<slug>.geojsonl.gz`) |
+| `maps/geo.py` | Route and system map data for `map.js`: shapes (or stop sequences) simplified with `data/lines.py` at a share of the map's extent, numbered stops, lines shared by routes stored once; the site's route lines for the root globe are `data/lines.py`'s `feed_lines`, stored at `_lines/<slug>.geojsonl.gz` |
 | `templates/map.js` | The site pages' script, bundled from `src/js/map.ts` (committed): MapLibre route maps (numbered stops, insets for crowded stops), the system map, the index's route accordion, live vehicles and live times in the timetables (from `<slug>/live.json`); MapLibre and the GTFS-RT decoder come from jsdelivr |
 | `sources.py` | feed-catalog's `source-stats.json` to the sources page's content: what each catalog adds (reach bars), which catalogs list a feed by level, and every entry each catalog lists, kept or excluded by reason group |
 | `src/js/` | TypeScript bundled by esbuild into `templates/root.js` (root and country pages, `root.ts`) and `templates/map.js` (site pages, `map.ts`), both committed (`pnpm run build:js`). `lines-map.ts` is the one lines map of the root globe (`globe.ts`, routes.pmtiles) and a feed page's system map (`system-map.ts`, map.json): casing, hover, caption, click to open one item or list several (spot), and the view filter once some listed item has no line in view (from the pmtiles' max zoom on the globe); both narrow the page's list (`search.ts`, `route-list.ts`). Also the choropleths, search over the bucket's `search.json` (`build.search_index`) with gtfs-zone-web-common's `FeedMatcher`, and the country pages' list filter |
@@ -42,11 +43,14 @@ pnpm run build:mo             # compile locales/*/LC_MESSAGES/messages.po (the C
 | `render.py` | Jinja environment over `templates/`, with `t()` as a global in the page's `locale` |
 | `templates/` | Page templates and CSS (Tailwind + daisyUI, `style.css` built by `pnpm run build:css` and committed) |
 | `tests/fixtures/<name>/` | Synthetic GTFS feeds as text files, zipped by `fixture_zip` |
-| `cli.py` | `timetable-sites build`, `dump`, `sizes`, `serve` and `dev`; downloads and writes files locally, with the root pages built as in the bucket |
-| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers, shard file and content report, skip known-bad feeds, rewrite the root, Gatus heartbeat; once every shard has run, `routes.py` tiles every site's lines into `routes.pmtiles` with tippecanoe, `f` the site's slug |
+| `cli.py` | `timetable-sites build`, `data`, `dump`, `sizes`, `serve` and `dev`; downloads and writes files locally, with the root pages built as in the bucket |
+| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers (`site_pages`), and the same for site data (`site_data`, `data.py`, skip key per site), shard file and content report, skip known-bad feeds, rewrite the root, Gatus heartbeat; once every shard has run, `routes.py` tiles every site's lines into `routes.pmtiles` with tippecanoe, `f` the site's slug |
 
 - The core is pure: nothing outside `cli.py` and `pipeline/` does network or
   disk I/O, so `build_site` can later run in Pyodide or on the fly.
+- Site data is deterministic: sorted keys, stable order, nothing from the
+  build date. A change a reader of the old shape would misread bumps
+  `DATA_SCHEMA` in `data/schema.py` and `schema/site-data.ts` together.
 - Page text comes from the gettext catalogs under `locales/`: templates call `t(key, ...)`,
   Python takes a `locale` argument. A new string goes in every
   `locales/<lang>/LC_MESSAGES/messages.po`; `tests/test_i18n.py` extracts the

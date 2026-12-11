@@ -31,3 +31,20 @@ def test_shards_run_once_after_published_artifacts() -> None:
 def test_after_catalog_runs_are_heavy() -> None:
     assert definitions.after_catalog.run_tags == {"gtfs.zone/memory": "heavy"}
     assert not list(definitions.defs.schedules or [])
+
+
+def test_site_data_follows_the_catalog_once_its_sensor_is_started() -> None:
+    instance = dg.DagsterInstance.ephemeral()
+    result = dg.evaluate_automation_conditions(definitions.defs, instance)
+    instance.report_runless_asset_event(
+        dg.AssetMaterialization(definitions.PUBLISHED_ARTIFACTS)
+    )
+    result = dg.evaluate_automation_conditions(
+        definitions.defs, instance, cursor=result.cursor
+    )
+    assert result.get_requested_partitions(dg.AssetKey("site_data")) == set(
+        definitions.KEYS
+    )
+    sensor = definitions.after_catalog_data
+    assert sensor.default_status == dg.DefaultSensorStatus.STOPPED
+    assert sensor.run_tags == {"gtfs.zone/memory": "heavy"}

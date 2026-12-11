@@ -35,6 +35,8 @@ uv run timetable-sites build --site columbia-county --zip feed.zip   # use a loc
 uv run timetable-sites serve                                 # serve dist/ on the LAN, port 8000
 uv run timetable-sites sizes                                 # largest built pages, gzip and raw
 uv run timetable-sites routes                                # tile dist/'s site lines into dist/routes.pmtiles (needs tippecanoe)
+uv run timetable-sites data --zip feed.zip                   # a zip's site data into dist/_data/<slug>/
+uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data with its catalog entry
 ```
 
 ### Page text
@@ -169,6 +171,16 @@ it into feeds.json. A feed that was `not_zip`, `missing_files` or
 its URL or the timetable-sites version changes, or a week passes. A site
 whose last zip hash and route filter match a site with a shorter slug is built
 with `index: false`, so search engines see one copy of a feed.
+
+`site_data` writes each shard's site data for the new frontend
+(`docs/frontend-rewrite.md`, `schema/`) to `_data/<slug>/`, beside the page
+build. A site is parsed again only when its skip key changes: the zip's
+sha256 (from the schedule index, else a conditional download), `DATA_SCHEMA`
+and the route filter. Otherwise only `catalog.json` is made again. Files go
+up only when their sha256 differs from the stored `index.json`'s, which goes
+last. `_data/_shards/<nn>.json` keeps each site's skip key, source headers
+and last error; a site that failed on a stored zip is skipped until the zip
+changes. Its sensor `after_catalog_data` starts stopped.
 
 ```bash
 uv sync --extra pipeline

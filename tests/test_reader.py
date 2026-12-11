@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 from conftest import fixture_files, fixture_zip, make_zip
 
+from gtfs_zone_timetable_sites.data.lines import shape_points
 from gtfs_zone_timetable_sites.gtfs.reader import (
     BookingRule,
     FareAttribute,
@@ -19,7 +20,6 @@ from gtfs_zone_timetable_sites.gtfs.reader import (
     parse_time,
     read_feed,
 )
-from gtfs_zone_timetable_sites.maps.geo import shape_points
 
 
 def test_parse_time():
