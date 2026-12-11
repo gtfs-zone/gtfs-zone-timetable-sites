@@ -166,6 +166,8 @@ def test_publish_root_lists_live_sites_and_drops_the_rest():
             "_shards/00.json": b"{}",
             "_lines/a.geojsonl.gz": b"a",
             "_lines/gone.geojsonl.gz": b"x",
+            "_data/a/index.json": b"{}",
+            "_data/_shards/00.json": b"{}",
         }
     )
     entries = {
@@ -188,6 +190,7 @@ def test_publish_root_lists_live_sites_and_drops_the_rest():
     assert {"a/index.html", "slugs.json", "_shards/00.json"} <= store.objects.keys()
     assert "_lines/a.geojsonl.gz" in store.objects
     assert "_lines/gone.geojsonl.gz" not in store.objects
+    assert {"_data/a/index.json", "_data/_shards/00.json"} <= store.objects.keys()
 
 
 def test_publish_root_redirects_an_old_slug():

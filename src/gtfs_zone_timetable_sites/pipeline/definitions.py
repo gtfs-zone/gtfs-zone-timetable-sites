@@ -12,6 +12,9 @@ unusable.
 
 Once every shard has run since the last `routes_tiles`, that asset tiles every
 site's route lines into the root globe's routes.pmtiles.
+
+`site_data` writes each shard's site data for the new frontend, beside the
+page build; its sensor starts stopped.
 """
 
 import functools
@@ -57,11 +60,13 @@ from gtfs_zone_timetable_sites.config import (
     SOURCES_URL,
     STATUS_URL,
     USER_AGENT,
+    Site,
     load_config,
     with_rows,
 )
 from gtfs_zone_timetable_sites.pipeline import indexnow
 from gtfs_zone_timetable_sites.pipeline.bucket import Bucket, BucketSettings
+from gtfs_zone_timetable_sites.pipeline.data import data_state_key, run_data_shard
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
@@ -78,7 +83,7 @@ from gtfs_zone_timetable_sites.pipeline.publish import (
     stored_entries,
 )
 from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, publish_routes
-from gtfs_zone_timetable_sites.pipeline.worker import publish_one
+from gtfs_zone_timetable_sites.pipeline.worker import publish_data_one, publish_one
 
 CONFIG = load_config(
     Path(os.environ.get("TIMETABLE_SITES_CONFIG", "sites.yaml")).read_text()
@@ -97,6 +102,38 @@ shard_partitions = StaticPartitionsDefinition(KEYS)
 PUBLISHED_ARTIFACTS = AssetKey("published_artifacts")
 
 
+def http_client() -> httpx.Client:
+    return httpx.Client(
+        headers={"User-Agent": USER_AGENT}, timeout=120.0, follow_redirects=True
+    )
+
+
+def current_sites(
+    bucket: Bucket, http: httpx.Client
+) -> tuple[dict, list[Site], dict[str, str], dict[str, str]]:
+    """feeds.json with its rows, every site resolved from it with slugs pinned
+    in the bucket, the slugs and the aliases. A copy of another site's feed is
+    built but not indexed."""
+    feeds_doc = with_rows(
+        http.get(FEEDS_URL).raise_for_status().json(),
+        http.get(SOURCES_URL).raise_for_status().json(),
+        http.get(STATUS_URL).raise_for_status().json(),
+    )
+    pinned = read_json(bucket, SLUGS) or {}
+    old_aliases = read_json(bucket, ALIASES) or {}
+    sites, slugs, aliases = resolve_sites(CONFIG, feeds_doc, pinned, old_aliases)
+    if slugs != pinned:
+        put_json(bucket, SLUGS, slugs)
+    if aliases != old_aliases:
+        put_json(bucket, ALIASES, aliases)
+    dupes = duplicates(sites, read_contents(bucket))
+    sites = [
+        site.model_copy(update={"index": False}) if site.slug in dupes else site
+        for site in sites
+    ]
+    return feeds_doc, sites, slugs, aliases
+
+
 @asset(
     partitions_def=shard_partitions,
     deps=[PUBLISHED_ARTIFACTS],
@@ -107,27 +144,8 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
     shard = int(context.partition_key)
     today = date.today()
     bucket = Bucket(BucketSettings.from_env())
-    with httpx.Client(
-        headers={"User-Agent": USER_AGENT}, timeout=120.0, follow_redirects=True
-    ) as http:
-        feeds_doc = with_rows(
-            http.get(FEEDS_URL).raise_for_status().json(),
-            http.get(SOURCES_URL).raise_for_status().json(),
-            http.get(STATUS_URL).raise_for_status().json(),
-        )
-        pinned = read_json(bucket, SLUGS) or {}
-        old_aliases = read_json(bucket, ALIASES) or {}
-        sites, slugs, aliases = resolve_sites(CONFIG, feeds_doc, pinned, old_aliases)
-        if slugs != pinned:
-            put_json(bucket, SLUGS, slugs)
-        if aliases != old_aliases:
-            put_json(bucket, ALIASES, aliases)
-        # A copy of another site's feed is built but not indexed.
-        dupes = duplicates(sites, read_contents(bucket))
-        sites = [
-            site.model_copy(update={"index": False}) if site.slug in dupes else site
-            for site in sites
-        ]
+    with http_client() as http:
+        feeds_doc, sites, slugs, aliases = current_sites(bucket, http)
         mine = [site for site in sites if shard_of(site.slug) == shard]
         all_pages = feed_sites(CONFIG, feeds_doc, slugs, sites)
         pages = [page for page in all_pages if shard_of(page.slug) == shard]
@@ -219,6 +237,45 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
     )
 
 
+@asset(
+    partitions_def=shard_partitions,
+    deps=[PUBLISHED_ARTIFACTS],
+    automation_condition=AutomationCondition.eager(),
+)
+def site_data(context: AssetExecutionContext) -> MaterializeResult:
+    """Write the shard's site data to `_data/<slug>/`, rebuilding only sites
+    whose zip, DATA_SCHEMA or route filter changed (`pipeline/data.py`)."""
+    shard = int(context.partition_key)
+    bucket = Bucket(BucketSettings.from_env())
+    with http_client() as http:
+        _, sites, _, _ = current_sites(bucket, http)
+    mine = [site for site in sites if shard_of(site.slug) == shard]
+    zips_settings = BucketSettings.zips_from_env()
+    stored = stored_entries(Bucket(zips_settings), mine) if zips_settings else {}
+    context.log.info(
+        "shard %02d: %d sites, %d in the schedule store", shard, len(mine), len(stored)
+    )
+    publish = functools.partial(
+        publish_data_one,
+        state=read_json(bucket, data_state_key(shard)) or {},
+        stored=stored,
+    )
+    results, failures, skipped = run_data_shard(
+        bucket, shard, mine, publish, stored, WORKERS, WORKER_MEMORY
+    )
+    return MaterializeResult(
+        metadata={
+            "sites": len(mine),
+            "parsed": sum(bool(r["parsed"]) for r in results.values()),
+            "uploaded": sum(r["counts"]["uploaded"] for r in results.values()),
+            "deleted": sum(r["counts"]["deleted"] for r in results.values()),
+            "failed": len(failures),
+            "skipped": len(skipped),
+            "failures": MetadataValue.json(failures),
+        }
+    )
+
+
 @asset(deps=[site_pages])
 def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
     """Tile every built site's route lines into the root's routes.pmtiles."""
@@ -242,6 +299,14 @@ sites_job = define_asset_job(
 )
 
 
+data_job = define_asset_job(
+    "site_data",
+    selection=[site_data],
+    partitions_def=shard_partitions,
+    tags=HEAVY,
+)
+
+
 # Heavy: tippecanoe peaks at about 1.3 GB beside the code server.
 routes_job = define_asset_job("routes", selection=[routes_tiles], tags=HEAVY)
 
@@ -253,6 +318,17 @@ after_catalog = AutomationConditionSensorDefinition(
     target=[site_pages],
     run_tags=HEAVY,
     default_status=DefaultSensorStatus.RUNNING,
+    emit_backfills=False,
+)
+
+
+# Runs site_data after each published_artifacts materialization once started;
+# stopped until the new frontend replaces the page build.
+after_catalog_data = AutomationConditionSensorDefinition(
+    "after_catalog_data",
+    target=[site_data],
+    run_tags=HEAVY,
+    default_status=DefaultSensorStatus.STOPPED,
     emit_backfills=False,
 )
 
@@ -289,7 +365,7 @@ def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
 
 
 defs = Definitions(
-    assets=[site_pages, routes_tiles],
-    jobs=[sites_job, routes_job],
-    sensors=[after_catalog, new_version, after_shards],
+    assets=[site_pages, site_data, routes_tiles],
+    jobs=[sites_job, data_job, routes_job],
+    sensors=[after_catalog, after_catalog_data, new_version, after_shards],
 )

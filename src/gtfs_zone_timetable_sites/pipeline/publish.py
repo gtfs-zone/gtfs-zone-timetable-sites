@@ -79,6 +79,8 @@ CONTENT_INDEX = f"{CONTENT_PREFIX}index.json"
 LINES_PREFIX = "_lines/"
 # The root globe's tiles, rewritten daily from every site's lines.
 ROUTES = "routes.pmtiles"
+# Each site's data, `_data/<slug>/`, written by the site_data asset (data.py).
+DATA_PREFIX = "_data/"
 # Keys at the root that are state, not pages, and never pruned.
 # The sha256 of every root file as last uploaded, by path.
 ROOT_MANIFEST = "_root.json"
@@ -90,6 +92,7 @@ STATE = (
     LINES_PREFIX,
     ROOT_MANIFEST,
     ROUTES,
+    DATA_PREFIX,
 )
 # Outcomes that are the feed's fault, or that a retry alone with the whole
 # memory cap could not fix; such a feed is skipped until it changes.

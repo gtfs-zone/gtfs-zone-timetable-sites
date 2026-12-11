@@ -1,5 +1,5 @@
-"""One site's download, build and publish, run in a worker process with its
-own bucket and HTTP clients from the environment."""
+"""One site's download, build and publish, or its data, run in a worker
+process with its own bucket and HTTP clients from the environment."""
 
 from datetime import date
 
@@ -12,6 +12,7 @@ from gtfs_zone_timetable_sites.pipeline.bucket import (
     BucketSettings,
     localities_from_env,
 )
+from gtfs_zone_timetable_sites.pipeline.data import publish_data
 from gtfs_zone_timetable_sites.pipeline.publish import build_and_publish
 
 
@@ -31,6 +32,30 @@ def publish_one(
             site,
             today,
             version,
+            localities_from_env(),
+            zips,
+            (stored or {}).get(site.slug),
+        )
+
+
+def publish_data_one(
+    site: Site,
+    state: dict[str, dict] | None = None,
+    stored: dict[str, Stored] | None = None,
+) -> dict:
+    """`state` is the shard's data state, `stored` the schedule index entry
+    of each site that has one."""
+    bucket = Bucket(BucketSettings.from_env())
+    zips_settings = BucketSettings.zips_from_env()
+    zips = Bucket(zips_settings) if zips_settings else None
+    with httpx.Client(
+        headers={"User-Agent": USER_AGENT}, timeout=120.0, follow_redirects=True
+    ) as http:
+        return publish_data(
+            bucket,
+            http,
+            site,
+            (state or {}).get(site.slug),
             localities_from_env(),
             zips,
             (stored or {}).get(site.slug),
