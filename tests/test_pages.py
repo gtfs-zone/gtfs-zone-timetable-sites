@@ -6,6 +6,7 @@ from gtfs_zone_vocab.route_types import ROUTE_TYPES
 
 from gtfs_zone_timetable_sites.build import site_feed, site_timetables
 from gtfs_zone_timetable_sites.config import Site
+from gtfs_zone_timetable_sites.data.routes import route_labels, route_slugs, slugify
 from gtfs_zone_timetable_sites.gtfs.reader import Route, read_feed
 from gtfs_zone_timetable_sites.gtfs.service import day_types
 from gtfs_zone_timetable_sites.i18n import UI_LOCALES, t
@@ -30,10 +31,7 @@ from gtfs_zone_timetable_sites.pages import (
     mode_name,
     modes_label,
     note_letter,
-    route_labels,
-    route_slugs,
     route_view,
-    slugify,
     table_title,
 )
 from gtfs_zone_timetable_sites.timetable import (

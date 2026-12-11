@@ -5,7 +5,6 @@ import hashlib
 import json
 import re
 from collections import Counter
-from dataclasses import replace
 from datetime import date, timedelta
 from importlib.metadata import version
 from typing import NamedTuple
@@ -28,6 +27,18 @@ from gtfs_zone_timetable_sites.boundaries import (
 )
 from gtfs_zone_timetable_sites.catalog import shard_of
 from gtfs_zone_timetable_sites.config import RouteFilter, Site
+from gtfs_zone_timetable_sites.data.lines import feed_lines, lines_kind, shape_points
+from gtfs_zone_timetable_sites.data.routes import (
+    EmptyFeed,
+    agencies_by_routes,
+    merge_map,
+    merge_routes,
+    merged_services,
+    route_labels,
+    route_order,
+    route_slugs,
+    tidy,
+)
 from gtfs_zone_timetable_sites.facts import feed_facts
 from gtfs_zone_timetable_sites.fares import (
     NoFares,
@@ -48,7 +59,6 @@ from gtfs_zone_timetable_sites.feedpage import (
     route_overlaps,
 )
 from gtfs_zone_timetable_sites.gtfs.reader import (
-    Agency,
     FaresError,
     Feed,
     Route,
@@ -78,10 +88,7 @@ from gtfs_zone_timetable_sites.i18n import (
 from gtfs_zone_timetable_sites.languages import feed_languages, translate
 from gtfs_zone_timetable_sites.maps.geo import (
     SystemRoute,
-    feed_lines,
-    lines_kind,
     route_data,
-    shape_points,
     system_data,
     system_text,
 )
@@ -103,12 +110,9 @@ from gtfs_zone_timetable_sites.pages import (
     modes_label,
     modes_text,
     place_jsonld,
-    route_labels,
-    route_slugs,
     route_view,
     service_range,
     stop_numbers,
-    tidy,
     transfer_text,
 )
 from gtfs_zone_timetable_sites.places import locate
@@ -150,62 +154,6 @@ def site_feed(source: ZipSource, site: Site, today: date) -> Feed:
     )
 
 
-def route_order(route: Route) -> tuple[int, int, str, str]:
-    """route_sort_order, then numeric short names in number order, then name."""
-    number = route.short_name.isdigit()
-    return (
-        route.sort_order if route.sort_order is not None else 1 << 30,
-        int(route.short_name) if number else 1 << 30,
-        route.name,
-        route.route_id,
-    )
-
-
-def merge_map(routes: dict[str, Route]) -> dict[str, str]:
-    """route_id -> the route it merges into: the first by `route_order` of
-    the routes sharing its agency, type, names and colors."""
-    keep: dict[tuple, str] = {}
-    into: dict[str, str] = {}
-    for route in sorted(routes.values(), key=route_order):
-        key = (
-            route.agency_id,
-            route.route_type,
-            route.short_name,
-            route.long_name,
-            route.color,
-            route.text_color,
-        )
-        into[route.route_id] = keep.setdefault(key, route.route_id)
-    return into
-
-
-def merged_services(feed: Feed, into: dict[str, str]) -> dict[str, frozenset[str]]:
-    """Each merged route's service_ids, from every route merged into it."""
-    services: dict[str, set[str]] = {}
-    for route_id, target in into.items():
-        services.setdefault(target, set()).update(feed.route_services.get(route_id, ()))
-    return {route_id: frozenset(ids) for route_id, ids in services.items()}
-
-
-def merge_routes(feed: Feed) -> Feed:
-    """The feed with routes merged by `merge_map`, their trips and services
-    moved onto the route kept; e.g. a feed with a route per train per date."""
-    into = merge_map(feed.routes)
-    if all(into[rid] == rid for rid in into):
-        return feed
-    return replace(
-        feed,
-        routes={rid: r for rid, r in feed.routes.items() if into[rid] == rid},
-        trips={
-            tid: trip
-            if into[trip.route_id] == trip.route_id
-            else replace(trip, route_id=into[trip.route_id])
-            for tid, trip in feed.trips.items()
-        },
-        route_services=merged_services(feed, into),
-    )
-
-
 def window_services(feed: Feed, today: date, days: int) -> set[str]:
     """The services running on some date of a merged route's windows (see
     `route_windows`), or as many days after as `day_types` can shift a trip
@@ -233,14 +181,6 @@ def route_agencies(feed: Feed, route: Route) -> tuple[str, ...]:
     if len(feed.agencies) == 1:
         return tuple(a.name for a in feed.agencies.values())
     return ()
-
-
-def agencies_by_routes(feed: Feed) -> list[Agency]:
-    """The feed's agencies, those running the most routes first."""
-    counts: dict[str, int] = {}
-    for route in feed.routes.values():
-        counts[route.agency_id] = counts.get(route.agency_id, 0) + 1
-    return sorted(feed.agencies.values(), key=lambda a: -counts.get(a.agency_id, 0))
 
 
 class RouteTables(NamedTuple):
@@ -275,10 +215,6 @@ def site_timetables(feed: Feed, site: Site, today: date) -> list[RouteTables]:
                 )
                 break
     return result
-
-
-class EmptyFeed(ValueError):
-    """A zip with no route that has scheduled trips."""
 
 
 def site_title(feed: Feed, site: Site, locale: Locale = "en") -> str:

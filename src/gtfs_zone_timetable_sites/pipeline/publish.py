@@ -50,7 +50,6 @@ from gtfs_zone_feed_fetch.store import (
 
 from gtfs_zone_timetable_sites.build import (
     LINES_FILE,
-    EmptyFeed,
     build_feed_page,
     build_root,
     build_site,
@@ -59,6 +58,7 @@ from gtfs_zone_timetable_sites.build import (
     unbuilt_summary,
 )
 from gtfs_zone_timetable_sites.config import ROOT_UPLOAD_WORKERS, UPLOAD_WORKERS, Site
+from gtfs_zone_timetable_sites.data.routes import EmptyFeed
 from gtfs_zone_timetable_sites.facts import sniff
 from gtfs_zone_timetable_sites.gtfs.reader import MissingFiles
 from gtfs_zone_timetable_sites.status import UNUSABLE

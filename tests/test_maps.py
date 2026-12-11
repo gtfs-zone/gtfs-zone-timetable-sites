@@ -8,7 +8,7 @@ from conftest import fixture_files, make_zip
 from gtfs_zone_timetable_sites.build import LINES_FILE, build_site, script_json
 from gtfs_zone_timetable_sites.colors import route_color
 from gtfs_zone_timetable_sites.config import CatalogFeed, Site
-from gtfs_zone_timetable_sites.maps.geo import lines_of, simplify, tolerance
+from gtfs_zone_timetable_sites.data.lines import lines_of, simplify, tolerance
 
 MONDAY = date(2026, 10, 5)
 
