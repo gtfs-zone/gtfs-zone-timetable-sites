@@ -55,13 +55,20 @@ def whole_feed(source: ZipSource, site: Site) -> Feed:
     )
 
 
-def columns(rows: list[dict], keys: tuple[str, ...], empty: object = None) -> dict:
+# Values that leave a column out when all of its values are one of them.
+EMPTY = (None, "", 0, -1)
+# Index columns, where 0 is a row.
+INDEXES = {"parent", "route"}
+
+
+def columns(rows: list[dict], keys: tuple[str, ...]) -> dict:
     """Rows as columns; a column whose values are all empty is left out,
-    unless REQUIRED."""
+    unless REQUIRED. An index column is empty only with every value None."""
     out = {}
     for key in keys:
-        column = [row.get(key, empty) for row in rows]
-        if key in REQUIRED or any(v not in (None, "", 0, -1) for v in column):
+        column = [row.get(key) for row in rows]
+        empty = (None,) if key in INDEXES else EMPTY
+        if key in REQUIRED or any(v not in empty for v in column):
             out[key] = column
     return out
 

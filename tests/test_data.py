@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import FIXTURES, fixture_zip
+from conftest import FIXTURES, fixture_zip, make_zip
 from freezegun import freeze_time
 from jsonschema import Draft202012Validator
 
@@ -200,3 +200,22 @@ def test_flex_places_and_booking_rules():
 def test_polyline_encodes_googles_example():
     points = [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]
     assert polyline(points) == "_p~iF~ps|U_ulLnnqC_mqNvxq`@"
+
+
+def test_a_parent_index_of_zero_is_kept():
+    files = {
+        "agency.txt": "agency_id,agency_name,agency_url,agency_timezone\n"
+        "a,A,https://a,UTC\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,"
+        "parent_station\nP,Station,1,1,1,\nA,Platform A,1,1,0,P\n"
+        "B,Platform B,1.1,1,0,P\n",
+        "routes.txt": "route_id,route_short_name,route_long_name,route_type\nR,1,,3\n",
+        "trips.txt": "route_id,service_id,trip_id\nR,S,t\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+        "t,08:00:00,08:00:00,A,1\nt,08:10:00,08:10:00,B,2\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,"
+        "saturday,sunday,start_date,end_date\nS,1,1,1,1,1,0,0,20260101,20261231\n",
+    }
+    route = json.loads(site_data(make_zip(files), site())["routes/1.json"])
+    assert route["stops"]["id"] == ["P", "A", "B"]
+    assert route["stops"]["parent"] == [None, 0, 0]
