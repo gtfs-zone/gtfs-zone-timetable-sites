@@ -131,3 +131,33 @@ def test_build_catalog_sites_in_parallel(tmp_path):
     assert len([p for p in out.iterdir() if (p / "site.json").exists()]) == 1
     main([*args, "--site", "elsewhere"])
     assert (out / "elsewhere" / "index.html").exists()
+
+
+def test_data_from_local_zip(tmp_path):
+    feed = tmp_path / "My Feed.zip"
+    feed.write_bytes(fixture_zip("blocks"))
+    out = tmp_path / "data"
+    main(["data", "--zip", str(feed), "--out", str(out)])
+    index = json.loads((out / "my-feed" / "index.json").read_bytes())
+    assert sorted(index["files"]) == [
+        "catalog.json",
+        "map.json",
+        "routes/1.json",
+        "routes/2.json",
+        "summary.json",
+    ]
+
+
+def test_data_for_a_config_site(tmp_path):
+    config = tmp_path / "sites.yaml"
+    config.write_text(
+        "sites: [{slug: local, url: 'https://example.org/g.zip', title: Local}]"
+    )
+    feed = tmp_path / "feed.zip"
+    feed.write_bytes(fixture_zip("overnight"))
+    out = tmp_path / "data"
+    args = ["data", "--site", "local", "--zip", str(feed), "--out", str(out)]
+    main([*args, "--config", str(config)])
+    catalog = json.loads((out / "local" / "catalog.json").read_bytes())
+    assert catalog["site"]["title"] == "Local"
+    assert catalog["site"]["downloadUrl"] == "https://example.org/g.zip"

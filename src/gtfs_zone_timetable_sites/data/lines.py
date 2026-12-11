@@ -209,3 +209,24 @@ def lines_kind(lines: bytes) -> str:
         return ""
     # feed_lines writes compact JSON, so a shape line holds `"s":1`.
     return "shapes" if b'"s":1' in lines else "stops"
+
+
+def polyline_value(value: int) -> str:
+    value = ~(value << 1) if value < 0 else value << 1
+    chars = []
+    while value >= 0x20:
+        chars.append(chr((0x20 | (value & 0x1F)) + 63))
+        value >>= 5
+    chars.append(chr(value + 63))
+    return "".join(chars)
+
+
+def polyline(points: Sequence[Point]) -> str:
+    """(lat, lon) points as a Google encoded polyline, precision 5."""
+    out = []
+    last_lat = last_lon = 0
+    for lat, lon in points:
+        ilat, ilon = round(lat * 1e5), round(lon * 1e5)
+        out.append(polyline_value(ilat - last_lat) + polyline_value(ilon - last_lon))
+        last_lat, last_lon = ilat, ilon
+    return "".join(out)

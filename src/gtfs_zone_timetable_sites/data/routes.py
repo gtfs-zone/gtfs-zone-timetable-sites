@@ -4,6 +4,7 @@ labels and slugs. No I/O."""
 import re
 from collections.abc import Iterable
 from dataclasses import replace
+from typing import NamedTuple
 
 from gtfs_zone_timetable_sites.gtfs.reader import Agency, Feed, Route
 
@@ -117,3 +118,40 @@ def agencies_by_routes(feed: Feed) -> list[Agency]:
 
 class EmptyFeed(ValueError):
     """A zip with no route that has scheduled trips."""
+
+
+class RouteGroup(NamedTuple):
+    """The routes.txt rows `merge_map` merges, the first giving the fields."""
+
+    key: str
+    route_ids: list[str]
+    # Every trip of the group, sorted.
+    trip_ids: list[str]
+    # Agency name added to the name when another agency's route shares it.
+    label: str
+
+
+def route_groups(feed: Feed, reserved: Iterable[str] = ()) -> list[RouteGroup]:
+    """The groups with trips in route order, keyed by `route_slugs` of their
+    first routes."""
+    into = merge_map(feed.routes)
+    members: dict[str, list[str]] = {}
+    for route in sorted(feed.routes.values(), key=route_order):
+        members.setdefault(into[route.route_id], []).append(route.route_id)
+    trips: dict[str, list[str]] = {}
+    for trip in feed.trips.values():
+        trips.setdefault(into.get(trip.route_id, trip.route_id), []).append(
+            trip.trip_id
+        )
+    heads = [feed.routes[head] for head in members if head in trips]
+    labels = route_labels(feed, heads)
+    slugs = route_slugs(heads, labels, reserved)
+    return [
+        RouteGroup(
+            key=slugs[head.route_id],
+            route_ids=members[head.route_id],
+            trip_ids=sorted(trips[head.route_id]),
+            label=labels.get(head.route_id, ""),
+        )
+        for head in heads
+    ]

@@ -1,0 +1,202 @@
+import json
+import re
+from pathlib import Path
+
+import pytest
+from conftest import FIXTURES, fixture_zip
+from freezegun import freeze_time
+from jsonschema import Draft202012Validator
+
+from gtfs_zone_timetable_sites.config import (
+    CatalogFeed,
+    OverlapCounts,
+    OverlapLink,
+    OverlapSide,
+    RouteFilter,
+    SharedAgency,
+    Site,
+)
+from gtfs_zone_timetable_sites.data.lines import polyline
+from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA
+from gtfs_zone_timetable_sites.data.writer import (
+    CATALOG,
+    INDEX,
+    catalog_file,
+    index_file,
+    sha256_of,
+    site_data,
+)
+
+ROOT = Path(__file__).parent.parent
+SCHEMA = json.loads((ROOT / "schema/site-data.schema.json").read_text())
+VALIDATOR = Draft202012Validator(SCHEMA)
+FIXTURE_NAMES = sorted(p.name for p in FIXTURES.iterdir() if p.is_dir())
+
+SIDE = OverlapSide(segments=10, segmentsFound=8, stops=5, stopsFound=5)
+CATALOG_FEED = CatalogFeed.model_validate(
+    {
+        "feedId": "f-0123456789",
+        "name": "Test Transit",
+        "urls": {
+            "scheduled": ["https://x/g.zip"],
+            "trip_updates": ["https://x/tu.pb"],
+        },
+        "roleState": {"scheduled": "up", "trip_updates": "up"},
+        "state": "up",
+        "since": "2026-01-01",
+        "country_code": "US",
+        "staticBytes": 1234,
+        "content": {"state": "ok", "since": "2026-01-01", "checked": "2026-10-05"},
+        "rows": [
+            {
+                "rowId": "tl:f-test",
+                "feedId": "f-test",
+                "catalog": "transitland",
+                "scheduledUrl": "https://x/g.zip",
+                "check": {"state": "up", "code": 200, "since": "2026-01-01"},
+            }
+        ],
+        "agencies": ["Test Transit"],
+        "agencyCount": 1,
+    }
+)
+OVERLAP = OverlapLink(
+    kind="shares",
+    agencies=(
+        SharedAgency(
+            name="Test Transit",
+            score=0.5,
+            counts=OverlapCounts(here=SIDE, there=SIDE),
+        ),
+    ),
+    name="Other",
+    slug="other",
+    agency_count=2,
+    content={"routes": 3, "checked": "2026-10-05"},
+)
+
+
+def site(**fields):
+    return Site(slug="s", feed="f-0123456789", catalog=CATALOG_FEED, **fields)
+
+
+def errors(path, body):
+    doc = json.loads(body)
+    return [f"{path}: {e.json_path}: {e.message}" for e in VALIDATOR.iter_errors(doc)]
+
+
+def test_data_schema_matches_the_typescript():
+    ts = (ROOT / "schema/site-data.ts").read_text()
+    assert re.search(r"DATA_SCHEMA = (\d+);", ts)[1] == str(DATA_SCHEMA)
+    assert SCHEMA["$defs"]["DataIndex"]["properties"]["schema"]["const"] == DATA_SCHEMA
+
+
+@pytest.mark.parametrize("name", FIXTURE_NAMES)
+def test_every_file_validates(name):
+    files = site_data(fixture_zip(name), site(overlaps=(OVERLAP,)))
+    assert {INDEX, CATALOG, "summary.json", "map.json"} <= set(files)
+    assert any(path.startswith("routes/") for path in files)
+    assert [e for path, body in files.items() for e in errors(path, body)] == []
+
+
+@pytest.mark.parametrize("name", FIXTURE_NAMES)
+def test_a_second_run_gives_the_same_bytes(name):
+    assert site_data(fixture_zip(name), site()) == site_data(fixture_zip(name), site())
+
+
+@pytest.mark.parametrize("name", ["overnight", "calendar-dates-only", "fares-v2"])
+def test_nothing_depends_on_the_date(name):
+    # Zipped once: a zip member's mtime is the clock's.
+    body = fixture_zip(name)
+    runs = []
+    for day in ("2020-01-01", "2026-10-05", "2040-06-30"):
+        with freeze_time(day):
+            runs.append(site_data(body, site()))
+    assert runs[0] == runs[1] == runs[2]
+
+
+def test_index_lists_every_file_and_hashes_them():
+    files = site_data(fixture_zip("blocks"), site())
+    index = json.loads(files[INDEX])
+    assert index["files"] == {
+        path: sha256_of(body) for path, body in files.items() if path != INDEX
+    }
+    lines = "".join(f"{p} {h}\n" for p, h in sorted(index["files"].items()))
+    assert index["hash"] == sha256_of(lines.encode())
+    assert files[INDEX] == index_file("s", index["sha256"], index["files"])
+
+
+def test_whole_service_keeps_every_trip_and_service():
+    files = site_data(fixture_zip("calendar-dates-only"), site())
+    route = json.loads(next(b for p, b in files.items() if p.startswith("routes/")))
+    summary = json.loads(files["summary.json"])
+    assert len(route["trips"]["id"]) == summary["counts"]["trips"]
+    first, last, weekdays, added, removed = route["services"][0]
+    assert (first, last, weekdays) == (0, -1, "0000000") and added and not removed
+
+
+def test_catalog_leaves_out_what_moves_daily():
+    view = json.loads(catalog_file(site(overlaps=(OVERLAP,))))
+    assert view["feed"]["content"] == {"state": "ok", "since": "2026-01-01"}
+    assert view["overlaps"][0]["content"] == {"routes": 3}
+    assert view["site"]["tripUpdatesUrl"] == "https://x/tu.pb"
+    assert view["feed"]["countryCode"] == "US"
+
+
+def test_route_filter_drops_routes_and_marks_the_site():
+    full = site_data(fixture_zip("blocks"), site())
+    kept = site_data(fixture_zip("blocks"), site(routes=RouteFilter(route_ids=("R",))))
+    assert sorted(p for p in full if p.startswith("routes/")) == [
+        "routes/1.json",
+        "routes/2.json",
+    ]
+    assert sorted(p for p in kept if p.startswith("routes/")) == ["routes/1.json"]
+    assert json.loads(kept[CATALOG])["site"]["filtered"]
+
+
+def test_translations_by_language_and_record():
+    files = site_data(fixture_zip("languages"), site())
+    summary = json.loads(files["summary.json"])
+    assert summary["languages"]["offered"][0] == summary["languages"]["default"]
+    routes = [json.loads(b) for p, b in files.items() if p.startswith("routes/")]
+    assert any("translations" in r for r in routes)
+    for rows in summary.get("translations", {}).values():
+        assert set(rows) <= {
+            f"{t}.{f}"
+            for t, f in [
+                ("agency", "agency_name"),
+                ("agency", "agency_url"),
+                ("agency", "agency_phone"),
+                ("routes", "route_short_name"),
+                ("routes", "route_long_name"),
+                ("routes", "route_desc"),
+                ("routes", "route_url"),
+                ("feed_info", "feed_publisher_name"),
+                ("feed_info", "feed_publisher_url"),
+                ("feed_info", "feed_version"),
+            ]
+        }
+
+
+def test_zone_fares_keep_stop_zones():
+    files = site_data(fixture_zip("fares-zone-v1"), site())
+    route = json.loads(files["routes/line.json"])
+    assert "zone" in route["stops"] and route["fares"]["v1"]["rules"]
+    flat = site_data(fixture_zip("fares-flat-v1"), site())
+    assert all(
+        "zone" not in json.loads(b)["stops"]
+        for p, b in flat.items()
+        if p.startswith("routes/")
+    )
+
+
+def test_flex_places_and_booking_rules():
+    files = site_data(fixture_zip("flex"), site())
+    route = json.loads(files["routes/dial-a-ride.json"])
+    assert route["flex"]["bookingRules"]
+    assert any(p.get("flex") for p in route["patterns"])
+
+
+def test_polyline_encodes_googles_example():
+    points = [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]
+    assert polyline(points) == "_p~iF~ps|U_ulLnnqC_mqNvxq`@"
