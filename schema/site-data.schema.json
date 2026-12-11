@@ -1,0 +1,1692 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gtfs-zone/gtfs-zone-timetable-sites/blob/main/schema/site-data.schema.json",
+  "title": "gtfs.zone site data, DATA_SCHEMA 1",
+  "description": "A file under _data/<slug>/ in the sites bucket, told apart by kind. TypeScript types: site-data.ts. Design: docs/frontend-rewrite.md.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DataIndex"
+    },
+    {
+      "$ref": "#/$defs/FeedSummary"
+    },
+    {
+      "$ref": "#/$defs/CatalogView"
+    },
+    {
+      "$ref": "#/$defs/RouteData"
+    },
+    {
+      "$ref": "#/$defs/MapData"
+    },
+    {
+      "$ref": "#/$defs/FeedFares"
+    }
+  ],
+  "$defs": {
+    "IsoDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "ServiceRule": {
+      "description": "[first, last, weekdays, added, removed]: calendar range as days since 1970-01-01 (last < first without a calendar row), seven 0/1 digits from Monday, calendar_dates added and removed dates as gaps (first as days since 1970-01-01, then days after the previous).",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string",
+          "pattern": "^[01]{7}$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      ],
+      "items": false,
+      "minItems": 5
+    },
+    "Translations": {
+      "description": "Normalized language code, then table.field, then record_id, record_id U+001F record_sub_id, or = and the field_value.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DateRange": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/IsoDate"
+        },
+        "end": {
+          "$ref": "#/$defs/IsoDate"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ]
+    },
+    "DataIndex": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "index"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "slug",
+        "sha256",
+        "files",
+        "hash"
+      ]
+    },
+    "FeedSummary": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "summary"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "languages": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "string"
+            },
+            "offered": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "readings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unknown": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "default",
+            "offered",
+            "readings",
+            "unknown"
+          ]
+        },
+        "feedInfo": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "publisher": {
+                  "type": "string"
+                },
+                "publisherUrl": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "end": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "lang": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "publisher",
+                "publisherUrl",
+                "version",
+                "start",
+                "end",
+                "lang"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "service": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "timezone": {
+                "type": "string"
+              },
+              "lang": {
+                "type": "string"
+              },
+              "routes": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "url",
+              "phone",
+              "timezone",
+              "lang",
+              "routes"
+            ]
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "routes": {
+              "type": "integer"
+            },
+            "trips": {
+              "type": "integer"
+            },
+            "stops": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "routes",
+            "trips",
+            "stops"
+          ]
+        },
+        "place": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "locality": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "region": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "country": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "countryCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lat": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "lon": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "locality",
+                "region",
+                "country",
+                "countryCode",
+                "lat",
+                "lon"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fares": {
+          "type": "object",
+          "properties": {
+            "v1": {
+              "type": "boolean"
+            },
+            "v2": {
+              "type": "boolean"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "v1",
+            "v2"
+          ]
+        },
+        "flexErrors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "enum": [
+            "shapes",
+            "stops",
+            ""
+          ]
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RouteSummary"
+          }
+        },
+        "translations": {
+          "$ref": "#/$defs/Translations"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "slug",
+        "sha256",
+        "languages",
+        "feedInfo",
+        "service",
+        "agencies",
+        "counts",
+        "place",
+        "fares",
+        "lines",
+        "routes"
+      ]
+    },
+    "RouteSummary": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "agency": {
+          "type": "string"
+        },
+        "shortName": {
+          "type": "string"
+        },
+        "longName": {
+          "type": "string"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "type": {
+          "type": "integer"
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-F]{6}$"
+        },
+        "textColor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-F]{6}$"
+        },
+        "sortOrder": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "network": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "trips": {
+          "type": "integer"
+        },
+        "stops": {
+          "type": "integer"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DateRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "ids",
+        "agency",
+        "shortName",
+        "longName",
+        "desc",
+        "type",
+        "color",
+        "textColor",
+        "sortOrder",
+        "url",
+        "trips",
+        "stops",
+        "service"
+      ]
+    },
+    "CatalogView": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "catalog"
+        },
+        "site": {
+          "type": "object",
+          "properties": {
+            "slug": {
+              "type": "string"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "locality": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "locale": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "timeFormat": {
+              "enum": [
+                "12h",
+                "24h"
+              ]
+            },
+            "horizonDays": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 366
+            },
+            "index": {
+              "type": "boolean"
+            },
+            "map": {
+              "enum": [
+                "maplibre",
+                "none"
+              ]
+            },
+            "filtered": {
+              "type": "boolean"
+            },
+            "downloadUrl": {
+              "type": "string"
+            },
+            "licenses": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "vehiclesUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tripUpdatesUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "slug",
+            "title",
+            "locality",
+            "locale",
+            "timeFormat",
+            "horizonDays",
+            "index",
+            "map",
+            "filtered",
+            "downloadUrl",
+            "licenses",
+            "vehiclesUrl",
+            "tripUpdatesUrl"
+          ]
+        },
+        "feed": {
+          "anyOf": [
+            {
+              "description": "The feeds.json entry (gtfs-zone-feed-catalog artifacts.py), without content.checked.",
+              "type": "object",
+              "required": [
+                "feedId",
+                "name",
+                "urls",
+                "roleState",
+                "state",
+                "rows"
+              ],
+              "properties": {
+                "feedId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "urls": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "roleState": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "state": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "object",
+                  "not": {
+                    "required": [
+                      "checked"
+                    ]
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "contains",
+                  "containedIn",
+                  "shares"
+                ]
+              },
+              "agencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "counts": {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "score",
+                    "counts"
+                  ]
+                }
+              },
+              "name": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string"
+              },
+              "slug": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "agencyCount": {
+                "type": "integer"
+              },
+              "content": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "agencies",
+              "name",
+              "place",
+              "slug",
+              "agencyCount",
+              "content"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "site",
+        "feed",
+        "overlaps"
+      ]
+    },
+    "StopTable": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "code": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "lat": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "lon": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "parent": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "platform": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "zone": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "wheelchair": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "tz": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "dep": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "arr": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "items": false,
+            "minItems": 2
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dep"
+      ]
+    },
+    "Pattern": {
+      "type": "object",
+      "properties": {
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "pickup": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "dropOff": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "timepoint": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "flex": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "items": false,
+                "minItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Profile"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "stops",
+        "profiles"
+      ]
+    },
+    "TripTable": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "route": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "pattern": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "profile": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "start": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "service": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "direction": {
+          "type": "array",
+          "items": {
+            "enum": [
+              0,
+              1,
+              null
+            ]
+          }
+        },
+        "headsign": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shortName": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -1
+          }
+        },
+        "block": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "wheelchair": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "bikes": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pattern",
+        "profile",
+        "start",
+        "service",
+        "direction"
+      ]
+    },
+    "FaresV1": {
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "agency": {
+                "type": "string"
+              },
+              "price": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "payment": {
+                "type": "integer"
+              },
+              "transfers": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "transferDuration": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "agency",
+              "price",
+              "currency",
+              "payment",
+              "transfers",
+              "transferDuration"
+            ]
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "items": false,
+            "minItems": 5
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "attributes",
+        "rules"
+      ]
+    },
+    "FaresV2": {
+      "type": "object",
+      "properties": {
+        "legRules": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              {
+                "enum": [
+                  0,
+                  1
+                ]
+              }
+            ],
+            "items": false,
+            "minItems": 9
+          }
+        },
+        "products": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "items": false,
+              "minItems": 4
+            }
+          }
+        },
+        "areas": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "stopAreas": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "timeframes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "items": false,
+              "minItems": 3
+            }
+          }
+        },
+        "media": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "items": false,
+            "minItems": 2
+          }
+        },
+        "transferRules": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "items": false,
+            "minItems": 7
+          }
+        },
+        "networks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "legRules",
+        "products",
+        "areas",
+        "stopAreas",
+        "timeframes",
+        "media"
+      ]
+    },
+    "BookingRule": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priorNoticeMin": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priorNoticeMax": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priorNoticeLastDay": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priorNoticeLastTime": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priorNoticeStartDay": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priorNoticeStartTime": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "priorNoticeService": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "pickupMessage": {
+          "type": "string"
+        },
+        "dropOffMessage": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "infoUrl": {
+          "type": "string"
+        },
+        "bookingUrl": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "priorNoticeMin",
+        "priorNoticeMax",
+        "priorNoticeLastDay",
+        "priorNoticeLastTime",
+        "priorNoticeStartDay",
+        "priorNoticeStartTime",
+        "priorNoticeService",
+        "message",
+        "pickupMessage",
+        "dropOffMessage",
+        "phone",
+        "infoUrl",
+        "bookingUrl"
+      ]
+    },
+    "RouteData": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "route"
+        },
+        "key": {
+          "type": "string"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "agency": {
+                "type": "string"
+              },
+              "shortName": {
+                "type": "string"
+              },
+              "longName": {
+                "type": "string"
+              },
+              "type": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "agency",
+              "shortName",
+              "longName",
+              "type"
+            ]
+          },
+          "minItems": 1
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ServiceRule"
+          }
+        },
+        "stops": {
+          "$ref": "#/$defs/StopTable"
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pattern"
+          }
+        },
+        "trips": {
+          "$ref": "#/$defs/TripTable"
+        },
+        "frequencies": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "enum": [
+                    0,
+                    1
+                  ]
+                }
+              ],
+              "items": false,
+              "minItems": 4
+            }
+          }
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fares": {
+          "type": "object",
+          "properties": {
+            "v1": {
+              "$ref": "#/$defs/FaresV1"
+            },
+            "v2": {
+              "$ref": "#/$defs/FaresV2"
+            }
+          },
+          "additionalProperties": false,
+          "required": []
+        },
+        "flex": {
+          "type": "object",
+          "properties": {
+            "locations": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "polygons": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "polygons"
+                ]
+              }
+            },
+            "groups": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "stops": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "stops"
+                ]
+              }
+            },
+            "bookingRules": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/BookingRule"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": []
+        },
+        "translations": {
+          "$ref": "#/$defs/Translations"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "key",
+        "routes",
+        "services",
+        "stops",
+        "patterns",
+        "trips"
+      ]
+    },
+    "MapData": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "map"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "r": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "c": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "r",
+              "c"
+            ]
+          }
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "items": false,
+            "minItems": 4
+          }
+        },
+        "names": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "translations": {
+          "$ref": "#/$defs/Translations"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "routes",
+        "lines",
+        "stops",
+        "names"
+      ]
+    },
+    "FeedFares": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "fares"
+        },
+        "v1": {
+          "$ref": "#/$defs/FaresV1"
+        },
+        "v2": {
+          "$ref": "#/$defs/FaresV2"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind"
+      ]
+    }
+  }
+}
