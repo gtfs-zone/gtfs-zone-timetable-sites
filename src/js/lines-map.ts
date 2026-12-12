@@ -109,6 +109,8 @@ export function linesMap(L: MapLibre, map: MapLibre, o: LinesOptions): Lines {
     map.addLayer({
       ...layer,
       id: hit,
+      // The casing and lines layout, so the three share one bucket per tile
+      layout,
       paint: { 'line-color': 'transparent', 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 },
     });
     setHover();
