@@ -22,7 +22,10 @@ export function maplibre(): Promise<MapLibre> {
     const own = document.querySelector('link[rel="stylesheet"][href$="style.css"]');
     if (own) own.before(css);
     else document.head.append(css);
-    return import(`${MAPLIBRE}maplibre-gl.mjs`);
+    const L = await import(`${MAPLIBRE}maplibre-gl.mjs`);
+    // MapLibre parses tiles on one worker outside Safari; half the cores, up to 4
+    L.setWorkerCount(Math.min(Math.max(Math.floor(navigator.hardwareConcurrency / 2), 1), 4));
+    return L;
   })();
   return lib;
 }
