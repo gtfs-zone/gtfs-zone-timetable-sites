@@ -1155,15 +1155,63 @@ LINE_KINDS = {"shapes": 2, "stops": 1}
 SEARCH_FIELDS = ("n", "s", "a", "p", "pt", "cc", "st", "m")
 
 
+# A sources.json row's `fields` keys whose string values name or identify
+# the feed: Transitland, Mobility Database, NTD and Transitous fields.
+FIELD_NAMES = (
+    "name",
+    "feed_name",
+    "provider",
+    "agency_name",
+    "x-mvo-id",
+    "x-data-gov-fr-dataset-id",
+)
+# The same in `fields.operator` (Transitland).
+OPERATOR_NAMES = ("name", "short_name", "onestop_id")
+
+
+def row_names(row: dict) -> list[str]:
+    """A row's names and ids in its catalog: its `feedId` and the FIELD_NAMES,
+    OPERATOR_NAMES and `external_ids` of its `fields`."""
+    fields = row.get("fields") or {}
+    operator = fields.get("operator") or {}
+    values = [
+        row.get("feedId"),
+        *(fields.get(key) for key in FIELD_NAMES),
+        *(operator.get(key) for key in OPERATOR_NAMES),
+        *(e.get("external_id") for e in fields.get("external_ids") or []),
+    ]
+    return [v.strip() for v in values if isinstance(v, str) and v.strip()]
+
+
+def alt_names(entry: dict, rows: list[dict]) -> list[str]:
+    """search.json's `a` with the names and ids of the feed's rows, leaving
+    out any that the name, subtitle or another of them contains."""
+    folded: dict[str, str] = {}
+    for name in sorted({*entry.get("a", []), *(n for r in rows for n in row_names(r))}):
+        folded.setdefault(name.casefold(), name)
+    shown = [entry.get(k, "").casefold() for k in ("n", "s")]
+    return sorted(
+        name
+        for low, name in folded.items()
+        if not any(low in text for text in shown)
+        and not any(low != other and low in other for other in folded)
+    )
+
+
 def search_feeds(
-    catalog: dict | None, slugs: dict[str, str], countries: list[dict]
+    catalog: dict | None,
+    slugs: dict[str, str],
+    countries: list[dict],
+    feeds: dict | None = None,
 ) -> list[dict]:
     """search.json's feeds for root.js: data.gtfs.zone's search.json entries with `i`
     the feed's slug ("" with none), each URL cut to its host, `rs` without
-    the schedule, the fields root.js does not read dropped, `lg` the
-    other page-set languages of a site with several and `ln` the site's
-    globe lines (2 with a line from shapes.txt, 1 with only stop-to-stop
-    lines, absent with none)."""
+    the schedule, the fields root.js does not read dropped, `a` with the
+    names and ids of the feed's rows in `feeds` (feeds.json with `rows`),
+    `lg` the other page-set languages of a site with several and `ln` the
+    site's globe lines (2 with a line from shapes.txt, 1 with only
+    stop-to-stop lines, absent with none)."""
+    rows = {f["feedId"]: f.get("rows", []) for f in (feeds or {}).get("feeds", [])}
     langs = {
         site["slug"]: codes[1:]
         for place in countries
@@ -1182,6 +1230,10 @@ def search_feeds(
     for entry in (catalog or {}).get("feeds", []):
         slug = slugs.get(entry["i"], "")
         feed = {"i": slug} | {k: entry[k] for k in SEARCH_FIELDS if entry.get(k)}
+        if names := alt_names(entry, rows.get(entry["i"], [])):
+            feed["a"] = names
+        else:
+            feed.pop("a", None)
         feed["rs"] = {
             role: state
             for role, state in entry.get("rs", {}).items()
@@ -1303,6 +1355,7 @@ def build_root(
     catalog: dict | None = None,
     slugs: dict[str, str] | None = None,
     sources: dict | None = None,
+    feeds: dict | None = None,
 ) -> dict[str, bytes]:
     """The bucket root: an index of countries in each UI language (English at
     `/`, others at `/lang/<lang>/`), a page per country listing its sites in
@@ -1313,7 +1366,8 @@ def build_root(
     `pages` each site's page paths with the date they last changed and
     `outcomes` each site's last download and build outcome and detail,
     `catalog` data.gtfs.zone's search.json and `slugs` each feed id's slug,
-    for the root search, and `sources` feed-catalog's source-stats.json for
+    for the root search with alt names from `feeds` (feeds.json with each
+    feed's `rows`), and `sources` feed-catalog's source-stats.json for
     the sources page in each UI language (`sources/`, others at
     `lang/<lang>/sources/`, noindex), linked from the root. A summary's
     `noindex` paths stay out of the sitemap, and a feed page's summary
@@ -1343,8 +1397,8 @@ def build_root(
         "name": ROOT_TITLE,
         "url": f"{BASE_URL}/",
     }
-    feeds = search_feeds(catalog, slugs or {}, countries)
-    counts = result_counts(feeds)
+    search = search_feeds(catalog, slugs or {}, countries, feeds)
+    counts = result_counts(search)
     files = {
         "error.html": render(
             "error.html",
@@ -1360,7 +1414,7 @@ def build_root(
         "logo.svg": asset("logo.svg"),
         "root.js": asset("root.js"),
         "search.json": json.dumps(
-            {"feeds": feeds}, separators=(",", ":"), ensure_ascii=False
+            {"feeds": search}, separators=(",", ":"), ensure_ascii=False
         ).encode(),
         "world.json": with_counts(
             world(), "key", {c["key"]: len(c["sites"]) for c in countries}

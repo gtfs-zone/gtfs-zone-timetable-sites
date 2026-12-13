@@ -630,12 +630,14 @@ def publish_root(
     catalog: dict | None = None,
     slugs: dict[str, str] | None = None,
     sources: dict | None = None,
+    feeds: dict | None = None,
 ) -> list[str]:
     """Rewrite the root pages from the shard entries of the `live` sites, plus
     a row for each of `sites` that is live but has no entry, with each site's
     status from its content report entry, and the pages of each old slug in
     `redirects` ({old slug: current slug}), the root search from `catalog`
-    (data.gtfs.zone's search.json) and `slugs`, the sources page from
+    (data.gtfs.zone's search.json), `slugs` and `feeds` (feeds.json with
+    rows), the sources page from
     `sources` (source-stats.json), and delete everything else, unless
     `live` shrank below PRUNE_RATIO of the sites listed so far. Returns the
     live slugs not built today."""
@@ -658,6 +660,7 @@ def publish_root(
         catalog,
         slugs,
         sources,
+        feeds,
     )
     keys = store.list_keys()
     old_pages: dict[str, set[str]] = {old: set() for old in redirects or {}}

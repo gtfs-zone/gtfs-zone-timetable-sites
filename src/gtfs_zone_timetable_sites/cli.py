@@ -177,12 +177,17 @@ def clear(path: Path) -> None:
 
 
 def write_root(
-    out: Path, catalog: dict, slugs: dict[str, str], sources: dict | None = None
+    out: Path,
+    catalog: dict,
+    slugs: dict[str, str],
+    sources: dict | None = None,
+    feeds: dict | None = None,
 ) -> None:
     """The bucket root pages from every built site's site.json under `out`,
     with each site's pages dated by its build, the root search from
-    `catalog` (search.json) and `slugs` ({feed id: slug}) and the sources page
-    from `sources` (source-stats.json)."""
+    `catalog` (search.json), `slugs` ({feed id: slug}) and `feeds`
+    (feeds.json with rows) and the sources page from `sources`
+    (source-stats.json)."""
     summaries = [json.loads(p.read_text()) for p in sorted(out.glob("*/site.json"))]
     pages = {
         summary["slug"]: {
@@ -199,6 +204,7 @@ def write_root(
             catalog=catalog,
             slugs=slugs,
             sources=sources,
+            feeds=feeds,
         ),
         out,
     )
@@ -278,6 +284,13 @@ def build(args: argparse.Namespace) -> None:
         cached_json(SEARCH_URL, args.cache, SEARCH),
         slugs,
         cached_json(SOURCE_STATS_URL, args.cache, SOURCE_STATS),
+        None
+        if args.listed
+        else with_rows(
+            cached_json(FEEDS_URL, args.cache, CATALOG),
+            cached_json(SOURCES_URL, args.cache, SOURCES),
+            None,
+        ),
     )
     if failed:
         raise SystemExit(f"{len(failed)} of {len(sites)} sites failed")

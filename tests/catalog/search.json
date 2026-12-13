@@ -1,0 +1,7 @@
+{
+  "feeds": [
+    {"i": "f-1", "n": "Metro Transit", "a": ["Metropolitan Council", "Metropolitan Council (Metro Transit)"], "st": "up", "rs": {"scheduled": "up"}, "u": {}},
+    {"i": "f-2", "n": "Andorra Bus", "st": "up", "rs": {"scheduled": "up"}, "u": {}},
+    {"i": "f-3", "n": "No rows", "st": "unknown", "rs": {}, "u": {}}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "feeds": [
+    {
+      "feedId": "f-1",
+      "name": "Metro Transit",
+      "members": ["tl:f-9zv-metrotransit:static", "md:mdb-123:static", "ntd:50000-1a2b3c:static"],
+      "state": "up"
+    },
+    {
+      "feedId": "f-2",
+      "name": "Andorra Bus",
+      "members": ["transitous:ad/Andorra-Bus:static"],
+      "state": "up"
+    },
+    {"feedId": "f-3", "name": "No rows", "members": [], "state": "unknown"}
+  ]
+}

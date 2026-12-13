@@ -1,0 +1,53 @@
+{
+  "sources": [
+    {
+      "rowId": "tl:f-9zv-metrotransit:static",
+      "catalog": "transitland",
+      "feedId": "f-9zv-metrotransit",
+      "name": "Metro Transit",
+      "operator_name": "",
+      "fields": {
+        "operator": {
+          "name": "Metropolitan Council",
+          "short_name": "Met Council",
+          "onestop_id": "o-9zv-metrotransit",
+          "website": "https://metrotransit.example"
+        },
+        "authorization": {"param_name": "api_key", "type": "query_param"},
+        "tags": {"notes": "not a name"}
+      }
+    },
+    {
+      "rowId": "md:mdb-123:static",
+      "catalog": "mobilitydatabase",
+      "feedId": "mdb-123",
+      "name": "Metropolitan Council (Metro Transit)",
+      "operator_name": "Metropolitan Council",
+      "fields": {
+        "provider": "Metropolitan Council",
+        "feed_name": "Metro Transit",
+        "external_ids": [
+          {"external_id": "123", "source": "mdb"},
+          {"external_id": "metro-transit/179", "source": "transitfeeds"}
+        ],
+        "note": "not a name"
+      }
+    },
+    {
+      "rowId": "ntd:50000-1a2b3c:static",
+      "catalog": "ntd",
+      "feedId": "50000-1a2b3c",
+      "name": "Metro Transit",
+      "operator_name": "Metro Transit",
+      "fields": {"agency_id": "1", "agency_name": "Metro Transit", "uza_name": "Minneapolis--St. Paul, MN"}
+    },
+    {
+      "rowId": "transitous:ad/Andorra-Bus:static",
+      "catalog": "transitous",
+      "feedId": "ad/Andorra-Bus",
+      "name": "Andorra Bus",
+      "operator_name": "",
+      "fields": {"name": "Andorra-Bus", "x-mvo-id": "74-2026"}
+    }
+  ]
+}
