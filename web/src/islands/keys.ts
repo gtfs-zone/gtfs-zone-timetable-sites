@@ -35,3 +35,18 @@ export const COUNTRY_TEXT = {
   keys: ['root.map_count', 'root.none_found'],
   plurals: ['root.agencies'],
 };
+
+/** A feed page's system map, its live vehicles and the route list filter. */
+export const SYSTEM_MAP_TEXT = {
+  keys: [
+    'map.click_open',
+    'map.click_list',
+    'map.vehicle',
+    'map.stopped_at',
+    'map.arriving_at',
+    'map.next_stop',
+    'map.position_ago',
+    'map.updated',
+  ],
+  plurals: ['map.live', 'map.routes_here', 'map.routes_in_view', 'root.more'],
+};

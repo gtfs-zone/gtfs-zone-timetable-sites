@@ -1,0 +1,54 @@
+---
+// A feed page's system map (islands/system-map.ts) and the route list's
+// filter bar under it. The island fetches `src` (the site's map.json) once
+// the map nears the viewport and narrows the page's `[data-route-key]`
+// items; a click on one route sets `#r-<key>` and fires `route-open`.
+import type { Text } from '../i18n';
+import { SYSTEM_MAP_TEXT } from '../islands/keys';
+import type { SystemMapConfig, SystemRoute } from '../islands/system-data';
+import IslandText from './IslandText.astro';
+
+interface Props {
+  text: Text;
+  /** URL of the site's map.json. */
+  src: string;
+  routes: SystemRoute[];
+  /** The page set's language. */
+  lang: string;
+  /** GTFS Realtime vehicle positions URL. */
+  vehicles?: string | null;
+  /** The site's title, for the map's label. */
+  site: string;
+  /** Mode chips, with their headings; none with one mode. */
+  modes?: { mode: string; heading: string }[];
+}
+
+const { text, src, routes, lang, vehicles = null, site, modes = [] } = Astro.props;
+const { t } = text;
+const config: SystemMapConfig = { src, routes, lang, vehicles };
+---
+<IslandText locale={text.locale} {...SYSTEM_MAP_TEXT} />
+<section class="card system bg-base-100 shadow-sm" data-config={JSON.stringify(config)}>
+<div class="card-body gap-3 p-4">
+<h2 class="card-title">{t('index.map')}</h2>
+{modes.length > 1 && (
+<div class="map-modes flex flex-wrap gap-2" role="group" aria-label={t('map.modes')}>
+{modes.map((m) => <button type="button" class="btn btn-sm border-base-content bg-base-content text-base-100" aria-pressed="true" data-mode={m.mode}>{m.heading}</button>)}
+</div>
+)}
+<div class="relative">
+<div class="system-map" role="region" aria-label={t('map.system', { site })}></div>
+<p class="map-cap" hidden></p>
+<p class="map-live" hidden></p>
+</div>
+</div>
+</section>
+<div class="route-filter flex flex-wrap items-center gap-2" hidden>
+<p class="route-filter-status text-sm text-base-content/70" role="status"></p>
+<button class="route-filter-clear btn btn-xs" type="button" hidden>{t('root.clear_spot')}</button>
+</div>
+<script>
+import { initSystemMaps } from '../islands/system-map';
+
+initSystemMaps();
+</script>

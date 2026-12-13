@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { en } from '../src/i18n/catalog.en';
 import { islandText, UI_LOCALES } from '../src/i18n';
-import { COUNTRY_TEXT, ROOT_TEXT } from '../src/islands/keys';
+import { COUNTRY_TEXT, ROOT_TEXT, SYSTEM_MAP_TEXT } from '../src/islands/keys';
 
 describe('islandText', () => {
-  const sets = [ROOT_TEXT, COUNTRY_TEXT];
+  const sets = [ROOT_TEXT, COUNTRY_TEXT, SYSTEM_MAP_TEXT];
 
   it('names only catalog keys', () => {
     const strings = en as Record<string, string>;
