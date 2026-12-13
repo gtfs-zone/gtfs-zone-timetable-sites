@@ -7,6 +7,7 @@ import pytest
 from conftest import fixture_files, fixture_zip, make_zip
 from gtfs_zone_feed_fetch.store import INDEX_KEY, Stored, index_body
 
+from gtfs_zone_timetable_sites.build import build_site
 from gtfs_zone_timetable_sites.catalog import shard_of
 from gtfs_zone_timetable_sites.config import CatalogFeed, Site
 from gtfs_zone_timetable_sites.pipeline.publish import (
@@ -133,6 +134,23 @@ def test_publish_dates_pages_by_content_change():
     assert store.objects["s/index.html"] == page("b") + b"new"
     manifest = json.loads(store.objects["s/manifest.json"])
     assert manifest["pages"]["index.html"]["modified"] == "2026-10-05"
+
+
+def test_publish_rebuild_keeps_every_lastmod_when_only_the_build_date_moves():
+    store = FakeStore()
+    site = Site(slug="s", url="https://x/g.zip")
+    body = fixture_zip("overnight")
+    first = build_site(body, site, today=TODAY)
+    publish_site(store, "s", first, {}, TODAY, "1")
+    later = date(2026, 10, 6)
+    again = build_site(body, site, today=later)
+    html = [path for path in first if path.endswith(".html")]
+    # Every page's bytes change with the build date.
+    assert len(html) > 1 and all(first[path] != again[path] for path in html)
+    _, changed, pages = publish_site(store, "s", again, {}, later, "1")
+    assert changed == []
+    assert sorted(pages) == sorted(html)
+    assert {page["modified"] for page in pages.values()} == {TODAY.isoformat()}
 
 
 def test_publish_dates_pages_missing_from_an_old_manifest_today():
