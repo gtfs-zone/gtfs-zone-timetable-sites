@@ -6,6 +6,7 @@ import { routeDataSource, windowTimetables, type Timetable, type TimetableSource
 
 import type { RouteData, Translations } from '../../../schema/site-data';
 import type { PlainText } from '../i18n';
+import type { UiLocale } from '../i18n/format';
 import type { TimeFormat } from '../text/days';
 import { bookingMarks, dayViews, type DayView, type DayViewOptions, type RouteStops } from './timetable';
 
@@ -116,4 +117,27 @@ export function routeTimetable(
     readings: stopReadings(raw, options.lang, options.defaultLang, options.readings),
   });
   return { ...built, days, source, stops, bookings, data };
+}
+
+/** What the timetable island needs of the feed page, as its JSON config. */
+export interface TimetableConfig {
+  /** The page set's language and UI catalog. */
+  lang: string;
+  locale: UiLocale;
+  defaultLang: string;
+  readings: string[];
+  timeFormat: TimeFormat;
+  horizonDays: number;
+  /** The feed's first service date. */
+  feedFirst: string | null;
+  /** Amenities marked with icons, feed-wide. */
+  marked: string[];
+  tripUpdates: string | null;
+  vehicles: string | null;
+  /** The feed's fares when readable: 'v2' with leg rules, 'v1', else ''. */
+  fares: 'v1' | 'v2' | '';
+  /** A fares page sits at `fares/` next to the feed page. */
+  faresPage: boolean;
+  /** Route maps are drawn. */
+  map: boolean;
 }

@@ -38,6 +38,9 @@ export interface RouteSection {
   service: RouteSummary['service'];
   stops: StopName[];
   url: string;
+  /** The route's agency timezone, which its times are in. */
+  timezone: string;
+  network: string;
 }
 
 /** Earliest and latest trip start over the tables; a frequency column's last start is the last headway before its end. */
@@ -157,6 +160,8 @@ export function routeSection(
     service: route.service,
     stops: stopNames(source, data, tables),
     url: translate('routes.route_url', id, route.url),
+    timezone,
+    network: route.network ?? '',
   };
 }
 

@@ -11,6 +11,7 @@ import Overlaps from './Overlaps.astro';
 import RouteSection from './RouteSection.astro';
 import SiteFooter from './SiteFooter.astro';
 import SystemMap from './SystemMap.astro';
+import TimetableIsland from './TimetableIsland.astro';
 
 interface Props {
   site: SiteData;
@@ -101,6 +102,7 @@ const routeStateText = json({ locale: text.locale, ended: t('index.ended'), star
 )}
 {page.overlaps && <script type="application/json" id="status-text" set:html={statusText} />}
 {page.overlaps && <script>import '../scripts/status';</script>}
+{page.timetable && <TimetableIsland text={text} config={page.timetable} />}
 {page.built && <script type="application/json" id="route-state-text" set:html={routeStateText} />}
 {page.built && <script>import '../scripts/route-status';</script>}
 <Fragment slot="footer">

@@ -50,3 +50,43 @@ export const SYSTEM_MAP_TEXT = {
   ],
   plurals: ['map.live', 'map.routes_here', 'map.routes_in_view', 'root.more'],
 };
+
+/** A feed page's timetable island: day names and notes, tables, legends, booking, fare charts, live times and the route map. */
+export const TIMETABLE_TEXT = {
+  keys: [
+    ...['weekday', 'weekdays', 'weekend', 'weekends', 'daily', 'range', 'plural'].map((k) => `days.${k}`),
+    'range.both',
+    'range.valid',
+    ...['only_days', 'until', 'from', 'not', 'only'].map((k) => `note.${k}`),
+    ...['runs_only', 'no_service', 'also_runs', 'valid', 'valid_until'].map((k) => `day.${k}`),
+    'table.to',
+    'table.from_to',
+    'table.every',
+    ...['note', 'icon', 'pm', 'next_day', 'later_days', 'evening_before', 'untimed', 'window', 'unnamed']
+      .concat(['drop_off', 'pick_up', 'flag', 'dwell', 'approx', 'booking', 'next'])
+      .map((k) => `legend.${k}`),
+    ...['bikes', 'trips', 'stops', 'wheelchair'].map((k) => `amenity.${k}`),
+    ...['zone_time', 'platform', 'trips_start', 'first_last', 'expired', 'upcoming'].map((k) => `route.${k}`),
+    ...['heading', 'no_type', 'type_0', 'type_1', 'type_2', 'type', 'service', 'pickup', 'drop_off']
+      .concat(['phone', 'book', 'info', 'missing'])
+      .map((k) => `booking.${k}`),
+    ...['zone', 'other_stops', 'by_stop', 'by_zone', 'between_stops', 'between_zones', 'from_stops', 'from_zones']
+      .concat(['paid_on_board', 'paid_before'])
+      .map((k) => `fare.${k}`),
+    'fares.all',
+    'rt.on_time',
+    'rt.skipped',
+    'rt.canceled',
+    ...['title', 'click_rows', 'click_timetable', 'to', 'vehicle', 'stopped_at', 'arriving_at', 'next_stop']
+      .concat(['position_ago', 'updated'])
+      .map((k) => `map.${k}`),
+    'index.load_error',
+  ],
+  plurals: [
+    'route.trips',
+    'route.group_stops',
+    ...['min', 'max', 'start', 'start_time', 'last', 'last_time'].map((k) => `booking.${k}`),
+    'map.live',
+    'root.more',
+  ],
+};

@@ -14,6 +14,7 @@ import { faresPage } from './fares';
 import { dataset, feedView, kinds, overlapsView, type AgencyCard, type FeedView, type OverlapsView } from './catalog';
 import { MODE_ORDER, modeAnchor, modeLabel, modeName, type Mode } from './modes';
 import { routeSection, type RouteSection } from './route';
+import type { TimetableConfig } from './route-timetable';
 import {
   agencies as siteAgencies,
   dataSource,
@@ -64,6 +65,8 @@ export interface FeedPageView {
   systemMap: boolean;
   agencies: AgencyCard[];
   notes: string[];
+  /** The timetable island's config; none without a built site. */
+  timetable: TimetableConfig | null;
   unknownLanguages: string[];
   feed: FeedView | null;
   overlaps: OverlapsView | null;
@@ -140,8 +143,12 @@ function factsText(text: Text, summary: FeedSummary, place: string, translate: T
   return joinSentences(sentences, locale);
 }
 
-/** Feed notes: amenities all trips or stops share, and why GTFS-Flex could not be read. */
-function feedNotes(text: Text, site: SiteData): string[] {
+/**
+ * Feed notes, amenities all trips or stops share and why GTFS-Flex could not
+ * be read, and the amenities the timetables mark with icons: those some
+ * trips or stops have and others not.
+ */
+function feedAmenities(text: Text, site: SiteData): { notes: string[]; marked: string[] } {
   const { t } = text;
   const values = { bikes: new Set<number>(), trips: new Set<number>(), stops: new Set<number>() };
   for (const data of site.routes.values()) {
@@ -158,14 +165,16 @@ function feedNotes(text: Text, site: SiteData): string[] {
     }
   }
   const notes: string[] = [];
+  const marked: string[] = [];
   for (const [name, found] of Object.entries(values)) {
     if (found.size === 1 && found.has(1)) notes.push(t(`amenity.${name}_all` as Key));
-    if (found.size === 1 && found.has(2)) notes.push(t(`amenity.${name}_none` as Key));
+    else if (found.size === 1 && found.has(2)) notes.push(t(`amenity.${name}_none` as Key));
+    else if (found.has(1)) marked.push(name);
   }
   for (const error of site.summary?.flexErrors ?? []) {
     notes.push(t('flex.unreadable', { error }));
   }
-  return notes;
+  return { notes, marked };
 }
 
 function fareLinesOf(text: Text, site: SiteData): Map<string, FareLine> {
@@ -276,6 +285,9 @@ export function feedPage(site: SiteData, sets: PageSet[], set: PageSet): FeedPag
     }
   }
 
+  const amenities = summary ? feedAmenities(text, site) : { notes: [], marked: [] };
+  const hasFaresPage = faresPage(text, site, set.lang) !== undefined;
+
   const agencies: AgencyCard[] = siteAgencies(summary, set.lang).map(({ name, url, phone }) => ({ name: tidy(name), url, phone }));
 
   return {
@@ -301,10 +313,27 @@ export function feedPage(site: SiteData, sets: PageSet[], set: PageSet): FeedPag
     built: summary !== null,
     groups,
     fares: fareLinesOf(text, site),
-    faresPage: faresPage(text, site, set.lang) !== undefined,
+    faresPage: hasFaresPage,
     systemMap: options.map === 'maplibre' && sections.length > 0,
     agencies,
-    notes: summary ? feedNotes(text, site) : [],
+    notes: amenities.notes,
+    timetable: summary
+      ? {
+          lang: set.lang,
+          locale,
+          defaultLang: summary.languages.default,
+          readings: summary.languages.readings,
+          timeFormat: options.timeFormat,
+          horizonDays: options.horizonDays,
+          feedFirst: summary.service?.start ?? null,
+          marked: amenities.marked,
+          tripUpdates: options.tripUpdatesUrl,
+          vehicles: options.vehiclesUrl,
+          fares: summary.fares.error ? '' : summary.fares.v2 ? 'v2' : summary.fares.v1 ? 'v1' : '',
+          faresPage: hasFaresPage,
+          map: options.map === 'maplibre',
+        }
+      : null,
     unknownLanguages: summary?.languages.unknown ?? [],
     feed: feed ? feedView(text, feed, summary !== null, summary?.sha256 ?? '') : null,
     overlaps: overlapsView(text, catalog.overlaps, agencies, feed?.agencyCount ?? 0),

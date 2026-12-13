@@ -42,6 +42,11 @@ const routeSequenceWarnings = {
   count: 0,
 };
 
+// web-common's catalog module sets up its store when loaded; a bundle that
+// uses none of its strings (the timetable island, through route-sequence)
+// leaves it out.
+const WEB_COMMON_MESSAGES = /gtfs-zone-web-common\/src\/i18n\/messages\.ts$/;
+
 export default defineConfig({
   site: 'https://sites.gtfs.zone',
   output: 'static',
@@ -50,6 +55,9 @@ export default defineConfig({
   integrations: [errorPage, routeSequenceWarnings],
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      rollupOptions: { treeshake: { moduleSideEffects: (id) => !WEB_COMMON_MESSAGES.test(id) } },
+    },
     resolve: {
       alias: {
         'gtfs-zone-web-common': fileURLToPath(

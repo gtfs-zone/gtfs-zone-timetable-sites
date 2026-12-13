@@ -55,6 +55,6 @@ const { t } = text;
 <a class="btn btn-sm h-11" href={`#r-${route.key}`} data-timetable={route.key} aria-label={t('page.open_timetable_label', { route: route.title })}>{t('page.open_timetable')}</a>
 {route.url && <a class="btn btn-ghost btn-sm h-11" href={route.url} target="_blank" rel="noopener">{t('route.agency_page')}</a>}
 </div>
-<div class="route-timetable" data-timetable-mount={route.key} data-src={src} hidden></div>
+<div class="route-timetable space-y-4" data-timetable-mount={route.key} data-src={src} data-tz={route.timezone} data-network={route.network || undefined} data-color={route.colors[0]} data-text={route.colors[1]} data-badge={route.badge} data-title={route.title} hidden></div>
 </div>
 </section>
