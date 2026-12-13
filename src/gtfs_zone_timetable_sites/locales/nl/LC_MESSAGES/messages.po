@@ -730,7 +730,7 @@ msgstr "TLS-fout"
 msgid "check.error_relative"
 msgstr "geen volledig adres"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "verzoek mislukt"
 
 msgid "check.redirect"

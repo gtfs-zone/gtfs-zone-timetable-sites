@@ -729,7 +729,7 @@ msgstr "errore TLS"
 msgid "check.error_relative"
 msgstr "indirizzo incompleto"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "richiesta non riuscita"
 
 msgid "check.redirect"

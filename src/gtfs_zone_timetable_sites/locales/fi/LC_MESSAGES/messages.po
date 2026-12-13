@@ -726,7 +726,7 @@ msgstr "TLS-virhe"
 msgid "check.error_relative"
 msgstr "ei täydellinen osoite"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "pyyntö epäonnistui"
 
 msgid "check.redirect"

@@ -737,7 +737,7 @@ msgstr "TLS-Fehler"
 msgid "check.error_relative"
 msgstr "keine vollständige Adresse"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "Anfrage fehlgeschlagen"
 
 msgid "check.redirect"

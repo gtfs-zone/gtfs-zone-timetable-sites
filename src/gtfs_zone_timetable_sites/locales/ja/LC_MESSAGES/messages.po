@@ -711,7 +711,7 @@ msgstr "TLSエラー"
 msgid "check.error_relative"
 msgstr "完全なURLではありません"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "リクエストに失敗"
 
 msgid "check.redirect"

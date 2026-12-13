@@ -739,7 +739,7 @@ msgstr "błąd TLS"
 msgid "check.error_relative"
 msgstr "niepełny adres"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "błąd żądania"
 
 msgid "check.redirect"

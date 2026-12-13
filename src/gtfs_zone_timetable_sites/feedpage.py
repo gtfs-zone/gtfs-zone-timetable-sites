@@ -97,7 +97,7 @@ OUTCOMES = frozenset(
         "error",
     }
 )
-# Check error classes with a label; others read as "other".
+# Check error classes with their own label; any other is "request".
 CHECK_ERRORS = frozenset({"dns", "refused", "timeout", "tls", "relative"})
 
 
@@ -249,7 +249,7 @@ def check_text(row: CatalogRow | None, auth: bool, locale: Locale) -> str:
     if check.code:
         detail = t(locale, "check.http", code=check.code)
     elif check.error:
-        error = check.error if check.error in CHECK_ERRORS else "other"
+        error = check.error if check.error in CHECK_ERRORS else "request"
         detail = t(locale, f"check.error_{error}")
     else:
         detail = ""

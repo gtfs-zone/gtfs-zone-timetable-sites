@@ -729,7 +729,7 @@ msgstr "TLS error"
 msgid "check.error_relative"
 msgstr "not a full URL"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "request failed"
 
 msgid "check.redirect"
