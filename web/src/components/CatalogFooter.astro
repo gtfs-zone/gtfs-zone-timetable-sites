@@ -1,6 +1,6 @@
 ---
 // The root and country pages' credits: the generator, the catalogs, terms.
-import { Html, type Text } from '../i18n';
+import { Html, joinSentences, type Text } from '../i18n';
 
 interface Props {
   text: Text;
@@ -21,4 +21,4 @@ const found = text.tHtml('root.found_through', {
 });
 ---
 <p set:html={text.tHtml('root.generated', { link: link('https://github.com/gtfs-zone/gtfs-zone-timetable-sites', 'timetable-sites') })} />
-<p set:html={[found, borders, text.tHtml('root.terms')].filter(Boolean).join(' ')} />
+<p set:html={joinSentences([found, borders ?? '', text.tHtml('root.terms')].filter(Boolean), text.locale)} />

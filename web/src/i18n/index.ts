@@ -128,6 +128,14 @@ export function joinAnd(items: string[], locale: UiLocale): string {
   return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
 }
 
+// Languages that write sentences one after another with no space.
+const UNSPACED = new Set(['ja', 'zh']);
+
+/** Sentences as one paragraph: a space between them, none in Japanese or Chinese. */
+export function joinSentences(sentences: string[], locale: string): string {
+  return sentences.join(UNSPACED.has(locale.split('-')[0].toLowerCase()) ? '' : ' ');
+}
+
 /** 'Jan 2, 2026 to Dec 31, 2029', 'from ...', 'to ...' or empty. */
 export function dateRange(
   { t, locale }: Text,

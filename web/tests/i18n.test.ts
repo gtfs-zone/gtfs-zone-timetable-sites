@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { en } from '../src/i18n/catalog.en';
-import { countryName, dateRange, Html, languageName, text, TRANSLATIONS, UI_LOCALES } from '../src/i18n';
+import { countryName, dateRange, Html, joinSentences, languageName, text, TRANSLATIONS, UI_LOCALES } from '../src/i18n';
 
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 const SAMPLES = [...Array.from({ length: 200 }, (_, i) => i), 1000, 1_000_000, 1.5];
@@ -60,5 +60,13 @@ describe('text', () => {
     expect(languageName('fr')).toBe('Français');
     expect(countryName('us', 'fr')).toBe('États-Unis');
     expect(countryName('aa', 'en', 'Nowhere')).toBe('Nowhere');
+  });
+});
+
+describe('joinSentences', () => {
+  it('spaces sentences except in Japanese and Chinese', () => {
+    expect(joinSentences(['One.', 'Two.'], 'en')).toBe('One. Two.');
+    expect(joinSentences(['一。', '二。'], 'ja')).toBe('一。二。');
+    expect(joinSentences(['一。', '二。'], 'zh-Hant')).toBe('一。二。');
   });
 });

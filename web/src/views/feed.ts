@@ -3,7 +3,7 @@
 // here reads the date.
 import type { FeedSummary, Place } from '../../../schema/site-data';
 import { rootData, type SiteData } from '../data';
-import { countryName, FALLBACK, joinAnd, longDate, text as pageText, type Key, type Text } from '../i18n';
+import { countryName, FALLBACK, joinAnd, joinSentences, longDate, text as pageText, type Key, type Text } from '../i18n';
 import type { Crumb } from '../jsonld';
 import { BASE_URL, countryLanguages, countryPath, ROOT_PATHS, ROOT_TITLE, upToRoot, type Alternate } from '../paths';
 import { routeFares } from '../fares/route';
@@ -137,7 +137,7 @@ function factsText(text: Text, summary: FeedSummary, place: string, translate: T
   }
   const { routes, stops, trips } = summary.counts;
   sentences.push(t('page.facts_gtfs', { routes, stops, trips }));
-  return sentences.join(' ');
+  return joinSentences(sentences, locale);
 }
 
 /** Feed notes: amenities all trips or stops share, and why GTFS-Flex could not be read. */

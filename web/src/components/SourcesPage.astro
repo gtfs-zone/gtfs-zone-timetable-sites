@@ -4,7 +4,7 @@
 // each catalog lists, from sources.json.
 import logo from '../assets/logo.svg';
 import { sourcesData } from '../data';
-import { escapeHtml, Html, type Key, longDate, text, type UiLocale, UI_LOCALES } from '../i18n';
+import { escapeHtml, Html, joinSentences, type Key, longDate, text, type UiLocale, UI_LOCALES } from '../i18n';
 import Base from '../layouts/Base.astro';
 import { BASE_URL, picker, ROOT_PATHS, ROOT_TITLE, upToRoot } from '../paths';
 import { DATA_SCHEMA } from '../../../schema/site-data';
@@ -56,7 +56,7 @@ const sourceStats = new Html(
 <span class="text-xl font-bold"><span class="text-primary">sites</span>.gtfs.zone</span>
 </a>
 <h1 class="text-3xl font-bold">{t('sources.title')}</h1>
-<p set:html={[escapeHtml(t('sources.intro', { count: stats.feeds })), asOf].filter(Boolean).join(' ')} />
+<p set:html={joinSentences([escapeHtml(t('sources.intro', { count: stats.feeds })), asOf].filter(Boolean), locale)} />
 <p set:html={page.tHtml('sources.feed_definition', { link: rules })} />
 {stats.reach.length > 0 && (
 <section class="viz flex flex-col gap-3">
