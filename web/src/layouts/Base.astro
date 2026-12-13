@@ -5,6 +5,7 @@ import '../styles/global.css';
 
 import logo from '../assets/logo.svg';
 import { Html, type Text } from '../i18n';
+import { type Crumb, jsonldScript } from '../jsonld';
 import type { Alternate } from '../paths';
 
 interface Props {
@@ -13,6 +14,9 @@ interface Props {
   description: string;
   canonical: string;
   languages?: Alternate[];
+  /** The page's trail from the root, outermost first, for its BreadcrumbList. */
+  trail?: Crumb[];
+  /** JSON-LD after the BreadcrumbList: one item or a list. */
   jsonld?: unknown;
   noindex?: boolean;
   /** The header's title link, when the page has no brand slot. */
@@ -20,8 +24,9 @@ interface Props {
   home?: string;
 }
 
-const { text, title, description, canonical, languages = [], jsonld, noindex = false, siteTitle = '', home = './' } = Astro.props;
+const { text, title, description, canonical, languages = [], trail = [], jsonld, noindex = false, siteTitle = '', home = './' } = Astro.props;
 const { t, locale } = text;
+const ld = jsonldScript(trail, jsonld);
 ---
 <!doctype html>
 <html lang={locale}>
@@ -37,7 +42,7 @@ const { t, locale } = text;
 <meta property="og:description" content={description}>
 <meta property="og:url" content={canonical}>
 <meta name="twitter:card" content="summary">
-{jsonld !== undefined && <script type="application/ld+json" set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')} />}
+{ld && <script type="application/ld+json" set:html={ld} />}
 {languages.map((alt) => <link rel="alternate" hreflang={alt.code} href={alt.url}>)}
 {languages.length > 0 && <link rel="alternate" hreflang="x-default" href={languages[0].url}>}
 {noindex && <meta name="robots" content="noindex">}

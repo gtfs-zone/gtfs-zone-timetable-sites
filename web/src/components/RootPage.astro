@@ -49,6 +49,7 @@ const naturalEarth = '<a class="link" href="https://www.naturalearthdata.com" ta
   description={description}
   canonical={`${BASE_URL}/${path}`}
   languages={picker(ROOT_PATHS, root, locale)}
+  trail={[{ name: ROOT_TITLE, path }]}
   jsonld={{ '@context': 'https://schema.org', '@type': 'WebSite', name: ROOT_TITLE, url: `${BASE_URL}/${path}` }}
 >
 <a slot="brand" class="btn btn-ghost h-auto min-h-11 gap-3 py-2" href="./">
