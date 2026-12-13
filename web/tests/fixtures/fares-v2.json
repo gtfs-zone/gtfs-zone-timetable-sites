@@ -128,7 +128,17 @@
      ]
     ]
    },
-   "stopAreas": {},
+   "stopAreas": {
+    "A": [
+     "z1"
+    ],
+    "B": [
+     "z1"
+    ],
+    "C": [
+     "z2"
+    ]
+   },
    "timeframes": {
     "any": [
      [
