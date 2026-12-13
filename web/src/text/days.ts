@@ -1,5 +1,6 @@
 // Day type names and clock labels, as the Python build's gtfs/service.py
 // and pages.py write them, over epoch days.
+import { tripDates, type DayType } from 'gtfs-zone-web-common/gtfs/day-types';
 import { weekdayOf, type EpochDay } from 'gtfs-zone-web-common/gtfs/service-rule';
 
 import type { PlainText } from '../i18n';
@@ -106,6 +107,56 @@ export function exceptionName(text: PlainText, dates: EpochDay[], span: { start:
   }
   const name = weekdayName(text, weekdays, weekdays.size === 1);
   return `${name}, ${spanLabel(text, dates, within)}`;
+}
+
+/** 'Weekday', 'Saturday', or an exception's name over its window (`exceptionName`). */
+export function dayName(text: PlainText, day: DayType): string {
+  return day.regular ? weekdayName(text, day.weekdays) : exceptionName(text, day.dates, day.window);
+}
+
+/** The regular weekdays a day type skips, as ranges where they run on. */
+export function missingLabel(text: PlainText, day: DayType): string {
+  const weekdays = new Set(day.weekdays);
+  const within = [...new Set([...day.dates.filter((d) => weekdays.has(weekdayOf(d))), ...day.missing])];
+  return spanLabel(text, day.missing, within);
+}
+
+/** A day type's notes: an exception's dates when its name does not give them, a regular one's skipped and added dates. */
+export function dayNotes(text: PlainText, day: DayType): string[] {
+  const { t, locale } = text;
+  if (!day.regular) {
+    const listed = datesLabel(day.dates, locale);
+    // A name like 'Weekday, Oct 12 to Oct 16' already says it all.
+    return dayName(text, day) === capitalize(listed) ? [t('day.runs_only', { dates: listed })] : [];
+  }
+  const notes: string[] = [];
+  if (day.missing.length) notes.push(t('day.no_service', { dates: missingLabel(text, day) }));
+  if (day.extra.length) notes.push(t('day.also_runs', { dates: datesLabel(day.extra, locale) }));
+  return notes;
+}
+
+/** How a trip's dates differ from its day type's: 'Fridays only', 'From Oct 8', 'Not Oct 12 to Oct 16'; empty when it runs on all of them. */
+export function tripNote(text: PlainText, day: DayType, tripId: string): string {
+  const { t, locale } = text;
+  const runs = new Set(tripDates(day, tripId));
+  if (runs.size === day.dates.length) return '';
+  const weekdays = new Set([...runs].map(weekdayOf));
+  const onWeekdays = day.dates.filter((d) => weekdays.has(weekdayOf(d)));
+  if (onWeekdays.length === runs.size && onWeekdays.every((d) => runs.has(d))) {
+    return t('note.only_days', { days: inText(weekdayName(text, weekdays, true), locale) });
+  }
+  const spans = dateRuns(runs, day.dates);
+  const start = day.dates[0];
+  const end = day.dates[day.dates.length - 1];
+  if (spans.length === 1 && spans[0][0] === start) {
+    return t('note.until', { date: shortDate(spans[0][spans[0].length - 1], locale) });
+  }
+  if (spans.length === 1 && spans[0][spans[0].length - 1] === end) {
+    return t('note.from', { date: shortDate(spans[0][0], locale) });
+  }
+  const skipped = day.dates.filter((d) => !runs.has(d));
+  if (skipped.length <= runs.size) return t('note.not', { dates: spanLabel(text, skipped, day.dates) });
+  return t('note.only', { dates: spanLabel(text, [...runs], day.dates) });
 }
 
 export type TimeFormat = '12h' | '24h';
