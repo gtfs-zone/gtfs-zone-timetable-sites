@@ -22,7 +22,7 @@ Contents:
 
 ## 1. Day types without today
 
-**Proposed, pending agreement.**
+**Agreed (2026-12-13): option B.**
 
 Today `site_timetables` makes day types (`gtfs/service.py` `day_types`)
 over `horizon_days` (28) from the Monday of the build week. The feed page
@@ -63,7 +63,7 @@ per route group:
   set) has no period boundaries, and cutting it needs a new threshold.
   It also multiplies the text.
 
-### Recommendation: B, with counts from the typical day
+### Decision: B, with counts from the typical day
 
 Day types are made over each route group's whole service (first to last
 date any of its services runs), with today's algorithm unchanged. On the
@@ -86,7 +86,7 @@ The same function, run in the browser over the window from today, gives
 the timetables; run at render over the whole service, it gives the text.
 It lives once, in web-common (see [Where the code goes](#6-where-the-code-goes)).
 
-Also proposed with it, since both depend on today:
+Agreed with it, since both depend on today:
 
 - The page-level `noindex` rules that need a date go: "every route has
   expired" and "the catalog feed has been down more than
@@ -167,7 +167,7 @@ the system map card (an island, empty in the HTML apart from its heading
 in summary order:
 
 ```html
-<section class="route" id="r-{key}">
+<section class="route" id="r-{key}" data-route-key="{key}" data-start="{start}" data-end="{end}">
   <h3><span class="badge" style="...">{badge}</span> {name}</h3>
   <p>{intro}</p>
   <ul class="days">
@@ -181,7 +181,7 @@ in summary order:
     <p>{stop names}</p>
   </details>
   <a class="btn" href="#r-{key}" data-timetable="{key}">{page.open_timetable}</a>
-  <div class="timetable" data-src="{assets}_data/{slug}/routes/{key}.json" hidden></div>
+  <div class="route-timetable" data-timetable-mount="{key}" data-src="/_data/{slug}/routes/{key}.json" hidden></div>
 </section>
 ```
 
@@ -197,7 +197,7 @@ in summary order:
 - `day line`, per regular day type: `page.day_line`: "{day}: {trips}.
   First trip at {first}, last at {last}." with `trips` from the kept
   `route.trips_one` / `_other` ("{count} trips"). One trip:
-  `page.day_line_one`: "{day}: one trip, at {first}." Example, MBTA Red
+  `page.day_line_single` (a plain key cannot end in a plural suffix): "{day}: one trip, at {first}." Example, MBTA Red
   Line: "Weekday: 474 trips. First trip at {first}, last at {last}."
 - `page.other_dates`: "Also runs on other dates: {days}." with the
   exception day names joined by ", "; left out without exceptions.
