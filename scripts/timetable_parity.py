@@ -39,6 +39,7 @@ from gtfs_zone_timetable_sites.pages import (
     booking_marks,
     day_views,
     fare_badges,
+    fare_charts,
     feed_amenities,
 )
 from gtfs_zone_timetable_sites.timetable import relabel
@@ -222,7 +223,17 @@ def write_feed(path: Path, out: Path, today: date | None) -> None:
                     "key": route["key"],
                     "timezone": zones.get(head["agency"], default_zone),
                     "data": route,
+                    "network": head.get("network", ""),
                     "fareZones": fare_badges(fares, locale),
+                    "fareCharts": [
+                        [
+                            c.caption,
+                            c.note,
+                            list(c.heads),
+                            [[p, list(r)] for p, r in c.rows],
+                        ]
+                        for c in fare_charts(fares, locale)
+                    ],
                     "window": [rt.state, day(rt.state_date) if rt.state_date else None],
                     "days": [
                         {
@@ -253,6 +264,7 @@ def write_feed(path: Path, out: Path, today: date | None) -> None:
         "defaultLang": summary["languages"]["default"],
         "readings": summary["languages"]["readings"],
         "marked": sorted(marked),
+        "fares": summary["fares"],
         "continued": continued,
     }
     with (out / f"{name}.jsonl").open("w") as file:

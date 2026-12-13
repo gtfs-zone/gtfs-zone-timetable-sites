@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FeedFares, FeedSummary, RouteData } from '../../schema/site-data';
+import { fareBadges, fareCharts } from '../src/fares/chart';
 import { routeFares } from '../src/fares/route';
 import { FaresError, siteFares } from '../src/fares/site';
 import { fareLines, fareSections, fareText, price, transferText } from '../src/fares/text';
@@ -170,7 +171,13 @@ describe('routeFares', () => {
       '',
       new Set(['A']),
     );
-    expect(fares).toEqual({ kind: 'zones', named: false, byStop: true });
+    expect(fares).toMatchObject({ kind: 'zones', named: false, byStop: true, zones: [] });
+    if (fares.kind !== 'zones') return;
+    const charts = fareCharts(text('en'), fares, (id) => `stop ${id}`);
+    expect(charts).toHaveLength(1);
+    expect(charts[0].heads).toEqual([`stop ${fares.labels[0]}`, `stop ${fares.labels[1]}`]);
+    expect(charts[0].rows.map(([, cells]) => cells)).toEqual([['$1.00'], ['$2.00', '$1.00']]);
+    expect(fareBadges(text('en'), fares).size).toBe(0);
   });
 
   it('raises on a rule naming an unknown fare', () => {

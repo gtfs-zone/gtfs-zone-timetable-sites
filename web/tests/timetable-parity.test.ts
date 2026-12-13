@@ -9,6 +9,7 @@ import { createInterface } from 'node:readline';
 import { describe, expect, it } from 'vitest';
 
 import type { RouteData } from '../../schema/site-data';
+import { fareBadges, fareCharts, zoneFares } from '../src/fares/chart';
 import { text, type UiLocale } from '../src/i18n';
 import type { TimeFormat } from '../src/text/days';
 import { routeTimetable } from '../src/views/route-timetable';
@@ -25,6 +26,7 @@ interface Header {
   defaultLang: string;
   readings: string[];
   marked: string[];
+  fares: { v1: boolean; v2: boolean; error?: string };
   continued: number;
 }
 
@@ -32,7 +34,9 @@ interface Group {
   key: string;
   timezone: string;
   data: RouteData;
+  network: string;
   fareZones: Record<string, string>;
+  fareCharts: unknown[];
   window: [string, number | null];
   days: Record<string, unknown>[];
 }
@@ -161,6 +165,14 @@ export async function compareFeed(path: string): Promise<{ header: Header; group
       note(tally, 'no timetable', where);
       continue;
     }
+    // Zone fares from the whole route file, the Python build's from the window's trips.
+    const zones = header.fares.error ? null : zoneFares(group.data, header.fares.v2, group.network);
+    const sorted = (entries: [string, string][]) => entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const badges = sorted(zones ? [...fareBadges(page, zones)] : []);
+    if (!same(badges, sorted(Object.entries(group.fareZones)))) note(tally, 'fares: zone badges', where);
+    const stopName = (id: string) => built.source.place(id)?.name ?? id;
+    const charts = zones ? fareCharts(page, zones, stopName).map((c) => [c.caption, c.note, c.heads, c.rows]) : [];
+    if (!same(charts, group.fareCharts)) note(tally, 'fares: charts', where);
     if (built.window.state !== group.window[0] || built.window.stateDate !== group.window[1]) note(tally, 'window', where);
     if (built.days.length !== group.days.length) {
       note(tally, 'day count', where);

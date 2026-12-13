@@ -1,7 +1,7 @@
 // What a route group costs, from the Fares v1 and v2 rows of its route file:
 // a port of the Python build's fares.py `route_fares`. Flat fares are listed
 // on the feed page; fares by zone or stop are a chart the timetable island
-// draws, so only their kind is kept here.
+// draws (`fareCharts`).
 import { routeSequence } from 'gtfs-zone-web-common/gtfs/route-sequence';
 import type { RouteSource } from 'gtfs-zone-web-common/gtfs/route-source';
 
@@ -9,11 +9,24 @@ import type { FareAttribute, FaresV2, RouteData } from '../../../schema/site-dat
 
 import { distinctPrices, type Fare, fare, FaresError, ruleTimeframe } from './site';
 
-export type RouteFares =
-  | { kind: 'flat'; fares: Fare[] }
-  /** `named`: v2 areas; `byStop`: each place is one stop. */
-  | { kind: 'zones'; named: boolean; byStop: boolean }
-  | { kind: 'none' };
+/**
+ * Fares by boarding and alighting place: `cells[i][j]` the fares from place i
+ * to place j, places in route order. `labels` are v1 zone ids, v2 area names
+ * (`named`, empty for stops in no area) or, `byStop`, the station of each
+ * place. `zones` is the zone key behind each label, empty `byStop`;
+ * `stations` maps each station in a single zone to its key.
+ */
+export interface ZoneFares {
+  kind: 'zones';
+  named: boolean;
+  byStop: boolean;
+  labels: string[];
+  cells: Fare[][][];
+  zones: string[];
+  stations: Map<string, string>;
+}
+
+export type RouteFares = { kind: 'flat'; fares: Fare[] } | ZoneFares | { kind: 'none' };
 
 function v1Fare(attribute: FareAttribute): Fare {
   return fare({
@@ -120,8 +133,8 @@ function zoneOrder(trips: Trip[], zoneOf: (stop: number) => string | null): stri
   return [...new Set(routeSequence(source, '', '').stops.map((stop) => stop.ref.id))];
 }
 
-/** The zone of each station on the trips whose stops are all in one, as fares.py `zone_stops`: the station per zone when each zone holds one station and each station one zone. */
-function zoneStations(data: RouteData, trips: Trip[], order: string[], zoneOf: (stop: number) => string | null): boolean {
+/** The station of each zone in `order` when every zone holds one station and every station one zone, as fares.py `zone_stops`; else null. */
+function zoneStops(data: RouteData, trips: Trip[], order: string[], zoneOf: (stop: number) => string | null): string[] | null {
   const stations = new Map<string, Set<number>>();
   const zones = new Map<number, Set<string>>();
   for (const trip of trips) {
@@ -134,7 +147,27 @@ function zoneStations(data: RouteData, trips: Trip[], order: string[], zoneOf: (
       }
     }
   }
-  return order.length >= 2 && [...stations.values(), ...zones.values()].every((set) => set.size === 1);
+  if (order.length < 2 || ![...stations.values(), ...zones.values()].every((set) => set.size === 1)) {
+    return null;
+  }
+  return order.map((zone) => data.stops.id[[...stations.get(zone)!][0]]);
+}
+
+/** The zone of each station on the trips whose stops are all in one, as fares.py `station_zones`. */
+function stationZones(data: RouteData, trips: Trip[], zoneOf: (stop: number) => string | null): Map<string, string> {
+  const zones = new Map<number, Set<string | null>>();
+  for (const trip of trips) {
+    for (const stop of trip.stops) {
+      const at = station(data, stop);
+      zones.set(at, (zones.get(at) ?? new Set()).add(zoneOf(stop)));
+    }
+  }
+  const out = new Map<string, string>();
+  for (const [at, keys] of zones) {
+    const [zone] = keys;
+    if (keys.size === 1 && zone) out.set(data.stops.id[at], zone);
+  }
+  return out;
 }
 
 function v1RouteFares(data: RouteData, agencies: Set<string>): RouteFares {
@@ -203,7 +236,11 @@ function v1RouteFares(data: RouteData, agencies: Set<string>): RouteFares {
   if (flat) {
     return { kind: 'flat', fares: flat };
   }
-  return { kind: 'zones', named: false, byStop: zoneStations(data, trips, order, zoneOf) };
+  const stops = zoneStops(data, trips, order, zoneOf);
+  if (stops) {
+    return { kind: 'zones', named: false, byStop: true, labels: stops, cells, zones: [], stations: new Map() };
+  }
+  return { kind: 'zones', named: false, byStop: false, labels: order, cells, zones: order, stations: stationZones(data, trips, zoneOf) };
 }
 
 type LegRule = FaresV2['legRules'][number];
@@ -328,7 +365,14 @@ function v2RouteFares(data: RouteData, networks: string[]): RouteFares {
   if (flat) {
     return { kind: 'flat', fares: flat };
   }
-  return { kind: 'zones', named: true, byStop: false };
+  const labels = order.map((key) =>
+    places
+      .get(key)!
+      .map((area) => v2.areas[area] || area)
+      .sort()
+      .join(' / '),
+  );
+  return { kind: 'zones', named: true, byStop: false, labels, cells, zones: order, stations: stationZones(data, trips, zoneOf) };
 }
 
 /**
