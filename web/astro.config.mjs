@@ -16,12 +16,38 @@ const errorPage = {
   },
 };
 
+// web-common's routeSequence warns for each route whose trip patterns disagree
+// about stop order, once per page set: thousands of lines on a large feed. The
+// build counts them instead; ROUTE_SEQUENCE_WARNINGS=1 prints each.
+const routeSequenceWarnings = {
+  name: 'route-sequence-warnings',
+  hooks: {
+    'astro:build:setup': () => {
+      if (process.env.ROUTE_SEQUENCE_WARNINGS) return;
+      const warn = console.warn;
+      console.warn = (...args) => {
+        if (typeof args[0] === 'string' && args[0].startsWith('[RouteSequence]')) {
+          routeSequenceWarnings.count++;
+          return;
+        }
+        warn(...args);
+      };
+    },
+    'astro:build:done': ({ logger }) => {
+      if (routeSequenceWarnings.count) {
+        logger.info(`${routeSequenceWarnings.count} route sequence warnings left out (ROUTE_SEQUENCE_WARNINGS=1 prints them)`);
+      }
+    },
+  },
+  count: 0,
+};
+
 export default defineConfig({
   site: 'https://sites.gtfs.zone',
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory', assets: '_app' },
-  integrations: [errorPage],
+  integrations: [errorPage, routeSequenceWarnings],
   vite: {
     plugins: [tailwindcss()],
     resolve: {
