@@ -1687,6 +1687,23 @@
         "v2": {
           "$ref": "#/$defs/FaresV2"
         },
+        "routes": {
+          "description": "Every route_id of the feed (routes without trips too) to [agency_id, network_id].",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "items": false,
+            "minItems": 2
+          }
+        },
         "error": {
           "type": "string"
         }

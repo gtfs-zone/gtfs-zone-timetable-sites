@@ -190,6 +190,11 @@ def test_zone_fares_keep_stop_zones():
     )
 
 
+def test_fares_name_every_routes_agency_and_network():
+    fares = json.loads(site_data(fixture_zip("fares-v2"), site())["fares.json"])
+    assert fares["routes"] == {"B1": ["a", "bus"], "CR": ["a", "rail"]}
+
+
 def test_flex_places_and_booking_rules():
     files = site_data(fixture_zip("flex"), site())
     route = json.loads(files["routes/dial-a-ride.json"])

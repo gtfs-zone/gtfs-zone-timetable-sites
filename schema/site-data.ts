@@ -462,6 +462,8 @@ export interface MapData extends DataFile<'map'> {
 export interface FeedFares extends DataFile<'fares'> {
   v1?: FaresV1;
   v2?: FaresV2;
+  /** Every route_id of the feed (routes without trips too) to [agency_id, network_id]. */
+  routes?: Record<string, [agency: string, network: string]>;
   error?: string;
 }
 
