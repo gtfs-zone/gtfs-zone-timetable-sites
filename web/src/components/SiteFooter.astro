@@ -1,0 +1,34 @@
+---
+// A site page's credits: who published the feed, its download link and
+// license, the catalogs listing it, and the root.
+import { escapeHtml, Html, type Text } from '../i18n';
+import type { DataSource } from '../views/site';
+
+interface Props {
+  text: Text;
+  source: DataSource;
+  /** `../` up to the bucket root. */
+  root: string;
+}
+
+const { text, source, root } = Astro.props;
+const { t } = text;
+const link = (href: string, label: string, rel = 'noopener') =>
+  `<a class="link" href="${escapeHtml(href)}" target="_blank" rel="${rel}">${escapeHtml(label)}</a>`;
+const publisher = source.publisherUrl ? link(source.publisherUrl, source.publisher) : escapeHtml(source.publisher);
+const feed = source.downloadUrl ? ` (${link(source.downloadUrl, t('footer.feed'), 'nofollow noopener')})` : '';
+const licenses = source.licenses
+  .map((url, i) =>
+    link(url, source.licenses.length > 1 ? t('footer.license_n', { n: i + 1 }) : t('footer.publisher_license')),
+  )
+  .join(', ');
+const terms = source.licenses.length
+  ? text.tHtml('footer.licensed', { licenses: new Html(licenses) })
+  : escapeHtml(t('footer.publisher_terms'));
+const catalogs = source.catalogLinks
+  .map((url) => link(url, url.includes('transit.land') ? 'Transitland' : t('footer.mobility_database')))
+  .join(', ');
+---
+<p set:html={text.tHtml('footer.source', { publisher: new Html(publisher), feed: new Html(feed), terms: new Html(terms) })} />
+{catalogs && <p set:html={text.tHtml('footer.listed', { catalogs: new Html(catalogs) })} />}
+<p><a class="link" href={root || '/'}>sites.gtfs.zone</a></p>

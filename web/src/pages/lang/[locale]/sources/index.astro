@@ -1,0 +1,11 @@
+---
+import SourcesPage from '../../../../components/SourcesPage.astro';
+import { FALLBACK, type UiLocale, UI_LOCALES } from '../../../../i18n';
+
+export function getStaticPaths() {
+  return UI_LOCALES.filter((locale) => locale !== FALLBACK).map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale as UiLocale;
+---
+<SourcesPage locale={locale} />

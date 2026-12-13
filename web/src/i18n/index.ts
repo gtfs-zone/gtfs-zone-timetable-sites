@@ -61,6 +61,8 @@ export interface Text {
   t: (key: Key, vars?: Vars) => string;
   /** The message as HTML: its text and plain values escaped, `Html` values kept. */
   tHtml: (key: Key, vars?: Record<string, string | number | Html>) => string;
+  /** A plural message in the form for `n`, its `{count}` filled from `vars` like any value. */
+  tn: (key: Key, n: number, vars: Vars) => string;
 }
 
 export function text(locale: UiLocale): Text {
@@ -88,7 +90,14 @@ export function text(locale: UiLocale): Text {
     );
     return fill(dropPeriods(template, { ...plain, ...marked }), { ...escaped, ...marked }, locale);
   };
-  return { locale, t, tHtml };
+  const strings = (locale === FALLBACK ? en : TRANSLATIONS[locale as keyof typeof TRANSLATIONS]) as Record<string, string | undefined>;
+  const tn = (key: Key, n: number, vars: Vars): string => {
+    const name = `${key}_${new Intl.PluralRules(locale).select(n)}`;
+    const english = en as Record<string, string | undefined>;
+    const template = strings[name] ?? english[name] ?? strings[`${key}_other`] ?? english[`${key}_other`] ?? key;
+    return fill(dropPeriods(template, vars), vars, locale);
+  };
+  return { locale, t, tHtml, tn };
 }
 
 function fill(template: string, vars: Vars | undefined, locale: string): string {

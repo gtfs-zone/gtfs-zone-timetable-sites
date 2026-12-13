@@ -1,0 +1,161 @@
+---
+// The sources page in one UI language: what each catalog adds, which catalogs
+// list a feed and how far those feeds get, and what became of every entry
+// each catalog lists, from sources.json.
+import logo from '../assets/logo.svg';
+import { sourcesData } from '../data';
+import { escapeHtml, Html, type Key, longDate, text, type UiLocale, UI_LOCALES } from '../i18n';
+import Base from '../layouts/Base.astro';
+import { BASE_URL, picker, ROOT_PATHS, ROOT_TITLE, upToRoot } from '../paths';
+import { DATA_SCHEMA } from '../../../schema/site-data';
+import { GROUPS, LEVELS, sourcesView } from '../views/sources';
+import CatalogFooter from './CatalogFooter.astro';
+
+interface Props {
+  locale: UiLocale;
+}
+
+const { locale } = Astro.props;
+const page = text(locale);
+const { t, tn } = page;
+// Without sources.json (a local build), the page is empty.
+const stats = sourcesView(
+  sourcesData() ?? { schema: DATA_SCHEMA, kind: 'sources', generated: null, feeds: 0, catalogs: {}, listings: [] },
+);
+const paths = Object.fromEntries(UI_LOCALES.map((code) => [code, `${ROOT_PATHS[code]}sources/`])) as Record<UiLocale, string>;
+const path = paths[locale];
+const root = upToRoot(path);
+const url = `${BASE_URL}/${path}`;
+const home = ROOT_PATHS[locale];
+const percent = (value: number) => new Intl.NumberFormat(locale, { style: 'percent' }).format(value);
+const reach = (k: number) => (k === 1 ? t('sources.reach_only') : t('sources.reach', { count: k }));
+const level = (key: string) => t(`sources.level.${key}` as Key);
+const group = (key: string) => t(`sources.group.${key}` as Key);
+const reason = (key: string, spec: string) => t(`sources.reason.${key}` as Key, { spec });
+const asOf = stats.generated
+  ? page.tHtml('sources.as_of', { date: new Html(`<time datetime="${stats.generated}">${escapeHtml(longDate(stats.generated, locale))}</time>`) })
+  : '';
+const rules = new Html(
+  `<a class="link" href="https://github.com/gtfs-zone/gtfs-zone-feed-catalog/blob/main/docs/architecture.md#logical-feeds" target="_blank" rel="noopener">${escapeHtml(t('sources.feed_rules'))}</a>`,
+);
+const sourceStats = new Html(
+  '<a class="link" href="https://data.gtfs.zone/source-stats.json" target="_blank" rel="noopener">source-stats.json</a>',
+);
+---
+<Base
+  text={page}
+  title={`${t('sources.title')} - ${ROOT_TITLE}`}
+  description={t('sources.description')}
+  canonical={url}
+  languages={picker(paths, root, locale)}
+  trail={[{ name: ROOT_TITLE, path: home }, { name: t('sources.title'), path }]}
+  noindex
+>
+<a slot="brand" class="btn btn-ghost h-auto min-h-11 gap-3 py-2" href={`${root}${home}`}>
+<img class="w-8 rounded-lg" src={logo.src} alt="">
+<span class="text-xl font-bold"><span class="text-primary">sites</span>.gtfs.zone</span>
+</a>
+<h1 class="text-3xl font-bold">{t('sources.title')}</h1>
+<p set:html={[escapeHtml(t('sources.intro', { count: stats.feeds })), asOf].filter(Boolean).join(' ')} />
+<p set:html={page.tHtml('sources.feed_definition', { link: rules })} />
+{stats.reach.length > 0 && (
+<section class="viz flex flex-col gap-3">
+<h2 class="text-xl font-semibold">{t('sources.adds_title')}</h2>
+<p class="text-sm text-base-content/70">{t('sources.adds_note')}</p>
+<div class="rounded-box bg-base-100 p-4 shadow-sm">
+<div class="viz-chart viz-reach">
+{stats.reach.map((row) => (
+<div class="viz-row">
+<span class="viz-label">{row.name.name}</span>
+<span class="viz-bar">{row.segments.map((seg, i) => (
+<span class:list={['viz-seg', { last: i === row.segments.length - 1 }]} style={`width:${seg.width}%;background:var(--reach-${seg.catalogs})`} tabindex="0"><span class="viz-tip" role="tooltip"><b>{row.name.name}</b><br>{tn('sources.reach_tip', row.total, { count: seg.feeds, total: row.total, share: percent(seg.feeds / row.total) })}<br>{reach(seg.catalogs)}</span></span>
+))}</span>
+<span class="viz-total">{row.total.toLocaleString(locale)}</span>
+</div>
+))}
+</div>
+<ul class="viz-legend">
+{stats.order.map((_, i) => <li><span class="viz-swatch" style={`background:var(--reach-${i + 1})`}></span>{reach(i + 1)}</li>)}
+</ul>
+</div>
+</section>
+)}
+{stats.listings.length > 0 && (
+<section class="viz flex flex-col gap-3">
+<h2 class="text-xl font-semibold">{t('sources.listed_title')}</h2>
+<p class="text-sm text-base-content/70">{t('sources.listed_note')}</p>
+<ul class="list-disc pl-6 text-sm">
+{LEVELS.map((key) => (
+<li><span class="viz-swatch" style={`background:var(--level-${key})`}></span><b>{level(key)}</b>: {t(`sources.level_note.${key}` as Key)}</li>
+))}
+</ul>
+<div class="rounded-box bg-base-100 p-4 shadow-sm">
+<div class="viz-chart viz-listings" style={`--columns:${stats.order.length}`}>
+<div class="viz-row viz-head">{stats.order.map((catalog) => <abbr class="viz-dot-head" title={catalog.name}>{catalog.short}</abbr>)}<span></span><span></span></div>
+{stats.listings.map((row) => (
+<div class="viz-row">
+{row.listed.map((on) => <span class:list={['viz-dot', { on }]}></span>)}
+<span class="viz-bar" tabindex="0">{row.levels.map((lv, i) => (
+<span class:list={['viz-seg', { last: i === row.levels.length - 1 }]} style={`width:${lv.width}%;background:var(--level-${lv.key})`}></span>
+))}<span class="viz-tip" role="tooltip"><b>{row.catalogs.map((c) => c.name).join(', ')}</b><br>{t('sources.listed_tip', { count: row.feeds, share: percent(row.current) })}<span class="viz-tip-levels">{row.levels.map((lv) => (
+<Fragment><span><span class="viz-swatch" style={`background:var(--level-${lv.key})`}></span>{level(lv.key)}</span><span>{lv.feeds.toLocaleString(locale)}</span></Fragment>
+))}</span></span></span>
+<span class="viz-total">{row.feeds.toLocaleString(locale)}</span>
+</div>
+))}
+</div>
+<p class="mt-2 text-sm text-base-content/70">{stats.order.map((catalog) => `${catalog.short}: ${catalog.name}`).join(', ')}</p>
+</div>
+</section>
+)}
+{stats.accounting.length > 0 && (
+<section class="viz flex flex-col gap-3">
+<h2 class="text-xl font-semibold">{t('sources.accounted_title')}</h2>
+<p class="text-sm text-base-content/70">{t('sources.accounted_note')}</p>
+<ul class="list-disc pl-6 text-sm">
+{GROUPS.map((key) => (
+<li><span class="viz-swatch" style={`background:var(--entry-${key})`}></span><b>{group(key)}</b>: {t(`sources.group_note.${key}` as Key)}</li>
+))}
+</ul>
+<div class="rounded-box bg-base-100 p-4 shadow-sm">
+<div class="viz-chart viz-reach">
+{stats.accounting.map((row) => (
+<div class="viz-row">
+<span class="viz-label">{row.name.name}</span>
+<span class="viz-bar">{row.segments.map((seg, i) => {
+  const reasons = row.reasons.filter((r) => r.group === seg.key);
+  return (
+<span class:list={['viz-seg', { last: i === row.segments.length - 1 }]} style={`width:${seg.width}%;background:var(--entry-${seg.key})`} tabindex="0"><span class="viz-tip" role="tooltip"><b>{row.name.name}: {group(seg.key)}</b><br>{tn('sources.accounted_tip', row.read, { count: seg.entries, total: row.read, share: percent(seg.entries / row.read) })}{reasons.length > 0 && (
+<span class="viz-tip-levels">{reasons.map((r) => <Fragment><span>{reason(r.key, r.spec)}</span><span>{r.entries.toLocaleString(locale)}</span></Fragment>)}</span>
+)}</span></span>
+  );
+})}</span>
+<span class="viz-total">{row.read.toLocaleString(locale)}</span>
+</div>
+))}
+</div>
+<details class="mt-2 text-sm">
+<summary class="cursor-pointer">{t('sources.accounted_table')}</summary>
+<table class="table table-sm mt-2">
+<thead><tr><th>{t('sources.col.catalog')}</th><th>{t('sources.col.reason')}</th><th class="text-right">{t('sources.col.entries')}</th></tr></thead>
+<tbody>
+{stats.accounting.map((row) => (
+<Fragment>
+<tr><th rowspan={row.reasons.length + 2}>{row.name.name}</th><td>{t('sources.col.listed')}</td><td class="text-right">{row.read.toLocaleString(locale)}</td></tr>
+<tr><td><span class="viz-swatch" style="background:var(--entry-kept)"></span>{group('kept')}</td><td class="text-right">{(row.segments.find((seg) => seg.key === 'kept')?.entries ?? 0).toLocaleString(locale)}</td></tr>
+{row.reasons.map((r) => (
+<tr><td><span class="viz-swatch" style={`background:var(--entry-${r.group})`}></span>{reason(r.key, r.spec)}</td><td class="text-right">{r.entries.toLocaleString(locale)}</td></tr>
+))}
+</Fragment>
+))}
+</tbody>
+</table>
+</details>
+</div>
+</section>
+)}
+<Fragment slot="footer">
+<p set:html={page.tHtml('sources.data', { link: sourceStats })} />
+<CatalogFooter text={page} />
+</Fragment>
+</Base>

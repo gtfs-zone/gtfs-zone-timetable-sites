@@ -1,0 +1,178 @@
+{
+ "fares": {
+  "kind": "fares",
+  "routes": {
+   "R1": [
+    "a",
+    ""
+   ],
+   "R2": [
+    "a",
+    ""
+   ],
+   "X": [
+    "a",
+    ""
+   ]
+  },
+  "schema": 1,
+  "v1": {
+   "attributes": [
+    {
+     "agency": "a",
+     "currency": "USD",
+     "id": "local",
+     "payment": 0,
+     "price": "1.25",
+     "transferDuration": null,
+     "transfers": 0
+    },
+    {
+     "agency": "a",
+     "currency": "USD",
+     "id": "express",
+     "payment": 0,
+     "price": "2.00",
+     "transferDuration": 3600,
+     "transfers": 1
+    }
+   ],
+   "rules": [
+    [
+     "local",
+     "R1",
+     "",
+     "",
+     ""
+    ],
+    [
+     "local",
+     "R2",
+     "",
+     "",
+     ""
+    ],
+    [
+     "express",
+     "X",
+     "",
+     "",
+     ""
+    ]
+   ]
+  }
+ },
+ "summary": {
+  "agencies": [
+   {
+    "id": "a",
+    "lang": "",
+    "name": "Test Transit",
+    "phone": "",
+    "routes": 3,
+    "timezone": "America/New_York",
+    "url": "https://example.org"
+   }
+  ],
+  "counts": {
+   "routes": 3,
+   "stops": 3,
+   "trips": 3
+  },
+  "fares": {
+   "v1": true,
+   "v2": false
+  },
+  "feedInfo": null,
+  "kind": "summary",
+  "languages": {
+   "default": "en",
+   "offered": [
+    "en"
+   ],
+   "readings": [],
+   "unknown": []
+  },
+  "lines": "stops",
+  "place": {
+   "country": "United States",
+   "countryCode": "US",
+   "lat": null,
+   "locality": null,
+   "lon": null,
+   "region": null
+  },
+  "routes": [
+   {
+    "agency": "a",
+    "color": null,
+    "desc": "",
+    "ids": [
+     "R1"
+    ],
+    "key": "1",
+    "longName": "Main Street",
+    "service": {
+     "end": "2026-12-31",
+     "start": "2026-01-01"
+    },
+    "shortName": "1",
+    "sortOrder": null,
+    "stops": 2,
+    "textColor": null,
+    "trips": 1,
+    "type": 3,
+    "url": ""
+   },
+   {
+    "agency": "a",
+    "color": null,
+    "desc": "",
+    "ids": [
+     "R2"
+    ],
+    "key": "2",
+    "longName": "Harbor",
+    "service": {
+     "end": "2026-12-31",
+     "start": "2026-01-01"
+    },
+    "shortName": "2",
+    "sortOrder": null,
+    "stops": 2,
+    "textColor": null,
+    "trips": 1,
+    "type": 3,
+    "url": ""
+   },
+   {
+    "agency": "a",
+    "color": null,
+    "desc": "",
+    "ids": [
+     "X"
+    ],
+    "key": "x",
+    "longName": "Express",
+    "service": {
+     "end": "2026-12-31",
+     "start": "2026-01-01"
+    },
+    "shortName": "X",
+    "sortOrder": null,
+    "stops": 2,
+    "textColor": null,
+    "trips": 1,
+    "type": 3,
+    "url": ""
+   }
+  ],
+  "schema": 1,
+  "service": {
+   "end": "2026-12-31",
+   "start": "2026-01-01"
+  },
+  "sha256": "8102cf6a84134c67f74b348a38daab10cfd142421ced2c6fb26de109ff965e9b",
+  "slug": "fares-flat-v1"
+ }
+}

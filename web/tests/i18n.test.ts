@@ -36,6 +36,11 @@ describe('text', () => {
     expect(text('pl').t('country.routes', { count: 3 })).toBe('3 linie');
   });
 
+  it('picks a plural form by another number than the count shown', () => {
+    expect(text('en').tn('sources.reach_tip', 1, { count: 1, total: 1, share: '100%' })).toBe('1 of its 1 feed (100%)');
+    expect(text('pl').tn('sources.reach_tip', 5, { count: 1, total: 5, share: '20%' })).toBe('1 z 5 feedów (20%)');
+  });
+
   it('drops a period after a value that ends in one', () => {
     const { t } = text('en');
     expect(t('reason.http_error_detail', { detail: 'HTTP 404.' })).toBe('Download failed: HTTP 404.');

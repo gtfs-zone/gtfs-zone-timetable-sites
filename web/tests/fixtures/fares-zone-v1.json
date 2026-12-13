@@ -1,0 +1,181 @@
+{
+ "fares": {
+  "kind": "fares",
+  "routes": {
+   "L": [
+    "a",
+    ""
+   ]
+  },
+  "schema": 1,
+  "v1": {
+   "attributes": [
+    {
+     "agency": "",
+     "currency": "JPY",
+     "id": "near",
+     "payment": 0,
+     "price": "200",
+     "transferDuration": null,
+     "transfers": null
+    },
+    {
+     "agency": "",
+     "currency": "JPY",
+     "id": "near_ic",
+     "payment": 1,
+     "price": "190",
+     "transferDuration": null,
+     "transfers": null
+    },
+    {
+     "agency": "",
+     "currency": "JPY",
+     "id": "far",
+     "payment": 0,
+     "price": "300",
+     "transferDuration": null,
+     "transfers": null
+    },
+    {
+     "agency": "",
+     "currency": "JPY",
+     "id": "far_ic",
+     "payment": 1,
+     "price": "280",
+     "transferDuration": null,
+     "transfers": null
+    }
+   ],
+   "rules": [
+    [
+     "near",
+     "",
+     "1",
+     "1",
+     ""
+    ],
+    [
+     "near_ic",
+     "",
+     "1",
+     "1",
+     ""
+    ],
+    [
+     "far",
+     "",
+     "1",
+     "2",
+     ""
+    ],
+    [
+     "far_ic",
+     "",
+     "1",
+     "2",
+     ""
+    ],
+    [
+     "far",
+     "",
+     "2",
+     "1",
+     ""
+    ],
+    [
+     "far_ic",
+     "",
+     "2",
+     "1",
+     ""
+    ],
+    [
+     "near",
+     "",
+     "2",
+     "2",
+     ""
+    ],
+    [
+     "near_ic",
+     "",
+     "2",
+     "2",
+     ""
+    ]
+   ]
+  }
+ },
+ "summary": {
+  "agencies": [
+   {
+    "id": "a",
+    "lang": "",
+    "name": "Test Transit",
+    "phone": "",
+    "routes": 1,
+    "timezone": "America/New_York",
+    "url": "https://example.org"
+   }
+  ],
+  "counts": {
+   "routes": 1,
+   "stops": 3,
+   "trips": 1
+  },
+  "fares": {
+   "v1": true,
+   "v2": false
+  },
+  "feedInfo": null,
+  "kind": "summary",
+  "languages": {
+   "default": "en",
+   "offered": [
+    "en"
+   ],
+   "readings": [],
+   "unknown": []
+  },
+  "lines": "stops",
+  "place": {
+   "country": "United States",
+   "countryCode": "US",
+   "lat": null,
+   "locality": null,
+   "lon": null,
+   "region": null
+  },
+  "routes": [
+   {
+    "agency": "a",
+    "color": null,
+    "desc": "",
+    "ids": [
+     "L"
+    ],
+    "key": "line",
+    "longName": "Line",
+    "service": {
+     "end": "2026-12-31",
+     "start": "2026-01-01"
+    },
+    "shortName": "",
+    "sortOrder": null,
+    "stops": 3,
+    "textColor": null,
+    "trips": 1,
+    "type": 1,
+    "url": ""
+   }
+  ],
+  "schema": 1,
+  "service": {
+   "end": "2026-12-31",
+   "start": "2026-01-01"
+  },
+  "sha256": "45e6b920a97104fbf16cb593de7e2bba666d718fca758b3c4a4b295cab81ec79",
+  "slug": "fares-zone-v1"
+ }
+}

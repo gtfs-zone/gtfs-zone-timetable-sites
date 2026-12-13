@@ -22,14 +22,16 @@ interface Props {
   /** The header's title link, when the page has no brand slot. */
   siteTitle?: string;
   home?: string;
+  /** `<html lang>` when it is not the UI language: a page set's feed language. */
+  lang?: string;
 }
 
-const { text, title, description, canonical, languages = [], trail = [], jsonld, noindex = false, siteTitle = '', home = './' } = Astro.props;
+const { text, title, description, canonical, languages = [], trail = [], jsonld, noindex = false, siteTitle = '', home = './', lang } = Astro.props;
 const { t, locale } = text;
 const ld = jsonldScript(trail, jsonld);
 ---
 <!doctype html>
-<html lang={locale}>
+<html lang={lang ?? locale}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -85,7 +87,7 @@ const ld = jsonldScript(trail, jsonld);
 )}
 {languages.length > 0 && (
 <details class="dropdown dropdown-end shrink-0">
-<summary class="btn btn-ghost h-11 min-h-11 gap-1 px-2" title={t('nav.language')} aria-label={t('nav.language')}><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span class="text-sm uppercase">{locale}</span></summary>
+<summary class="btn btn-ghost h-11 min-h-11 gap-1 px-2" title={t('nav.language')} aria-label={t('nav.language')}><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span class="text-sm uppercase">{lang ?? locale}</span></summary>
 <ul class="dropdown-content z-10 mt-1 w-48 rounded-box bg-base-100 p-2 shadow">
 {languages.map((alt) => (
 <li><a class:list={['flex min-h-11 items-center rounded-field px-3 hover:bg-base-200', { 'font-semibold': alt.current }]} href={alt.href} lang={alt.code} hreflang={alt.code} aria-current={alt.current ? 'page' : undefined}>{alt.name}</a></li>

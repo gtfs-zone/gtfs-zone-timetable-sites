@@ -1,0 +1,264 @@
+{
+ "fares": {
+  "kind": "fares",
+  "routes": {
+   "B1": [
+    "a",
+    "bus"
+   ],
+   "CR": [
+    "a",
+    "rail"
+   ]
+  },
+  "schema": 1,
+  "v2": {
+   "areas": {
+    "z1": "Zone 1",
+    "z2": ""
+   },
+   "legRules": [
+    [
+     "leg_bus",
+     "bus",
+     "",
+     "",
+     "any",
+     "",
+     "bus",
+     null,
+     0
+    ],
+    [
+     "leg_rail",
+     "rail",
+     "z1",
+     "z1",
+     "",
+     "",
+     "rail_1",
+     0,
+     0
+    ],
+    [
+     "leg_rail",
+     "rail",
+     "z1",
+     "z2",
+     "",
+     "",
+     "rail_2",
+     0,
+     0
+    ],
+    [
+     "leg_rail",
+     "rail",
+     "z1",
+     "",
+     "peak",
+     "",
+     "rail_peak",
+     1,
+     0
+    ],
+    [
+     "leg_bus_transfer",
+     "bus",
+     "",
+     "",
+     "",
+     "",
+     "rail_1",
+     null,
+     1
+    ]
+   ],
+   "media": {
+    "card": [
+     "Smart card",
+     2
+    ],
+    "cash": [
+     "Cash",
+     0
+    ]
+   },
+   "networks": {
+    "bus": "Local Bus",
+    "rail": "Commuter Rail"
+   },
+   "products": {
+    "bus": [
+     [
+      "Bus fare",
+      "cash",
+      "2.00",
+      "USD"
+     ],
+     [
+      "Bus fare",
+      "card",
+      "1.70",
+      "USD"
+     ]
+    ],
+    "rail_1": [
+     [
+      "Zone 1 rail fare",
+      "card",
+      "2.40",
+      "USD"
+     ]
+    ],
+    "rail_2": [
+     [
+      "Zone 2 rail fare",
+      "card",
+      "3.70",
+      "USD"
+     ]
+    ],
+    "rail_peak": [
+     [
+      "Peak rail fare",
+      "card",
+      "4.25",
+      "USD"
+     ]
+    ]
+   },
+   "stopAreas": {},
+   "timeframes": {
+    "any": [
+     [
+      null,
+      null,
+      "DAILY"
+     ]
+    ],
+    "peak": [
+     [
+      25200,
+      32400,
+      "DAILY"
+     ]
+    ]
+   },
+   "transferRules": [
+    [
+     "leg_bus",
+     "leg_rail",
+     null,
+     7200,
+     1,
+     0,
+     ""
+    ],
+    [
+     "leg_bus",
+     "leg_bus",
+     -1,
+     null,
+     null,
+     1,
+     "bus"
+    ]
+   ]
+  }
+ },
+ "summary": {
+  "agencies": [
+   {
+    "id": "a",
+    "lang": "",
+    "name": "Test Transit",
+    "phone": "",
+    "routes": 2,
+    "timezone": "America/New_York",
+    "url": "https://example.org"
+   }
+  ],
+  "counts": {
+   "routes": 2,
+   "stops": 3,
+   "trips": 2
+  },
+  "fares": {
+   "v1": false,
+   "v2": true
+  },
+  "feedInfo": null,
+  "kind": "summary",
+  "languages": {
+   "default": "en",
+   "offered": [
+    "en"
+   ],
+   "readings": [],
+   "unknown": []
+  },
+  "lines": "stops",
+  "place": {
+   "country": "United States",
+   "countryCode": "US",
+   "lat": null,
+   "locality": null,
+   "lon": null,
+   "region": null
+  },
+  "routes": [
+   {
+    "agency": "a",
+    "color": null,
+    "desc": "",
+    "ids": [
+     "B1"
+    ],
+    "key": "1",
+    "longName": "Crosstown",
+    "network": "bus",
+    "service": {
+     "end": "2026-12-31",
+     "start": "2026-01-01"
+    },
+    "shortName": "1",
+    "sortOrder": null,
+    "stops": 2,
+    "textColor": null,
+    "trips": 1,
+    "type": 3,
+    "url": ""
+   },
+   {
+    "agency": "a",
+    "color": null,
+    "desc": "",
+    "ids": [
+     "CR"
+    ],
+    "key": "commuter-rail",
+    "longName": "Commuter Rail",
+    "network": "rail",
+    "service": {
+     "end": "2026-12-31",
+     "start": "2026-01-01"
+    },
+    "shortName": "",
+    "sortOrder": null,
+    "stops": 3,
+    "textColor": null,
+    "trips": 1,
+    "type": 2,
+    "url": ""
+   }
+  ],
+  "schema": 1,
+  "service": {
+   "end": "2026-12-31",
+   "start": "2026-01-01"
+  },
+  "sha256": "8fc4c63bb5818b4436394767e4a056945767b9fcca58ba555b215c3754b12025",
+  "slug": "fares-v2"
+ }
+}

@@ -43,8 +43,9 @@ uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a si
 
 An Astro project that renders pages from site data (`docs/frontend-rewrite.md`),
 not yet published. It needs Node 22.23.4 or later. It reads `_data/` from
-`web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages, and
-`<slug>/` per site.
+`web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages,
+`sources.json` for the sources page, `redirects.json` for old slugs' redirect
+pages, and `<slug>/` per site (its fares pages from `fares.json`).
 
 ```bash
 pnpm install
