@@ -658,6 +658,7 @@ def publish_root(
         catalog,
         slugs,
         sources,
+        redirects,
     )
     keys = store.list_keys()
     old_pages: dict[str, set[str]] = {old: set() for old in redirects or {}}

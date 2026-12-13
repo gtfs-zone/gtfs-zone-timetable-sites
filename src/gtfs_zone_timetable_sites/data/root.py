@@ -5,6 +5,7 @@ boundaries, and nothing depends on the build date: a site's status (expired,
 expiring) is set in the browser from its service dates. No I/O."""
 
 import re
+from collections.abc import Collection, Mapping
 
 from anyascii import anyascii
 
@@ -153,3 +154,40 @@ def root_data(
             entry["boundaries"] = credits
         countries.append(entry)
     return data_file("root", countries=countries, counts=counts)
+
+
+def alias_paths(languages: list[str], pages: Collection[str]) -> list[str]:
+    """A site's feed and fares page directories ("" for the default feed
+    page) among its page paths, one set per page-set language; the feed page
+    alone without page paths."""
+    prefixes = ["", *(f"{code.lower()}/" for code in languages[1:])]
+    wanted = {
+        f"{p}{page}index.html": f"{p}{page}"
+        for p in prefixes
+        for page in ("", "fares/")
+    }
+    return sorted(wanted[path] for path in pages if path in wanted) or [""]
+
+
+def redirects_data(
+    redirects: Mapping[str, str],
+    summaries: list[dict],
+    pages: Mapping[str, Collection[str]],
+) -> bytes:
+    """redirects.json from {old slug: current slug}: each old slug's current
+    slug and the page directories under it to redirect, from the current
+    site's site.json summary and page paths."""
+    by_slug = {s["slug"]: s for s in summaries}
+    return data_file(
+        "redirects",
+        aliases={
+            old: {
+                "to": new,
+                "paths": alias_paths(
+                    (by_slug.get(new) or {}).get("languages") or [],
+                    pages.get(new) or (),
+                ),
+            }
+            for old, new in redirects.items()
+        },
+    )

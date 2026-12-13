@@ -5,7 +5,8 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from gtfs_zone_timetable_sites.build import build_root
-from gtfs_zone_timetable_sites.data.root import root_data
+from gtfs_zone_timetable_sites.data.root import redirects_data, root_data
+from gtfs_zone_timetable_sites.data.sources import sources_data
 
 ROOT = Path(__file__).parent.parent
 VALIDATOR = Draft202012Validator(
@@ -94,3 +95,77 @@ def test_build_root_writes_root_data_whatever_the_date():
     assert first["_data/root.json"] == later["_data/root.json"]
     doc = json.loads(first["_data/root.json"])
     assert doc["counts"] == {"noLine": 0, "stopLinesOnly": 0, "noPlace": 0}
+
+
+SOURCE_STATS = {
+    "generated_at": "2026-11-23T13:10:29+00:00",
+    "catalogs": {
+        "ntd": {"feeds": 2, "read": 5, "kept": 3, "excluded": {"noUrl": 2}},
+        "mobilitydatabase": {"feeds": 4, "bytes": 10, "excluded": {}},
+    },
+    "listings": [
+        {"catalogs": ["mobilitydatabase", "ntd"], "feeds": 1, "levels": {"current": 1}},
+        {"catalogs": ["mobilitydatabase"], "feeds": 4, "levels": {"neverUp": 4}},
+    ],
+    "duplication": {"feeds": 5, "multiEntry": 1},
+    "pairs": [],
+}
+
+
+def test_sources_data_keeps_what_the_sources_page_shows():
+    doc = json.loads(sources_data(SOURCE_STATS))
+    VALIDATOR.validate(doc)
+    assert doc["generated"] == "2026-11-23"
+    assert doc["feeds"] == 5
+    assert doc["catalogs"] == {
+        "ntd": {"feeds": 2, "read": 5, "kept": 3, "excluded": {"noUrl": 2}},
+        "mobilitydatabase": {"feeds": 4},
+    }
+    assert doc["listings"][1] == {
+        "catalogs": ["mobilitydatabase"],
+        "feeds": 4,
+        "levels": {"neverUp": 4},
+    }
+    empty = json.loads(sources_data({}))
+    VALIDATOR.validate(empty)
+    assert (empty["generated"], empty["catalogs"], empty["listings"]) == (None, {}, [])
+
+
+def test_redirects_data_lists_feed_and_fares_pages_per_page_set():
+    pages = {
+        "a": [
+            "index.html",
+            "fr/index.html",
+            "fares/index.html",
+            "fr/fares/index.html",
+            "route-1/index.html",
+            "fr/route-1/index.html",
+        ],
+        "c": ["index.html"],
+    }
+    doc = json.loads(
+        redirects_data({"old-a": "a", "old-c": "c", "old-n": "n"}, SUMMARIES, pages)
+    )
+    VALIDATOR.validate(doc)
+    assert doc["aliases"] == {
+        "old-a": {"to": "a", "paths": ["", "fares/", "fr/", "fr/fares/"]},
+        "old-c": {"to": "c", "paths": [""]},
+        # A site with no page paths yet has its feed page.
+        "old-n": {"to": "n", "paths": [""]},
+    }
+
+
+def test_build_root_writes_sources_and_redirects_data():
+    files = build_root(
+        SUMMARIES,
+        date(2026, 3, 2),
+        pages={"a": {"index.html": "2026-03-01"}},
+        sources=SOURCE_STATS,
+        redirects={"old-a": "a"},
+    )
+    assert files["_data/sources.json"] == sources_data(SOURCE_STATS)
+    redirects = json.loads(files["_data/redirects.json"])
+    assert redirects["aliases"] == {"old-a": {"to": "a", "paths": [""]}}
+    bare = build_root(SUMMARIES, date(2026, 3, 2))
+    assert "_data/sources.json" not in bare
+    assert json.loads(bare["_data/redirects.json"])["aliases"] == {}

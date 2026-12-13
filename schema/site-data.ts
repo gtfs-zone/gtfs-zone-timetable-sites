@@ -42,7 +42,16 @@ export type ServiceRule = [
 export type Translations = Record<string, Record<string, Record<string, string>>>;
 
 /** A file's place in `_data/<slug>/`, as `kind`. */
-export type DataKind = 'index' | 'summary' | 'catalog' | 'route' | 'map' | 'fares' | 'root';
+export type DataKind =
+  | 'index'
+  | 'summary'
+  | 'catalog'
+  | 'route'
+  | 'map'
+  | 'fares'
+  | 'root'
+  | 'sources'
+  | 'redirects';
 
 interface DataFile<K extends DataKind> {
   schema: typeof DATA_SCHEMA;
@@ -515,4 +524,51 @@ export interface RootData extends DataFile<'root'> {
   counts: { noLine: number; stopLinesOnly: number; noPlace: number };
 }
 
-export type SiteDataFile = DataIndex | FeedSummary | CatalogView | RouteData | MapData | FeedFares | RootData;
+// _data/sources.json
+
+/** A catalog's counts in source-stats.json. */
+export interface SourceCatalog {
+  feeds: number;
+  /** Entries read, kept, and left out by reason (`spec:<spec>` for another spec's data). */
+  read?: number;
+  kept?: number;
+  excluded?: Record<string, number>;
+}
+
+/** The feeds a combination of catalogs lists, by the first level they do not pass. */
+export interface SourceListing {
+  catalogs: string[];
+  feeds: number;
+  levels: Record<string, number>;
+}
+
+/** What the sources page shows from feed-catalog's source-stats.json. */
+export interface SourcesData extends DataFile<'sources'> {
+  /** The date source-stats.json was made. */
+  generated: IsoDate | null;
+  feeds: number;
+  catalogs: Record<string, SourceCatalog>;
+  listings: SourceListing[];
+}
+
+// _data/redirects.json
+
+/** Old slugs that redirect to a current site. */
+export interface RedirectsData extends DataFile<'redirects'> {
+  /**
+   * Old slug to its current slug and the page directories under it to
+   * redirect: "" for the feed page, then `<lang>/`, `fares/`, `<lang>/fares/`.
+   */
+  aliases: Record<string, { to: string; paths: string[] }>;
+}
+
+export type SiteDataFile =
+  | DataIndex
+  | FeedSummary
+  | CatalogView
+  | RouteData
+  | MapData
+  | FeedFares
+  | RootData
+  | SourcesData
+  | RedirectsData;

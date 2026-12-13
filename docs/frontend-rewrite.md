@@ -335,6 +335,12 @@ their catalog name only; pages name them with `Intl.DisplayNames`. Rows are
 ordered available first, then by title; expired, expiring and stale are set
 in the browser from the service dates and outcome.
 
+The root step also writes `_data/sources.json` (`SourcesData`), the parts of
+feed-catalog's `source-stats.json` the sources page shows (its date, feed
+count, each catalog's counts and the listings), and `_data/redirects.json`
+(`RedirectsData`), each old slug with its current slug and the feed and
+fares page directories of that site to redirect.
+
 `index.json` lists every file with its sha256 and `hash`, the sha256 of
 the sorted `path sha256` lines: the site's **data hash**. The writer is
 deterministic (stable order, no timestamps), so a rerun on the same input

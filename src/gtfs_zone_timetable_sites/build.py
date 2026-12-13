@@ -27,6 +27,7 @@ from gtfs_zone_timetable_sites.data.lines import feed_lines, lines_kind, shape_p
 from gtfs_zone_timetable_sites.data.root import (
     OTHER,
     country_key,
+    redirects_data,
     root_data,
     subdivision_groups,
 )
@@ -41,6 +42,7 @@ from gtfs_zone_timetable_sites.data.routes import (
     route_slugs,
     tidy,
 )
+from gtfs_zone_timetable_sites.data.sources import sources_data
 from gtfs_zone_timetable_sites.facts import feed_facts
 from gtfs_zone_timetable_sites.fares import (
     NoFares,
@@ -1258,6 +1260,7 @@ def build_root(
     catalog: dict | None = None,
     slugs: dict[str, str] | None = None,
     sources: dict | None = None,
+    redirects: dict[str, str] | None = None,
 ) -> dict[str, bytes]:
     """The bucket root: an index of countries in each UI language (English at
     `/`, others at `/lang/<lang>/`), a page per country listing its sites in
@@ -1270,7 +1273,10 @@ def build_root(
     `catalog` data.gtfs.zone's search.json and `slugs` each feed id's slug,
     for the root search, and `sources` feed-catalog's source-stats.json for
     the sources page in each UI language (`sources/`, others at
-    `lang/<lang>/sources/`, noindex), linked from the root. A summary's
+    `lang/<lang>/sources/`, noindex), linked from the root, and as
+    `_data/sources.json`. `redirects` ({old slug: current slug}) goes in
+    `_data/redirects.json` with each current site's feed and fares pages. A
+    summary's
     `noindex` paths stay out of the sitemap, and a feed page's summary
     (`feed_only`) is not listed. No I/O."""
     outcomes = outcomes or {}
@@ -1319,10 +1325,13 @@ def build_root(
             {"feeds": feeds}, separators=(",", ":"), ensure_ascii=False
         ).encode(),
         "_data/root.json": root_data(summaries, outcomes, data_counts),
+        "_data/redirects.json": redirects_data(redirects or {}, summaries, pages or {}),
         "world.json": with_counts(
             world(), "key", {c["key"]: len(c["sites"]) for c in countries}
         ),
     }
+    if sources is not None:
+        files["_data/sources.json"] = sources_data(sources)
     for locale, groups in by_locale.items():
         path = root_paths[locale]
         root = "../" * path.count("/")
