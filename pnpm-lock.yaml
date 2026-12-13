@@ -38,6 +38,9 @@ importers:
       '@astrojs/check':
         specifier: 0.9.12
         version: 0.9.12(prettier@3.10.2)(typescript@5.9.3)
+      '@leeoniya/ufuzzy':
+        specifier: 1.0.19
+        version: 1.0.19
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.2(@types/node@22.20.8)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))

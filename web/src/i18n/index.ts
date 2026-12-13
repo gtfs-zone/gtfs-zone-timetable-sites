@@ -161,3 +161,33 @@ export function countryName(code: string, locale: UiLocale, fallback?: string): 
   }
   return fallback ?? upper;
 }
+
+type Catalog = Record<string, string>;
+
+/** A message's template in `locale`, else English. */
+function template(locale: UiLocale, key: string): string | undefined {
+  const own = locale === 'en' ? undefined : (TRANSLATIONS[locale] as Catalog)[key];
+  return own ?? (en as Catalog)[key];
+}
+
+/**
+ * The islands' strings in `locale` (islands/text.ts): plain keys as their
+ * template, plural keys as a template per CLDR category the locale uses.
+ */
+export function islandText(
+  locale: UiLocale,
+  keys: readonly string[],
+  plurals: readonly string[] = [],
+): Record<string, string | Record<string, string>> {
+  const categories = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
+  const out: Record<string, string | Record<string, string>> = {};
+  for (const key of keys) {
+    out[key] = template(locale, key) ?? key;
+  }
+  for (const key of plurals) {
+    out[key] = Object.fromEntries(
+      categories.map((c) => [c, template(locale, `${key}_${c}`) ?? template(locale, `${key}_other`) ?? key]),
+    );
+  }
+  return out;
+}

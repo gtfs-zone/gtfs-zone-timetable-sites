@@ -7,6 +7,8 @@ import { countryName, Html, text, type UiLocale } from '../i18n';
 import { BASE_URL, countryLanguages, countryPath, picker, ROOT_PATHS, ROOT_TITLE, upToRoot } from '../paths';
 import Base from '../layouts/Base.astro';
 import CatalogFooter from './CatalogFooter.astro';
+import IslandText from './IslandText.astro';
+import { ROOT_TEXT } from '../islands/keys';
 import { VERSION } from '../version';
 
 interface Props {
@@ -88,6 +90,8 @@ const naturalEarth = '<a class="link" href="https://www.naturalearthdata.com" ta
 </div>
 <button class="search-more btn self-center" type="button" hidden>{t('root.show_more')}</button>
 </div>
+<IslandText locale={locale} {...ROOT_TEXT} />
+<script>import '../islands/root';</script>
 <Fragment slot="footer">
 <p set:html={page.tHtml('root.country_pages', { links: new Html(links) })} />
 <p><a class="link" href={`${root}${path}sources/`}>{t('root.sources')}</a></p>

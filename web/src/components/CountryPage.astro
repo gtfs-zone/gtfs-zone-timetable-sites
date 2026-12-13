@@ -9,6 +9,8 @@ import { BASE_URL, countryLanguages, countryPath, picker, ROOT_PATHS, ROOT_TITLE
 import Base from '../layouts/Base.astro';
 import CatalogFooter from './CatalogFooter.astro';
 import FeedRow from './FeedRow.astro';
+import IslandText from './IslandText.astro';
+import { COUNTRY_TEXT } from '../islands/keys';
 
 interface Props {
   country: RootCountry;
@@ -81,6 +83,8 @@ const statusText = JSON.stringify({
 ))}
 <script type="application/json" id="status-text" set:html={statusText} />
 <script>import '../scripts/status';</script>
+<IslandText locale={locale} {...COUNTRY_TEXT} />
+<script>import '../islands/country';</script>
 <Fragment slot="footer">
 <CatalogFooter text={page} />
 {boundaries && (
