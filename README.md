@@ -180,7 +180,8 @@ and the route filter. Otherwise only `catalog.json` is made again. Files go
 up only when their sha256 differs from the stored `index.json`'s, which goes
 last. `_data/_shards/<nn>.json` keeps each site's skip key, source headers
 and last error; a site that failed on a stored zip is skipped until the zip
-changes. Its sensor `after_catalog_data` starts stopped.
+changes. Its sensor `after_catalog_data` starts stopped. The root step also
+writes `_data/root.json`, what the root and country pages list.
 
 ```bash
 uv sync --extra pipeline

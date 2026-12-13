@@ -3,13 +3,12 @@ it is unavailable."""
 
 from datetime import date
 
+from gtfs_zone_timetable_sites.data.root import UNUSABLE
 from gtfs_zone_timetable_sites.i18n import Locale, t
 from gtfs_zone_timetable_sites.pages import date_range
 
 # A site whose timetables end within this many days is marked as expiring.
 EXPIRING_DAYS = 14
-# Outcomes that are the feed's own fault, not a passing download problem.
-UNUSABLE = frozenset({"not_zip", "missing_files", "parse_error", "empty"})
 # Outcomes with their own `reason.<outcome>` text; others are `reason.error`.
 REASONS = frozenset(
     {"not_zip", "missing_files", "parse_error", "empty", "timeout", "memory"}

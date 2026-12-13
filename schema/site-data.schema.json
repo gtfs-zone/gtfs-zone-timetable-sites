@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/gtfs-zone/gtfs-zone-timetable-sites/blob/main/schema/site-data.schema.json",
   "title": "gtfs.zone site data, DATA_SCHEMA 1",
-  "description": "A file under _data/<slug>/ in the sites bucket, told apart by kind. TypeScript types: site-data.ts. Design: docs/frontend-rewrite.md.",
+  "description": "A file under _data/<slug>/ (or _data/root.json) in the sites bucket, told apart by kind. TypeScript types: site-data.ts. Design: docs/frontend-rewrite.md.",
   "oneOf": [
     {
       "$ref": "#/$defs/DataIndex"
@@ -21,6 +21,9 @@
     },
     {
       "$ref": "#/$defs/FeedFares"
+    },
+    {
+      "$ref": "#/$defs/RootData"
     }
   ],
   "$defs": {
@@ -1686,6 +1689,170 @@
       "required": [
         "schema",
         "kind"
+      ]
+    },
+    "RootSite": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "titles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "routes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "service": {
+          "$ref": "#/$defs/DateRange"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "built": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "slug",
+        "title",
+        "source",
+        "routes",
+        "available",
+        "built"
+      ]
+    },
+    "RootData": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "root"
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "boundaries": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "sourceUrl": {
+                    "type": "string"
+                  },
+                  "license": {
+                    "type": "string"
+                  },
+                  "licenseUrl": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "source",
+                  "sourceUrl",
+                  "license",
+                  "licenseUrl"
+                ]
+              },
+              "subdivisions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "sites": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/RootSite"
+                      }
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "name",
+                    "sites"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "subdivisions"
+            ]
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "noLine": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stopLinesOnly": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "noPlace": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "noLine",
+            "stopLinesOnly",
+            "noPlace"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "kind",
+        "countries",
+        "counts"
       ]
     }
   }

@@ -326,6 +326,15 @@ site's data; an added optional field does not.
 | `fares.json` | `FeedFares` | the zip, only with fares or a fares error | as summary |
 | `catalog.json` | `CatalogView` | feeds.json entry, overlaps, site options | any of those changes |
 
+And one file for every site, `_data/root.json` (`RootData`), written by the
+root step from the sites' `site.json` and content outcomes: countries with
+their regions (from the bundled boundaries) and a row per site (titles,
+source, languages, route count, service dates, whether it is available and
+built, its last outcome), plus the root's result counts. Countries carry
+their catalog name only; pages name them with `Intl.DisplayNames`. Rows are
+ordered available first, then by title; expired, expiring and stale are set
+in the browser from the service dates and outcome.
+
 `index.json` lists every file with its sha256 and `hash`, the sha256 of
 the sorted `path sha256` lines: the site's **data hash**. The writer is
 deterministic (stable order, no timestamps), so a rerun on the same input
