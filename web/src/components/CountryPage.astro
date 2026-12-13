@@ -1,0 +1,96 @@
+---
+// A country's page in one of its sites' UI languages: its sites by region,
+// with the regions' map (an island) and their sources.
+import type { RootCountry } from '../../../schema/site-data';
+import logo from '../assets/logo.svg';
+import { countrySites } from '../data';
+import { countryName, escapeHtml, Html, text, type UiLocale } from '../i18n';
+import { breadcrumbs } from '../jsonld';
+import { BASE_URL, countryLanguages, countryPath, picker, ROOT_PATHS, ROOT_TITLE, sitePath, upToRoot } from '../paths';
+import Base from '../layouts/Base.astro';
+import CatalogFooter from './CatalogFooter.astro';
+import FeedRow from './FeedRow.astro';
+
+interface Props {
+  country: RootCountry;
+  locale: UiLocale;
+}
+
+const { country, locale } = Astro.props;
+const page = text(locale);
+const { t } = page;
+const codes = countryLanguages(country);
+const paths = Object.fromEntries(codes.map((code) => [code, countryPath(country.key, code, codes)]));
+const path = paths[locale];
+const root = upToRoot(path);
+const url = `${BASE_URL}/${path}`;
+const home = ROOT_PATHS[locale];
+const name = country.key === 'other' ? t('country.other') : countryName(country.key, locale, country.name);
+const sites = countrySites(country);
+const groups = country.subdivisions;
+const boundaries = country.boundaries;
+const link = (href: string, label: string) =>
+  new Html(`<a class="link" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`);
+const statusText = JSON.stringify({
+  ok: t('status.ok'),
+  expiring: t('status.expiring'),
+  stale: t('status.stale'),
+  expired: t('status.expired'),
+}).replace(/</g, '\\u003c');
+---
+<Base
+  text={page}
+  title={`${t('country.title', { country: name })} - ${ROOT_TITLE}`}
+  description={t('country.description', { agencies: t('root.transit_agencies', { count: sites.length }), country: name })}
+  canonical={url}
+  languages={picker(paths, root, locale)}
+  jsonld={breadcrumbs([[ROOT_TITLE, `${BASE_URL}/${home}`], [name, url]])}
+>
+<a slot="brand" class="btn btn-ghost h-auto min-h-11 gap-3 py-2" href={`${root}${home}`}>
+<img class="w-8 rounded-lg" src={logo.src} alt="">
+<span class="text-xl font-bold"><span class="text-primary">sites</span>.gtfs.zone</span>
+</a>
+<h1 class="text-3xl font-bold">{name}</h1>
+{sites.length > 1 && (
+<Fragment>
+<label class="input input-lg w-full">
+<svg class="size-5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<input type="search" id="site-search" data-status="search-status" placeholder={t('country.search', { country: name })} autocomplete="off" aria-describedby="search-status">
+</label>
+<p class="sr-only" id="search-status" role="status"></p>
+</Fragment>
+)}
+{boundaries && (
+<section class="card area bg-base-100 shadow-sm" data-src={`${root}countries/${country.key}/regions.json`} data-key="id" data-href="#{}">
+<div class="card-body p-2">
+<div class="relative">
+<div class="area-map" role="region" aria-label={t('country.map', { country: name })}></div>
+<p class="map-cap" hidden></p>
+</div>
+</div>
+</section>
+)}
+{groups.map((group) => (
+<div class="site-section flex flex-col gap-4" data-name={group.name}>
+{groups.length > 1 && <h2 class="scroll-mt-4 text-xl font-semibold" id={group.id || undefined}>{group.name || t('country.elsewhere')}</h2>}
+<ul class="list rounded-box bg-base-100 shadow-sm">
+{group.sites.map((site) => (
+<li><FeedRow text={page} site={site} title={site.titles?.[locale] ?? site.title} href={`${root}${sitePath(site, locale)}`} /></li>
+))}
+</ul>
+</div>
+))}
+<script type="application/json" id="status-text" set:html={statusText} />
+<script>import '../scripts/status';</script>
+<Fragment slot="footer">
+<CatalogFooter text={page} />
+{boundaries && (
+<p set:html={page.tHtml('country.borders', {
+  link: link('https://www.geoboundaries.org', 'geoBoundaries'),
+  source: link(boundaries.sourceUrl, boundaries.source || t('country.source')),
+  license: boundaries.licenseUrl ? link(boundaries.licenseUrl, boundaries.license) : boundaries.license,
+})} />
+)}
+<p><a class="link" href={`${root}${home}`}>{t('country.all')}</a></p>
+</Fragment>
+</Base>

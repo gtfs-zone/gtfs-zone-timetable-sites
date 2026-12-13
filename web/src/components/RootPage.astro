@@ -1,0 +1,95 @@
+---
+// The root page in one UI language: search, globe and results (islands),
+// and the country pages in its footer.
+import logo from '../assets/logo.svg';
+import { countrySites, rootData } from '../data';
+import { countryName, Html, text, type UiLocale } from '../i18n';
+import { BASE_URL, countryLanguages, countryPath, picker, ROOT_PATHS, ROOT_TITLE, upToRoot } from '../paths';
+import Base from '../layouts/Base.astro';
+import CatalogFooter from './CatalogFooter.astro';
+import { VERSION } from '../version';
+
+interface Props {
+  locale: UiLocale;
+}
+
+const { locale } = Astro.props;
+const page = text(locale);
+const { t } = page;
+const data = rootData();
+const path = ROOT_PATHS[locale];
+const root = upToRoot(path);
+const countries = data.countries
+  .map((country) => ({
+    name: country.key === 'other' ? t('country.other') : countryName(country.key, locale, country.name),
+    key: country.key,
+    href: countryPath(country.key, locale, countryLanguages(country)),
+    sites: countrySites(country).length,
+  }))
+  .sort((a, b) => Number(a.key === 'other') - Number(b.key === 'other') || a.name.localeCompare(b.name, locale));
+const total = countries.reduce((sum, c) => sum + c.sites, 0);
+const title = `${t('root.title')} - ${ROOT_TITLE}`;
+const description = t('root.description', {
+  agencies: t('root.transit_agencies', { count: total }),
+  countries: t('root.countries', { count: countries.length }),
+});
+const counts: [key: 'root.no_line' | 'root.stop_lines_only' | 'root.no_place', count: number][] = [
+  ['root.no_line', data.counts.noLine],
+  ['root.stop_lines_only', data.counts.stopLinesOnly],
+  ['root.no_place', data.counts.noPlace],
+];
+const links = countries
+  .map((c) => `<a class="link" href="${root}${c.href}">${c.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</a>`)
+  .join(', ');
+const naturalEarth = '<a class="link" href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>';
+---
+<Base
+  text={page}
+  title={title}
+  description={description}
+  canonical={`${BASE_URL}/${path}`}
+  languages={picker(ROOT_PATHS, root, locale)}
+  jsonld={{ '@context': 'https://schema.org', '@type': 'WebSite', name: ROOT_TITLE, url: `${BASE_URL}/${path}` }}
+>
+<a slot="brand" class="btn btn-ghost h-auto min-h-11 gap-3 py-2" href="./">
+<img class="w-8 rounded-lg" src={logo.src} alt="">
+<span class="text-xl font-bold"><span class="text-primary">sites</span>.gtfs.zone<sup class="ml-1 text-xs font-normal opacity-50">v{VERSION}</sup></span>
+</a>
+<h1 class="sr-only">{t('root.title')}</h1>
+<div class="flex flex-col gap-4" id="catalog-search" data-src={`${root}search.json`} data-root={root}>
+<label class="input input-lg w-full">
+<svg class="size-5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<input type="search" aria-controls="search-results" placeholder={t('root.search')} autocomplete="off" aria-describedby="search-status">
+</label>
+<section class="globe relative" data-src={`${root}routes.pmtiles`} data-search={`${root}search.json`} data-root={root}>
+<div class="area-map globe-map shadow-sm" role="region" aria-label={t('root.map')}></div>
+<p class="map-cap" hidden></p>
+<div class="globe-toggles">
+<label class="label min-h-9 cursor-pointer gap-2">
+<input class="toggle toggle-sm" type="checkbox" name="no-shapes">
+<span>{t('root.no_shapes')}</span>
+</label>
+<label class="label min-h-9 cursor-pointer gap-2">
+<input class="toggle toggle-sm" type="checkbox" name="expired">
+<span>{t('root.expired_routes')}</span>
+</label>
+</div>
+</section>
+<div class="search-list rounded-box">
+<div class="search-head">
+<p class="search-status text-sm text-base-content/70" id="search-status" role="status"></p>
+<ul class="search-counts">
+{counts.map(([key, count]) => <li data-count={key} hidden={!count}>{t(key, { count })}</li>)}
+</ul>
+<button class="search-clear btn btn-xs" type="button" hidden>{t('root.clear_spot')}</button>
+</div>
+<ul class="search-results list" id="search-results" hidden></ul>
+</div>
+<button class="search-more btn self-center" type="button" hidden>{t('root.show_more')}</button>
+</div>
+<Fragment slot="footer">
+<p set:html={page.tHtml('root.country_pages', { links: new Html(links) })} />
+<p><a class="link" href={`${root}${path}sources/`}>{t('root.sources')}</a></p>
+<CatalogFooter text={page} borders={page.tHtml('root.borders', { link: new Html(naturalEarth) })} />
+</Fragment>
+</Base>

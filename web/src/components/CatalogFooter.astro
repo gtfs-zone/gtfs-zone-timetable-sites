@@ -1,0 +1,24 @@
+---
+// The root and country pages' credits: the generator, the catalogs, terms.
+import { Html, type Text } from '../i18n';
+
+interface Props {
+  text: Text;
+  /** HTML after the catalogs' credit: the map borders' source. */
+  borders?: string;
+}
+
+const { text, borders } = Astro.props;
+const link = (href: string, label: string) =>
+  new Html(`<a class="link" href="${href}" target="_blank" rel="noopener">${label}</a>`);
+const found = text.tHtml('root.found_through', {
+  list: link('https://github.com/gtfs-zone/gtfs-zone-feed-list', 'gtfs-zone-feed-list'),
+  atlas: link('https://github.com/transitland/transitland-atlas', 'Transitland Atlas'),
+  license: link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'),
+  mdb: link('https://mobilitydatabase.org', 'Mobility Database'),
+  ntd: link('https://www.transit.dot.gov/ntd', 'National Transit Database'),
+  transitous: link('https://github.com/public-transport/transitous', 'Transitous'),
+});
+---
+<p set:html={text.tHtml('root.generated', { link: link('https://github.com/gtfs-zone/gtfs-zone-timetable-sites', 'timetable-sites') })} />
+<p set:html={[found, borders, text.tHtml('root.terms')].filter(Boolean).join(' ')} />

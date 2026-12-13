@@ -39,6 +39,24 @@ uv run timetable-sites data --zip feed.zip                   # a zip's site data
 uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data with its catalog entry
 ```
 
+### The new frontend (`web/`)
+
+An Astro project that renders pages from site data (`docs/frontend-rewrite.md`),
+not yet published. It needs Node 22.23.4 or later. It reads `_data/` from
+`web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages, and
+`<slug>/` per site.
+
+```bash
+pnpm install
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/
+pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload
+pnpm --filter gtfs-zone-timetable-sites-web build            # static pages into web/dist/, assets in _app/
+pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
+```
+
+`web/src/i18n/catalog.<lang>.ts` are made from the `.po` catalogs by
+`uv run python scripts/po_to_ts.py`; rerun it after a `.po` change.
+
 ### Page text
 
 UI strings are gettext catalogs, one per language, in
