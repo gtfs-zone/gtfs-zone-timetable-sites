@@ -88,9 +88,7 @@ are kept there too.
 `catalog` makes a site of every feed in `data.gtfs.zone/feeds.json` whose
 schedule is up and that passes `countries` (ISO codes, empty for all),
 `exclude_countries`, `require_country` (skip feeds without a country code),
-`max_bytes` (zip size) and `exclude` (feed ids). `index_countries` (ISO codes,
-empty for all) sets `index: false` on the feeds of every other country, so
-search engines are given the catalog a few countries at a time. Its slug comes from the feed
+`max_bytes` (zip size) and `exclude` (feed ids). Its slug comes from the feed
 name, romanized (Hepburn for Japanese, `anyascii` for other scripts), with the
 feed's subtitle, municipality or subdivision added when several feeds share the
 name. It is pinned in the bucket's `slugs.json`, so it never changes or goes to
