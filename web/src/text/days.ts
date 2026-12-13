@@ -2,7 +2,8 @@
 // and pages.py write them, over epoch days.
 import { weekdayOf, type EpochDay } from 'gtfs-zone-web-common/gtfs/service-rule';
 
-import { joinAnd, type Text, type UiLocale } from '../i18n';
+import type { PlainText } from '../i18n';
+import { joinAnd, type UiLocale } from '../i18n/format';
 
 const DAY_MS = 86_400_000;
 
@@ -32,7 +33,7 @@ export function capitalize(text: string): string {
 }
 
 /** 'Weekday', 'Monday to Thursday', 'Tuesday and Friday'; with `plural`, 'Weekdays', 'Tuesdays and Fridays'. */
-export function weekdayName({ t, locale }: Text, weekdays: Iterable<number>, plural = false): string {
+export function weekdayName({ t, locale }: PlainText, weekdays: Iterable<number>, plural = false): string {
   const days = [...new Set(weekdays)].sort((a, b) => a - b);
   const id = days.join('');
   if (id === '01234') return t(plural ? 'days.weekdays' : 'days.weekday');
@@ -78,7 +79,7 @@ export function dateRuns(dates: Iterable<EpochDay>, within: EpochDay[]): EpochDa
 }
 
 /** Dates as ranges over `within`: 'Oct 12 to Oct 23, Sat, Oct 31'; runs of two are listed. */
-export function spanLabel(text: Text, dates: EpochDay[], within: EpochDay[]): string {
+export function spanLabel(text: PlainText, dates: EpochDay[], within: EpochDay[]): string {
   return dateRuns(dates, within)
     .map((run) =>
       run.length <= 2
@@ -92,7 +93,7 @@ export function spanLabel(text: Text, dates: EpochDay[], within: EpochDay[]): st
 }
 
 /** 'Weekday, Oct 12 to Oct 16', 'Sundays, Oct 4 to Oct 18', or the dates when no run is longer than two. */
-export function exceptionName(text: Text, dates: EpochDay[], span: { start: EpochDay; days: number }): string {
+export function exceptionName(text: PlainText, dates: EpochDay[], span: { start: EpochDay; days: number }): string {
   const weekdays = new Set(dates.map(weekdayOf));
   const within: EpochDay[] = [];
   for (let day = span.start; day < span.start + span.days; day++) {

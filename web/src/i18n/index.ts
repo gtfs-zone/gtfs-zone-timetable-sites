@@ -14,8 +14,11 @@ import { nl } from './catalog.nl';
 import { pl } from './catalog.pl';
 import { sv } from './catalog.sv';
 
-export const TRANSLATIONS = { de, es, fi, fr, it, ja, nl, pl, sv };
-export type UiLocale = 'en' | keyof typeof TRANSLATIONS;
+import { dropPeriods, joinAnd, longDate, type UiLocale } from './format';
+
+export { joinAnd, longDate, type UiLocale };
+
+export const TRANSLATIONS = { de, es, fi, fr, it, ja, nl, pl, sv } satisfies Record<Exclude<UiLocale, 'en'>, unknown>;
 export type Key = MessageKey<typeof en>;
 type Vars = Record<string, string | number>;
 
@@ -28,15 +31,6 @@ export const UI_LOCALES: UiLocale[] = [
 
 export function isUiLocale(code: string): code is UiLocale {
   return (UI_LOCALES as string[]).includes(code);
-}
-
-// A placeholder followed by a period: the period goes when the value ends in one.
-const END_PERIOD = /\{(\w+)\}\./g;
-
-function dropPeriods(message: string, vars: Vars | undefined): string {
-  return message.replace(END_PERIOD, (match, name: string) =>
-    String(vars?.[name] ?? '').endsWith('.') ? match.slice(0, -1) : match,
-  );
 }
 
 const ESCAPES: Record<string, string> = {
@@ -64,6 +58,9 @@ export interface Text {
   /** A plural message in the form for `n`, its `{count}` filled from `vars` like any value. */
   tn: (key: Key, n: number, vars: Vars) => string;
 }
+
+/** What view code needs of a page's text; islands make one from islands/text.ts. */
+export type PlainText = Pick<Text, 'locale' | 't'>;
 
 export function text(locale: UiLocale): Text {
   // The catalog returns the template untouched when called without values.
@@ -111,21 +108,6 @@ function fill(template: string, vars: Vars | undefined, locale: string): string 
     }
     return typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : value;
   });
-}
-
-/** A date-only ISO value as 'Jan 2, 2026' ('2 janv. 2026'). */
-export function longDate(iso: string, locale: UiLocale): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${iso}T00:00:00Z`));
-}
-
-/** 'A', 'A and B', 'A, B, and C'. */
-export function joinAnd(items: string[], locale: UiLocale): string {
-  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
 }
 
 // Languages that write sentences one after another with no space.
