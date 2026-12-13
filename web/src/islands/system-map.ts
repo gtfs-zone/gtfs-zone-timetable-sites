@@ -12,20 +12,10 @@ import { LABELS_LAYER, lineLabels } from './line-labels';
 import { type Items, linesMap, sameItems } from './lines-map';
 import { maplibre } from './maplibre';
 import { narrowRoutes } from './route-list';
+import { openRoute } from './route-open';
 import { modeFilter, type SystemMapConfig, systemData, systemGeojson } from './system-data';
 import { whenNear } from './text';
 import { type Drawer, type Vehicle, vehicleDrawer, vehiclePoller } from './vehicles';
-
-/** Fired on document when the map opens a route; vehicles are the clicked ones, if any. */
-export const ROUTE_OPEN = 'route-open';
-export type RouteOpenDetail = { key: string; vehicles?: string[] };
-
-/** Opens a route: its anchor as the hash, and a ROUTE_OPEN event for the list to act on. */
-export function openRoute(key: string, vehicles?: string[]): void {
-  if (location.hash !== `#r-${key}`) location.hash = `r-${key}`;
-  const detail: RouteOpenDetail = { key, ...(vehicles && { vehicles }) };
-  document.dispatchEvent(new CustomEvent(ROUTE_OPEN, { detail }));
-}
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);

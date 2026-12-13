@@ -2,6 +2,8 @@
 // data-island-text> on the page (IslandText.astro), merged, in the page's
 // language.
 
+import { dropPeriods } from '../i18n/format';
+
 type Forms = Partial<Record<Intl.LDMLPluralRule, string>>;
 
 const TEXT: Record<string, string | Forms> = Object.assign(
@@ -22,7 +24,7 @@ export function t(key: string, vars: Record<string, string | number> = {}): stri
   if (typeof text === 'object') {
     text = text[PLURALS.select(Number(vars.count))] ?? text.other ?? key;
   }
-  return text.replace(/\{(\w+)\}/g, (_, k: string) => {
+  return dropPeriods(text, vars).replace(/\{(\w+)\}/g, (_, k: string) => {
     const value = vars[k] ?? '';
     return typeof value === 'number' ? value.toLocaleString(LANG) : value;
   });

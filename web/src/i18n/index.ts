@@ -14,9 +14,9 @@ import { nl } from './catalog.nl';
 import { pl } from './catalog.pl';
 import { sv } from './catalog.sv';
 
-import { dropPeriods, joinAnd, longDate, type UiLocale } from './format';
+import { dropPeriods, escapeHtml, joinAnd, longDate, type UiLocale } from './format';
 
-export { joinAnd, longDate, type UiLocale };
+export { escapeHtml, joinAnd, longDate, type UiLocale };
 
 export const TRANSLATIONS = { de, es, fi, fr, it, ja, nl, pl, sv } satisfies Record<Exclude<UiLocale, 'en'>, unknown>;
 export type Key = MessageKey<typeof en>;
@@ -31,18 +31,6 @@ export const UI_LOCALES: UiLocale[] = [
 
 export function isUiLocale(code: string): code is UiLocale {
   return (UI_LOCALES as string[]).includes(code);
-}
-
-const ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 }
 
 /** A value `tHtml` inserts as markup, not text. */
