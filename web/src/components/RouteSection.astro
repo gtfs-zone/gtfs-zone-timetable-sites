@@ -1,0 +1,60 @@
+---
+// A route group's section: badge and name, intro, day lines, other dates,
+// validity, fare line, stops, and the timetable island's mount point. Its
+// expired, upcoming or expiring badge is set in the browser from data-start
+// and data-end (route-status.ts).
+import type { Text } from '../i18n';
+import type { FareLine } from '../views/feed';
+import type { RouteSection } from '../views/route';
+
+interface Props {
+  text: Text;
+  route: RouteSection;
+  fare: FareLine | undefined;
+  /** URL of the route file, from the bucket root. */
+  src: string;
+}
+
+const { text, route, fare, src } = Astro.props;
+const { t } = text;
+---
+<section class="route card scroll-mt-4 bg-base-100 shadow-sm" id={`r-${route.key}`} data-route-key={route.key} data-start={route.service?.start} data-end={route.service?.end}>
+<div class="card-body gap-3 p-4">
+<h3 class="flex flex-wrap items-center gap-3 text-lg font-semibold">
+<span class="badge badge-lg h-auto min-w-12 whitespace-normal border-0 font-bold" style={`background:#${route.colors[0]};color:#${route.colors[1]}`}>{route.badge}</span>
+{route.name && <span class="min-w-0">{route.name}</span>}
+<span class="route-state badge badge-sm" hidden></span>
+</h3>
+{route.intro && <p class="text-base-content/80">{route.intro}</p>}
+{route.desc && <p class="text-base-content/80">{route.desc}</p>}
+{route.days.length > 0 && (
+<ul class="days space-y-1">
+{route.days.map((line) => <li>{line}</li>)}
+</ul>
+)}
+{route.otherDates && <p class="text-sm text-base-content/70">{route.otherDates}</p>}
+{route.valid && <p class="text-sm text-base-content/70">{route.valid}</p>}
+{fare && 'one' in fare && <p>{fare.one}</p>}
+{fare && 'several' in fare && (
+<div>
+<p>{t('fare.several')}</p>
+<ul class="list-inside list-disc">{fare.several.map((line) => <li>{line}</li>)}</ul>
+</div>
+)}
+{fare && 'chart' in fare && <p>{fare.chart}</p>}
+{fare && 'error' in fare && <p>{fare.error}</p>}
+{route.stops.length > 0 && (
+<details class="stops">
+<summary class="cursor-pointer">{t('page.stops_count', { count: route.stops.length })}</summary>
+<p class="mt-2 text-sm">{route.stops.map((stop, i) => (
+<Fragment>{i > 0 && ', '}{stop.unnamed ? <i>{stop.name}</i> : stop.name}</Fragment>
+))}</p>
+</details>
+)}
+<div class="flex flex-wrap gap-2">
+<a class="btn btn-sm h-11" href={`#r-${route.key}`} data-timetable={route.key} aria-label={t('page.open_timetable_label', { route: route.title })}>{t('page.open_timetable')}</a>
+{route.url && <a class="btn btn-ghost btn-sm h-11" href={route.url} target="_blank" rel="noopener">{t('route.agency_page')}</a>}
+</div>
+<div class="route-timetable" data-timetable-mount={route.key} data-src={src} hidden></div>
+</div>
+</section>

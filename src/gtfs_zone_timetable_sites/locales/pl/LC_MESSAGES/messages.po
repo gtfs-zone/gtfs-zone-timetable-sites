@@ -1375,3 +1375,81 @@ msgstr[0] "{count} z {total} wpisu ({share})"
 msgstr[1] "{count} z {total} wpisów ({share})"
 msgstr[2] "{count} z {total} wpisów ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "Rozkłady jazdy i GTFS: {site}"
+
+msgid "page.title_place"
+msgstr "Rozkłady jazdy i GTFS: {site} - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "{site}: rozkłady jazdy {n} linii ({modes}), {place}: kiedy kursuje każda linia, pierwszy i ostatni kurs, przystanki i feed GTFS."
+msgstr[1] "{site}: rozkłady jazdy {n} linii ({modes}), {place}: kiedy kursuje każda linia, pierwszy i ostatni kurs, przystanki i feed GTFS."
+msgstr[2] "{site}: rozkłady jazdy {n} linii ({modes}), {place}: kiedy kursuje każda linia, pierwszy i ostatni kurs, przystanki i feed GTFS."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "{site}: rozkłady jazdy {n} linii ({modes}): kiedy kursuje każda linia, pierwszy i ostatni kurs, przystanki i feed GTFS."
+msgstr[1] "{site}: rozkłady jazdy {n} linii ({modes}): kiedy kursuje każda linia, pierwszy i ostatni kurs, przystanki i feed GTFS."
+msgstr[2] "{site}: rozkłady jazdy {n} linii ({modes}): kiedy kursuje każda linia, pierwszy i ostatni kurs, przystanki i feed GTFS."
+
+msgid "page.h1_sub"
+msgstr "Rozkłady jazdy: {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Rozkłady jazdy"
+
+msgid "page.facts_routes"
+msgstr "Feed zawiera {routes} ({place})."
+
+msgid "page.facts_routes_noplace"
+msgstr "Feed zawiera {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} linię ({mode})"
+msgstr[1] "{n} linie ({mode})"
+msgstr[2] "{n} linii ({mode})"
+
+msgid "page.facts_agency"
+msgstr "Obsługuje je {agency}."
+
+msgid "page.facts_agencies"
+msgstr "Obsługują je {agencies}."
+
+msgid "page.facts_service"
+msgstr "Rozkłady jazdy w feedzie obowiązują od {start} do {end}."
+
+msgid "page.facts_gtfs"
+msgstr "Feed GTFS zawiera linie: {routes}, przystanki: {stops}, kursy: {trips}."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. Pierwszy kurs o {first}, ostatni o {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: jeden kurs, o {first}."
+
+msgid "page.other_dates"
+msgstr "Kursuje też w inne dni: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} przystanek"
+msgstr[1] "{n} przystanki"
+msgstr[2] "{n} przystanków"
+
+msgid "page.open_timetable"
+msgstr "Rozkład jazdy"
+
+msgid "page.open_timetable_label"
+msgstr "Otwórz rozkład jazdy linii {route}"
+
+msgid "page.download_since"
+msgstr "{outcome} od {date}"
+
+msgid "page.generated"
+msgstr "Wygenerowano z feedu GTFS przewoźnika. Przed podróżą sprawdź informacje u przewoźnika."
+
+msgid "page.generated_catalog"
+msgstr "Wygenerowano z katalogu feedów gtfs.zone i jego codziennych kontroli."

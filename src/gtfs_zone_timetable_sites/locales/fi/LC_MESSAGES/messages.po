@@ -1337,3 +1337,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count}/{total} merkintä ({share})"
 msgstr[1] "{count}/{total} merkintää ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "{site}: aikataulut ja GTFS"
+
+msgid "page.title_place"
+msgstr "{site}: aikataulut ja GTFS - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "{site} ({modes}): {n} linjan aikataulut, {place}: milloin kukin linja liikennöi, sen ensimmäinen ja viimeinen vuoro, pysäkit ja GTFS-syöte."
+msgstr[1] "{site} ({modes}): {n} linjan aikataulut, {place}: milloin kukin linja liikennöi, sen ensimmäinen ja viimeinen vuoro, pysäkit ja GTFS-syöte."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "{site} ({modes}): {n} linjan aikataulut: milloin kukin linja liikennöi, sen ensimmäinen ja viimeinen vuoro, pysäkit ja GTFS-syöte."
+msgstr[1] "{site} ({modes}): {n} linjan aikataulut: milloin kukin linja liikennöi, sen ensimmäinen ja viimeinen vuoro, pysäkit ja GTFS-syöte."
+
+msgid "page.h1_sub"
+msgstr "Aikataulut: {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Aikataulut"
+
+msgid "page.facts_routes"
+msgstr "Syötteessä on {routes} ({place})."
+
+msgid "page.facts_routes_noplace"
+msgstr "Syötteessä on {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} linja ({mode})"
+msgstr[1] "{n} linjaa ({mode})"
+
+msgid "page.facts_agency"
+msgstr "Liikennöitsijä: {agency}."
+
+msgid "page.facts_agencies"
+msgstr "Liikennöitsijät: {agencies}."
+
+msgid "page.facts_service"
+msgstr "Syötteen aikataulut kattavat ajan {start} - {end}."
+
+msgid "page.facts_gtfs"
+msgstr "GTFS-syötteessä on {routes} linjaa, {stops} pysäkkiä ja {trips} vuoroa."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. Ensimmäinen vuoro klo {first}, viimeinen klo {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: yksi vuoro, klo {first}."
+
+msgid "page.other_dates"
+msgstr "Liikennöi myös muina päivinä: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} pysäkki"
+msgstr[1] "{n} pysäkkiä"
+
+msgid "page.open_timetable"
+msgstr "Aikataulu"
+
+msgid "page.open_timetable_label"
+msgstr "Avaa linjan {route} aikataulu"
+
+msgid "page.download_since"
+msgstr "{outcome} {date} alkaen"
+
+msgid "page.generated"
+msgstr "Luotu liikennöitsijän GTFS-syötteestä. Tarkista tiedot liikennöitsijältä ennen matkaa."
+
+msgid "page.generated_catalog"
+msgstr "Luotu gtfs.zone-syöteluettelosta ja sen päivittäisistä tarkistuksista."

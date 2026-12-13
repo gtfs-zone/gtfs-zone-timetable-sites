@@ -1,7 +1,8 @@
 // What every page of a site shares: its page sets, title, place label,
 // breadcrumbs and data source, as build.py makes them.
 import type { CatalogView, FeedSummary, Translations } from '../../../schema/site-data';
-import { isUiLocale, joinAnd, languageName, type Text, type UiLocale } from '../i18n';
+import { licenses } from './catalog';
+import { FALLBACK, isUiLocale, joinAnd, languageName, type Text, type UiLocale } from '../i18n';
 import { type Alternate, BASE_URL } from '../paths';
 
 // Agencies named in a site's title before "and N others".
@@ -18,13 +19,13 @@ export interface PageSet {
 }
 
 /** A page set per language the feed offers, the default first; a pinned `locale` replaces the feed's default. */
-export function pageSets(summary: FeedSummary, catalog: CatalogView): PageSet[] {
-  const fallback = summary.languages.default;
+export function pageSets(summary: FeedSummary | null, catalog: CatalogView): PageSet[] {
+  const fallback = summary?.languages.default ?? FALLBACK;
   const first = catalog.site.locale || fallback;
-  const codes = [first, ...summary.languages.offered.slice(1).filter((code) => code !== first)];
+  const codes = [first, ...(summary?.languages.offered ?? []).slice(1).filter((code) => code !== first)];
   return codes.map((code, i) => ({
     lang: code,
-    locale: isUiLocale(code) ? code : 'en',
+    locale: isUiLocale(code) ? code : FALLBACK,
     prefix: i ? `${code.toLowerCase()}/` : '',
   }));
 }
@@ -38,7 +39,15 @@ export function translated(
   value: string,
 ): string {
   const rows = translations?.[lang]?.[field];
-  return rows?.[id] || rows?.[`=${value}`] || value;
+  return rows?.[id] || (value ? rows?.[`=${value}`] : undefined) || value;
+}
+
+/** `value` of `table.field` for `record` in one page set's language. */
+export type Translate = (field: string, record: string, value: string) => string;
+
+/** `translated` over one feed's translations and language. */
+export function translator(translations: Translations | undefined, lang: string): Translate {
+  return (field, record, value) => translated(translations, lang, field, record, value);
 }
 
 /** Runs of whitespace collapsed, ends trimmed. */
@@ -46,16 +55,19 @@ export function tidy(value: string): string {
   return value.split(/\s+/).filter(Boolean).join(' ');
 }
 
-/** The summary's agencies with their names in `lang`. */
-export function agencies(summary: FeedSummary, lang: string) {
-  return summary.agencies.map((agency) => ({
+/** The summary's agencies with their names, URLs and phones in `lang`; none without a summary. */
+export function agencies(summary: FeedSummary | null, lang: string) {
+  const translate = translator(summary?.translations, lang);
+  return (summary?.agencies ?? []).map((agency) => ({
     ...agency,
-    name: translated(summary.translations, lang, 'agency.agency_name', agency.id, agency.name),
+    name: translate('agency.agency_name', agency.id, agency.name),
+    url: translate('agency.agency_url', agency.id, agency.url),
+    phone: translate('agency.agency_phone', agency.id, agency.phone),
   }));
 }
 
 /** The configured title, else the agencies running the most routes, else the catalog's feed name, else the slug. */
-export function siteTitle({ t, locale }: Text, summary: FeedSummary, catalog: CatalogView, lang: string): string {
+export function siteTitle({ t, locale }: Text, summary: FeedSummary | null, catalog: CatalogView, lang: string): string {
   if (catalog.site.title) {
     return catalog.site.title;
   }
@@ -73,13 +85,13 @@ export function siteTitle({ t, locale }: Text, summary: FeedSummary, catalog: Ca
 }
 
 /** 'Quesnel, British Columbia': the configured locality and the region (else country), less what the title names. */
-export function placeLabel(summary: FeedSummary, title: string, locality: string | null): string {
+export function placeLabel(summary: FeedSummary | null, title: string, locality: string | null): string {
   const named = title.toLowerCase();
   const parts: string[] = [];
   if (locality && !named.includes(locality.toLowerCase())) {
     parts.push(locality);
   }
-  const area = summary.place?.region || summary.place?.country || '';
+  const area = summary?.place?.region || summary?.place?.country || '';
   if (area && !named.includes(area.toLowerCase()) && area.toLowerCase() !== (locality ?? '').toLowerCase()) {
     parts.push(area);
   }
@@ -113,21 +125,19 @@ export interface DataSource {
   catalogLinks: string[];
 }
 
-/** Who published the feed, where it is downloaded, its licenses and catalog pages, for the footer. */
-export function dataSource(summary: FeedSummary, catalog: CatalogView, lang: string): DataSource {
-  const info = summary.feedInfo;
+/** Who published the feed, where it is downloaded, its licenses (else the catalog's) and catalog pages, for the footer. */
+export function dataSource(summary: FeedSummary | null, catalog: CatalogView, lang: string): DataSource {
+  const info = summary?.feedInfo;
+  const translate = translator(summary?.translations, lang);
   const agency = agencies(summary, lang)[0];
-  const publisher = info
-    ? tidy(translated(summary.translations, lang, 'feed_info.feed_publisher_name', '', info.publisher))
-    : '';
-  const publisherUrl = info
-    ? translated(summary.translations, lang, 'feed_info.feed_publisher_url', '', info.publisherUrl)
-    : '';
+  const publisher = info ? tidy(translate('feed_info.feed_publisher_name', '', info.publisher)) : '';
+  const publisherUrl = info ? translate('feed_info.feed_publisher_url', '', info.publisherUrl) : '';
+  const feed = catalog.feed;
   return {
     publisher: publisher || (agency && tidy(agency.name)) || catalog.site.slug,
     publisherUrl: publisherUrl || agency?.url || '',
     downloadUrl: catalog.site.downloadUrl,
-    licenses: catalog.site.licenses,
+    licenses: catalog.site.licenses.length ? catalog.site.licenses : feed ? licenses(feed) : [],
     catalogLinks: catalog.feed?.catalogLinks ?? [],
   };
 }

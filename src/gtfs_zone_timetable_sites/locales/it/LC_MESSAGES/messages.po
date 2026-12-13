@@ -1342,3 +1342,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count} di {total} voce ({share})"
 msgstr[1] "{count} di {total} voci ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "Orari e GTFS di {site}"
+
+msgid "page.title_place"
+msgstr "Orari e GTFS di {site} - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "Orari di {site} per {n} linea ({modes}) a {place}: quando passa ogni linea, la prima e l'ultima corsa, le fermate e il feed GTFS."
+msgstr[1] "Orari di {site} per {n} linee ({modes}) a {place}: quando passa ogni linea, la prima e l'ultima corsa, le fermate e il feed GTFS."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "Orari di {site} per {n} linea ({modes}): quando passa ogni linea, la prima e l'ultima corsa, le fermate e il feed GTFS."
+msgstr[1] "Orari di {site} per {n} linee ({modes}): quando passa ogni linea, la prima e l'ultima corsa, le fermate e il feed GTFS."
+
+msgid "page.h1_sub"
+msgstr "Orari a {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Orari"
+
+msgid "page.facts_routes"
+msgstr "Il feed contiene {routes} a {place}."
+
+msgid "page.facts_routes_noplace"
+msgstr "Il feed contiene {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} linea ({mode})"
+msgstr[1] "{n} linee ({mode})"
+
+msgid "page.facts_agency"
+msgstr "Sono gestite da {agency}."
+
+msgid "page.facts_agencies"
+msgstr "Sono gestite da {agencies}."
+
+msgid "page.facts_service"
+msgstr "Gli orari del feed vanno dal {start} al {end}."
+
+msgid "page.facts_gtfs"
+msgstr "Il feed GTFS contiene {routes} linee, {stops} fermate e {trips} corse."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. Prima corsa alle {first}, ultima alle {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: una sola corsa, alle {first}."
+
+msgid "page.other_dates"
+msgstr "Circola anche in altre date: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} fermata"
+msgstr[1] "{n} fermate"
+
+msgid "page.open_timetable"
+msgstr "Orario"
+
+msgid "page.open_timetable_label"
+msgstr "Apri l'orario di {route}"
+
+msgid "page.download_since"
+msgstr "{outcome} dal {date}"
+
+msgid "page.generated"
+msgstr "Generato dal feed GTFS dell'azienda. Verifica con l'azienda prima di viaggiare."
+
+msgid "page.generated_catalog"
+msgstr "Generato dal catalogo dei feed di gtfs.zone e dai suoi controlli giornalieri."

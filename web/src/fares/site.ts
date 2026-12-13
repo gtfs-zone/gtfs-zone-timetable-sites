@@ -77,7 +77,7 @@ function byName(a: FareGroup, b: FareGroup): number {
   return compare(Number(a.name !== ''), Number(b.name !== '')) || compare(a.name, b.name);
 }
 
-function fare(fields: Partial<Fare> & Pick<Fare, 'price' | 'currency'>): Fare {
+export function fare(fields: Partial<Fare> & Pick<Fare, 'price' | 'currency'>): Fare {
   return { paymentMethod: null, transfers: null, product: '', media: [], timeframe: '', ...fields };
 }
 
@@ -187,7 +187,7 @@ function allDay(v2: FaresV2, group: string): boolean {
 type LegRule = FaresV2['legRules'][number];
 
 /** The rule's timeframe group when it is not all day, else empty. */
-function ruleTimeframe(v2: FaresV2, rule: LegRule): string {
+export function ruleTimeframe(v2: FaresV2, rule: LegRule): string {
   const [, , , , from, to] = rule;
   if (!allDay(v2, to)) {
     throw new FaresError(

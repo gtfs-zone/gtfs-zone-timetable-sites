@@ -17,7 +17,7 @@ export interface FaresContent {
 
 /** The fares page of a site in `lang`; undefined when the site has none (no fares, or none for its routes). */
 export function faresPage(text: Text, { summary, catalog, fares }: SiteFiles, lang: string): FaresContent | undefined {
-  if (!fares) {
+  if (!fares || !summary) {
     return undefined;
   }
   let all: SiteFares | null = null;

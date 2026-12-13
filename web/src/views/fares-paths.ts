@@ -14,7 +14,7 @@ export interface FaresPageProps {
 export function faresPages(): FaresPageProps[] {
   return siteSlugs().flatMap((slug) => {
     const files = siteFiles(slug);
-    if (!files?.fares) {
+    if (!files.fares) {
       return [];
     }
     const sets = pageSets(files.summary, files.catalog);

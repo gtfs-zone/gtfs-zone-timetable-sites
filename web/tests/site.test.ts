@@ -76,6 +76,7 @@ describe('site views', () => {
     expect(placeLabel(summary(), 'Toei', null)).toBe('Tokyo');
     expect(placeLabel(summary(), 'Tokyo Metro', null)).toBe('');
     expect(placeLabel(summary(), 'Toei', 'Shinjuku')).toBe('Shinjuku, Tokyo');
+    expect(placeLabel(null, 'Toei', null)).toBe('');
     expect(withLocality('BC Transit', 'Quesnel')).toBe('BC Transit, Quesnel');
     expect(withLocality('Quesnel Transit', 'Quesnel')).toBe('Quesnel Transit');
   });

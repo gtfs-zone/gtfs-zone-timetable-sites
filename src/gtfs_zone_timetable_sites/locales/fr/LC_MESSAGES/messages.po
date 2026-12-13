@@ -1341,3 +1341,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count} sur {total} entrée ({share})"
 msgstr[1] "{count} sur {total} entrées ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "Horaires et GTFS de {site}"
+
+msgid "page.title_place"
+msgstr "Horaires et GTFS de {site} - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "Horaires de {site} pour {n} ligne ({modes}) à {place} : quand passe chaque ligne, ses premiers et derniers départs, ses arrêts et le flux GTFS."
+msgstr[1] "Horaires de {site} pour {n} lignes ({modes}) à {place} : quand passe chaque ligne, ses premiers et derniers départs, ses arrêts et le flux GTFS."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "Horaires de {site} pour {n} ligne ({modes}) : quand passe chaque ligne, ses premiers et derniers départs, ses arrêts et le flux GTFS."
+msgstr[1] "Horaires de {site} pour {n} lignes ({modes}) : quand passe chaque ligne, ses premiers et derniers départs, ses arrêts et le flux GTFS."
+
+msgid "page.h1_sub"
+msgstr "Horaires à {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Horaires"
+
+msgid "page.facts_routes"
+msgstr "Le flux contient {routes} à {place}."
+
+msgid "page.facts_routes_noplace"
+msgstr "Le flux contient {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} ligne de {mode}"
+msgstr[1] "{n} lignes de {mode}"
+
+msgid "page.facts_agency"
+msgstr "Elles sont exploitées par {agency}."
+
+msgid "page.facts_agencies"
+msgstr "Elles sont exploitées par {agencies}."
+
+msgid "page.facts_service"
+msgstr "Les horaires du flux vont du {start} au {end}."
+
+msgid "page.facts_gtfs"
+msgstr "Le flux GTFS contient {routes} lignes, {stops} arrêts et {trips} courses."
+
+msgid "page.day_line"
+msgstr "{day} : {trips}. Premier départ à {first}, dernier à {last}."
+
+msgid "page.day_line_single"
+msgstr "{day} : un seul départ, à {first}."
+
+msgid "page.other_dates"
+msgstr "Circule aussi à d'autres dates : {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} arrêt"
+msgstr[1] "{n} arrêts"
+
+msgid "page.open_timetable"
+msgstr "Horaire"
+
+msgid "page.open_timetable_label"
+msgstr "Ouvrir l'horaire de {route}"
+
+msgid "page.download_since"
+msgstr "{outcome} depuis le {date}"
+
+msgid "page.generated"
+msgstr "Généré à partir du flux GTFS de l'organisme. Vérifiez auprès de l'organisme avant de partir."
+
+msgid "page.generated_catalog"
+msgstr "Généré à partir du catalogue de flux gtfs.zone et de ses vérifications quotidiennes."

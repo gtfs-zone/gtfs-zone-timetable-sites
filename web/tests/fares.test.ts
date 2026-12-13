@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FeedFares, FeedSummary } from '../../schema/site-data';
+import type { FeedFares, FeedSummary, RouteData } from '../../schema/site-data';
+import { routeFares } from '../src/fares/route';
 import { FaresError, siteFares } from '../src/fares/site';
-import { clockLabel, fareSections, fareText, price, transferText } from '../src/fares/text';
+import { fareLines, fareSections, fareText, price, transferText } from '../src/fares/text';
 import { text } from '../src/i18n';
+import { clockLabel } from '../src/text/days';
 import flatV1Json from './fixtures/fares-flat-v1.json';
 import v2Json from './fixtures/fares-v2.json';
 import zoneV1Json from './fixtures/fares-zone-v1.json';
@@ -109,5 +111,75 @@ describe('fare text', () => {
     expect(price(1, 'XXXX', 'en')).toBe('1 XXXX');
     expect(clockLabel(90000, '24h')).toBe('01:00 +1');
     expect(clockLabel(45000, '12h')).toBe('12:30 PM');
+  });
+});
+
+/** Two trips over stops a, b, c in zones 1, 2, 3, one each way. */
+function route(fares: RouteData['fares']): RouteData {
+  return {
+    schema: 1,
+    kind: 'route',
+    key: 'r',
+    routes: [{ id: 'R', agency: 'A', shortName: 'R', longName: '', type: 3 }],
+    services: [[0, 1, '1111111', [], []]],
+    stops: { id: ['a', 'b', 'c'], name: ['A', 'B', 'C'], zone: ['1', '2', '3'] },
+    patterns: [
+      { stops: [0, 1, 2], profiles: [{ dep: [0, 60, 60] }] },
+      { stops: [2, 1, 0], profiles: [{ dep: [0, 60, 60] }] },
+    ],
+    trips: { id: ['t1', 't2'], pattern: [0, 1], profile: [0, 0], start: [3600, 7200], service: [0, 0], direction: [0, 1] },
+    fares,
+  };
+}
+
+const attribute = (id: string, price: string) => ({
+  id,
+  agency: '',
+  price,
+  currency: 'USD',
+  payment: 0,
+  transfers: 0,
+  transferDuration: null,
+});
+
+describe('routeFares', () => {
+  it('is flat when every ride costs the same', () => {
+    const fares = routeFares(route({ v1: { attributes: [attribute('f', '1.25')], rules: [['f', 'R', '', '', '']] } }), false, '', new Set(['A']));
+    expect(fares.kind).toBe('flat');
+    if (fares.kind === 'flat') {
+      expect(fareLines(text('en'), fares.fares, {}, '12h')).toEqual(['$1.25, no free transfers']);
+    }
+  });
+
+  it('is by stop when each zone holds one stop and the price differs', () => {
+    const fares = routeFares(
+      route({
+        v1: {
+          attributes: [attribute('near', '1'), attribute('far', '2')],
+          rules: [
+            ['near', '', '1', '2', ''],
+            ['near', '', '2', '1', ''],
+            ['near', '', '2', '3', ''],
+            ['near', '', '3', '2', ''],
+            ['far', '', '1', '3', ''],
+            ['far', '', '3', '1', ''],
+          ],
+        },
+      }),
+      false,
+      '',
+      new Set(['A']),
+    );
+    expect(fares).toEqual({ kind: 'zones', named: false, byStop: true });
+  });
+
+  it('raises on a rule naming an unknown fare', () => {
+    expect(() =>
+      routeFares(route({ v1: { attributes: [attribute('f', '1')], rules: [['g', '', '', '', '']] } }), false, '', new Set()),
+    ).toThrow(FaresError);
+  });
+
+  it('has none without fares', () => {
+    expect(routeFares(route(undefined), false, '', new Set())).toEqual({ kind: 'none' });
   });
 });

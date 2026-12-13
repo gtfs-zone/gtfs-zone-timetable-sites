@@ -1350,3 +1350,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count} von {total} Eintrag ({share})"
 msgstr[1] "{count} von {total} Einträgen ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "{site}: Fahrpläne und GTFS"
+
+msgid "page.title_place"
+msgstr "{site}: Fahrpläne und GTFS - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "{site}: Fahrpläne für {n} Linie ({modes}) in {place}: wann jede Linie fährt, ihre erste und letzte Fahrt, ihre Haltestellen und der GTFS-Feed."
+msgstr[1] "{site}: Fahrpläne für {n} Linien ({modes}) in {place}: wann jede Linie fährt, ihre erste und letzte Fahrt, ihre Haltestellen und der GTFS-Feed."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "{site}: Fahrpläne für {n} Linie ({modes}): wann jede Linie fährt, ihre erste und letzte Fahrt, ihre Haltestellen und der GTFS-Feed."
+msgstr[1] "{site}: Fahrpläne für {n} Linien ({modes}): wann jede Linie fährt, ihre erste und letzte Fahrt, ihre Haltestellen und der GTFS-Feed."
+
+msgid "page.h1_sub"
+msgstr "Fahrpläne in {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Fahrpläne"
+
+msgid "page.facts_routes"
+msgstr "Der Feed enthält {routes} in {place}."
+
+msgid "page.facts_routes_noplace"
+msgstr "Der Feed enthält {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} Linie ({mode})"
+msgstr[1] "{n} Linien ({mode})"
+
+msgid "page.facts_agency"
+msgstr "Betrieben werden sie von {agency}."
+
+msgid "page.facts_agencies"
+msgstr "Betrieben werden sie von {agencies}."
+
+msgid "page.facts_service"
+msgstr "Die Fahrpläne im Feed gelten vom {start} bis {end}."
+
+msgid "page.facts_gtfs"
+msgstr "Der GTFS-Feed enthält {routes} Linien, {stops} Haltestellen und {trips} Fahrten."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. Erste Fahrt um {first}, letzte um {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: eine Fahrt, um {first}."
+
+msgid "page.other_dates"
+msgstr "Fährt auch an anderen Tagen: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} Haltestelle"
+msgstr[1] "{n} Haltestellen"
+
+msgid "page.open_timetable"
+msgstr "Fahrplan"
+
+msgid "page.open_timetable_label"
+msgstr "Fahrplan von {route} öffnen"
+
+msgid "page.download_since"
+msgstr "{outcome} seit {date}"
+
+msgid "page.generated"
+msgstr "Erstellt aus dem GTFS-Feed des Verkehrsunternehmens. Prüfen Sie die Angaben vor der Fahrt beim Verkehrsunternehmen."
+
+msgid "page.generated_catalog"
+msgstr "Erstellt aus dem Feed-Katalog von gtfs.zone und seinen täglichen Prüfungen."

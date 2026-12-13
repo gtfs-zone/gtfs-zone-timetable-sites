@@ -8,6 +8,7 @@ import type {
   FeedFares,
   FeedSummary,
   RedirectsData,
+  RouteData,
   RootCountry,
   RootData,
   RootSite,
@@ -60,33 +61,59 @@ export function redirectsData(): RedirectsData['aliases'] {
     : {};
 }
 
-/** The slugs with site data: directories holding an index.json. */
+/** The slugs with site data: directories holding a catalog.json. */
 export function siteSlugs(): string[] {
   if (!existsSync(DATA_DIR)) {
     return [];
   }
   return readdirSync(DATA_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(DATA_DIR, entry.name, 'index.json')))
+    .filter((entry) => entry.isDirectory() && existsSync(join(DATA_DIR, entry.name, 'catalog.json')))
     .map((entry) => entry.name)
     .sort();
 }
 
 export interface SiteFiles {
-  summary: FeedSummary;
+  slug: string;
   catalog: CatalogView;
+  /** null for a feed the catalog lists without a built site. */
+  summary: FeedSummary | null;
   /** Only for a feed with fares or a fares error. */
   fares?: FeedFares;
 }
 
-/** A site's summary, catalog view and fares; undefined for a site without a summary (a feed page). */
-export function siteFiles(slug: string): SiteFiles | undefined {
-  if (!existsSync(join(DATA_DIR, slug, 'summary.json'))) {
-    return undefined;
-  }
-  const fares = join(slug, 'fares.json');
+function optional<T extends { schema: number; kind: string }>(path: string, kind: string): T | undefined {
+  return existsSync(join(DATA_DIR, path)) ? readData<T>(path, kind) : undefined;
+}
+
+/** A site's catalog view, and its summary and fares once the feed was built. */
+export function siteFiles(slug: string): SiteFiles {
   return {
-    summary: readData<FeedSummary>(join(slug, 'summary.json'), 'summary'),
+    slug,
     catalog: readData<CatalogView>(join(slug, 'catalog.json'), 'catalog'),
-    fares: existsSync(join(DATA_DIR, fares)) ? readData<FeedFares>(fares, 'fares') : undefined,
+    summary: optional<FeedSummary>(join(slug, 'summary.json'), 'summary') ?? null,
+    fares: optional<FeedFares>(join(slug, 'fares.json'), 'fares'),
   };
+}
+
+export interface SiteData extends SiteFiles {
+  /** Route files by key, in summary order. */
+  routes: Map<string, RouteData>;
+}
+
+// The last site read: its page sets render one after another, and a large
+// feed's route files are too big to keep every site's.
+let last: SiteData | undefined;
+
+/** A site's files and every route file. */
+export function siteData(slug: string): SiteData {
+  if (last?.slug === slug) {
+    return last;
+  }
+  const files = siteFiles(slug);
+  const routes = new Map<string, RouteData>();
+  for (const route of files.summary?.routes ?? []) {
+    routes.set(route.key, readData<RouteData>(join(slug, 'routes', `${route.key}.json`), 'route'));
+  }
+  last = { ...files, routes };
+  return last;
 }

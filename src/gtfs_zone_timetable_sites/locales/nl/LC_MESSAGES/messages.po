@@ -1343,3 +1343,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count} van {total} vermelding ({share})"
 msgstr[1] "{count} van {total} vermeldingen ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "{site}: dienstregeling en GTFS"
+
+msgid "page.title_place"
+msgstr "{site}: dienstregeling en GTFS - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "{site}: dienstregeling van {n} lijn ({modes}) in {place}: wanneer elke lijn rijdt, de eerste en laatste rit, de haltes en de GTFS-feed."
+msgstr[1] "{site}: dienstregeling van {n} lijnen ({modes}) in {place}: wanneer elke lijn rijdt, de eerste en laatste rit, de haltes en de GTFS-feed."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "{site}: dienstregeling van {n} lijn ({modes}): wanneer elke lijn rijdt, de eerste en laatste rit, de haltes en de GTFS-feed."
+msgstr[1] "{site}: dienstregeling van {n} lijnen ({modes}): wanneer elke lijn rijdt, de eerste en laatste rit, de haltes en de GTFS-feed."
+
+msgid "page.h1_sub"
+msgstr "Dienstregelingen in {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Dienstregelingen"
+
+msgid "page.facts_routes"
+msgstr "De feed bevat {routes} in {place}."
+
+msgid "page.facts_routes_noplace"
+msgstr "De feed bevat {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} lijn ({mode})"
+msgstr[1] "{n} lijnen ({mode})"
+
+msgid "page.facts_agency"
+msgstr "Ze worden gereden door {agency}."
+
+msgid "page.facts_agencies"
+msgstr "Ze worden gereden door {agencies}."
+
+msgid "page.facts_service"
+msgstr "De dienstregelingen in de feed lopen van {start} tot {end}."
+
+msgid "page.facts_gtfs"
+msgstr "De GTFS-feed bevat {routes} lijnen, {stops} haltes en {trips} ritten."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. Eerste rit om {first}, laatste om {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: één rit, om {first}."
+
+msgid "page.other_dates"
+msgstr "Rijdt ook op andere data: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} halte"
+msgstr[1] "{n} haltes"
+
+msgid "page.open_timetable"
+msgstr "Dienstregeling"
+
+msgid "page.open_timetable_label"
+msgstr "Open de dienstregeling van {route}"
+
+msgid "page.download_since"
+msgstr "{outcome} sinds {date}"
+
+msgid "page.generated"
+msgstr "Gemaakt uit de GTFS-feed van de vervoerder. Controleer bij de vervoerder voordat u reist."
+
+msgid "page.generated_catalog"
+msgstr "Gemaakt uit de feedcatalogus van gtfs.zone en de dagelijkse controles."

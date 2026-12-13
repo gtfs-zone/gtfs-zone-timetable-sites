@@ -3,9 +3,9 @@
 // transfer_text.
 import type { FaresV2 } from '../../../schema/site-data';
 import type { Text, UiLocale } from '../i18n';
+import { clockLabel, type TimeFormat } from '../text/days';
 import type { Fare, LegGroup, SiteFares, TransferRule, Transfers } from './site';
 
-export type TimeFormat = '12h' | '24h';
 type Timeframes = FaresV2['timeframes'];
 
 const DAY_SECONDS = 24 * 3600;
@@ -17,23 +17,6 @@ export function price(amount: number, currency: string, locale: UiLocale): strin
   } catch {
     return `${amount} ${currency}`.trim();
   }
-}
-
-/** Clock time for prose: '7:30 PM', '19:30', with '+1' past midnight. */
-export function clockLabel(seconds: number, format: TimeFormat): string {
-  const minutes = Math.floor(seconds / 60);
-  const days = Math.floor(minutes / (24 * 60));
-  const rest = minutes - days * 24 * 60;
-  const hours = Math.floor(rest / 60);
-  const minute = String(rest % 60).padStart(2, '0');
-  let label =
-    format === '24h'
-      ? `${String(hours).padStart(2, '0')}:${minute}`
-      : `${((hours + 11) % 12) + 1}:${minute} ${hours >= 12 ? 'PM' : 'AM'}`;
-  if (days) {
-    label += ` +${days}`;
-  }
-  return label;
 }
 
 /** '60 min', whole minutes rounded up. */
@@ -145,4 +128,9 @@ export function transferText(text: Text, rule: TransferRule): string {
     to_legs: legsText(text, rule.toLegs),
     terms: terms.join(', '),
   });
+}
+
+/** A line per flat fare of a route. */
+export function fareLines(text: Text, fares: Fare[], timeframes: Timeframes = {}, format: TimeFormat = '24h'): string[] {
+  return fares.map((fare) => fareText(text, fare, fares.length > 1, timeframes, format));
 }

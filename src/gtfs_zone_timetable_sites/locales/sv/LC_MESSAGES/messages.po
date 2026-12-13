@@ -1341,3 +1341,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count} av {total} post ({share})"
 msgstr[1] "{count} av {total} poster ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "{site}: tidtabeller och GTFS"
+
+msgid "page.title_place"
+msgstr "{site}: tidtabeller och GTFS - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "{site}: tidtabeller för {n} linje ({modes}) i {place}: när varje linje går, första och sista turen, hållplatserna och GTFS-flödet."
+msgstr[1] "{site}: tidtabeller för {n} linjer ({modes}) i {place}: när varje linje går, första och sista turen, hållplatserna och GTFS-flödet."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "{site}: tidtabeller för {n} linje ({modes}): när varje linje går, första och sista turen, hållplatserna och GTFS-flödet."
+msgstr[1] "{site}: tidtabeller för {n} linjer ({modes}): när varje linje går, första och sista turen, hållplatserna och GTFS-flödet."
+
+msgid "page.h1_sub"
+msgstr "Tidtabeller i {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Tidtabeller"
+
+msgid "page.facts_routes"
+msgstr "Flödet har {routes} i {place}."
+
+msgid "page.facts_routes_noplace"
+msgstr "Flödet har {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} linje ({mode})"
+msgstr[1] "{n} linjer ({mode})"
+
+msgid "page.facts_agency"
+msgstr "De trafikeras av {agency}."
+
+msgid "page.facts_agencies"
+msgstr "De trafikeras av {agencies}."
+
+msgid "page.facts_service"
+msgstr "Tidtabellerna i flödet gäller från {start} till {end}."
+
+msgid "page.facts_gtfs"
+msgstr "GTFS-flödet har {routes} linjer, {stops} hållplatser och {trips} turer."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. Första turen {first}, sista {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: en tur, {first}."
+
+msgid "page.other_dates"
+msgstr "Går även andra datum: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} hållplats"
+msgstr[1] "{n} hållplatser"
+
+msgid "page.open_timetable"
+msgstr "Tidtabell"
+
+msgid "page.open_timetable_label"
+msgstr "Öppna tidtabellen för {route}"
+
+msgid "page.download_since"
+msgstr "{outcome} sedan {date}"
+
+msgid "page.generated"
+msgstr "Skapad från trafikföretagets GTFS-flöde. Kontrollera med trafikföretaget före resan."
+
+msgid "page.generated_catalog"
+msgstr "Skapad från gtfs.zones flödeskatalog och dess dagliga kontroller."
