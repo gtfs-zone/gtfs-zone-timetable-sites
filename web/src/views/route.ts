@@ -3,37 +3,13 @@
 // typical day, other dates, validity, fare line and stops. Date-free.
 import { serviceDayTypes, routeDataSource, routeTimetables, cellTime, type Timetable } from 'gtfs-zone-web-common/gtfs/timetable';
 import { textSpan, typicalDay, type DayType } from 'gtfs-zone-web-common/gtfs/day-types';
-import { routeColor } from 'gtfs-zone-web-common/gtfs/route-colors';
+import { routeColor, routeTextColor } from 'gtfs-zone-web-common/gtfs/route-colors';
 
 import type { RouteData, RouteSummary } from '../../../schema/site-data';
 import { joinAnd, longDate, type Text } from '../i18n';
 import { clockLabel, exceptionName, inText, type TimeFormat, weekdayName } from '../text/days';
 import { modeLabel, modeName, type Mode } from './modes';
 import { tidy, type Translate } from './site';
-
-// Minimum WCAG contrast for badge text on the route color.
-const MIN_CONTRAST = 4.5;
-
-function luminance(color: string): number {
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const c = parseInt(color.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(a: string, b: string): number {
-  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (high + 0.05) / (low + 0.05);
-}
-
-/** `text` when it contrasts enough with `background`, else black or white, whichever contrasts more. */
-export function textColor(background: string, text: string | null): string {
-  if (text && /^[0-9A-Fa-f]{6}$/.test(text) && contrast(background, text) >= MIN_CONTRAST) {
-    return text.toUpperCase();
-  }
-  return contrast(background, '000000') >= contrast(background, 'FFFFFF') ? '000000' : 'FFFFFF';
-}
 
 export interface StopName {
   name: string;
@@ -165,7 +141,7 @@ export function routeSection(
     badge,
     name,
     title,
-    colors: [color, textColor(color, route.textColor)],
+    colors: [color, routeTextColor(`#${color}`, route.textColor ?? undefined).slice(1).toUpperCase()],
     mode,
     modeLabel: modeLabel(text, mode),
     ids: route.ids,
