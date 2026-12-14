@@ -10,6 +10,7 @@ unusable.
 
 import functools
 import os
+import time
 from collections import Counter
 from datetime import date
 from importlib.metadata import version
@@ -120,6 +121,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
 
         # After the root, which serves the IndexNow key file.
         live = {site.slug for site in sites}
+        root_start = time.monotonic()
         contents = read_contents(bucket)
         behind = publish_root(
             bucket,
@@ -131,6 +133,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             sites,
             redirects(slugs, aliases, live),
         )
+        context.log.info("root rewritten in %.0f s", time.monotonic() - root_start)
         indexnow.ping(
             http,
             [
