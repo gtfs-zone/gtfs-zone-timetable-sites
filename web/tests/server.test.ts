@@ -1,0 +1,133 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
+
+import { health } from '../src/server/health';
+import { PageCache } from '../src/server/page-cache';
+import { diskProxy, httpProxy } from '../src/server/proxy';
+import { type DataDoc, recordRead } from '../src/server/reader';
+
+describe('httpProxy', () => {
+  function upstream(response: Response) {
+    const fetch = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => response);
+    return { fetch, proxy: httpProxy('https://bucket.test', fetch as unknown as typeof globalThis.fetch) };
+  }
+
+  it('passes the body and caching headers, not the encoding', async () => {
+    const { fetch, proxy } = upstream(
+      new Response('{"a":1}', {
+        headers: {
+          ETag: '"e"',
+          'Cache-Control': 'max-age=60',
+          'Content-Type': 'application/json',
+          'Content-Encoding': 'gzip',
+          'X-Amz-Request-Id': 'x',
+        },
+      }),
+    );
+    const response = await proxy(new Request('https://sites.test/_data/v1/root.json'), '/_data/v1/root.json');
+    expect(fetch.mock.calls[0][0]).toBe('https://bucket.test/_data/v1/root.json');
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('{"a":1}');
+    expect(Object.fromEntries(response.headers)).toEqual({
+      etag: '"e"',
+      'cache-control': 'max-age=60',
+      'content-type': 'application/json',
+    });
+  });
+
+  it('forwards the validators and passes a 304 on', async () => {
+    const { fetch, proxy } = upstream(new Response(null, { status: 304, headers: { ETag: '"e"' } }));
+    const request = new Request('https://sites.test/_data/v1/root.json', { headers: { 'If-None-Match': '"e"', Cookie: 'c' } });
+    const response = await proxy(request, '/_data/v1/root.json');
+    const sent = new Headers(fetch.mock.calls[0][1]!.headers);
+    expect(sent.get('if-none-match')).toBe('"e"');
+    expect(sent.get('cookie')).toBeNull();
+    expect(response.status).toBe(304);
+    expect(response.headers.get('etag')).toBe('"e"');
+  });
+
+  it('answers 404 for missing, 502 for a bucket error, 405 for a POST', async () => {
+    expect((await upstream(new Response('', { status: 404 })).proxy(new Request('https://s.test/_data/x'), '/_data/x')).status).toBe(404);
+    expect((await upstream(new Response('', { status: 500 })).proxy(new Request('https://s.test/_data/x'), '/_data/x')).status).toBe(502);
+    const post = new Request('https://s.test/_data/x', { method: 'POST' });
+    expect((await upstream(new Response('')).proxy(post, '/_data/x')).status).toBe(405);
+  });
+});
+
+describe('diskProxy', () => {
+  it('serves files under the prefix with an ETag and 304', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'proxy-'));
+    writeFileSync(join(dir, 'root.json'), '{}');
+    const proxy = diskProxy(dir, '_data/v1/');
+    const first = await proxy(new Request('https://s.test/_data/v1/root.json'), '/_data/v1/root.json');
+    expect(first.status).toBe(200);
+    expect(first.headers.get('content-type')).toBe('application/json');
+    const etag = first.headers.get('etag')!;
+    const again = new Request('https://s.test/_data/v1/root.json', { headers: { 'If-None-Match': etag } });
+    expect((await proxy(again, '/_data/v1/root.json')).status).toBe(304);
+    expect((await proxy(new Request('https://s.test/_data/v0/root.json'), '/_data/v0/root.json')).status).toBe(404);
+    expect((await proxy(new Request('https://s.test/_data/v1/a/../b'), '/_data/v1/a/../b')).status).toBe(404);
+  });
+});
+
+describe('PageCache', () => {
+  function setup() {
+    const tags = new Map<string, string>([['root.json', '"r1"']]);
+    const cache = new PageCache(1 << 20, async (path) => tags.get(path) ?? '');
+    let renders = 0;
+    const render = async () => {
+      renders++;
+      const etag = tags.get('root.json')!;
+      recordRead('root.json', { value: {}, etag } as DataDoc);
+      recordRead('x/fares.json', undefined);
+      return new Response(`<p>${renders}</p>`, { headers: { 'Content-Type': 'text/html' } });
+    };
+    return { tags, cache, render, count: () => renders };
+  }
+
+  it('serves a page again while its data is unchanged', async () => {
+    const { cache, render, count } = setup();
+    const first = await cache.serve('/', render);
+    expect(first.headers.get('x-page-cache')).toBe('MISS');
+    const second = await cache.serve('/', render);
+    expect(second.headers.get('x-page-cache')).toBe('HIT');
+    expect(await second.text()).toBe('<p>1</p>');
+    expect(count()).toBe(1);
+  });
+
+  it('renders again when a data ETag changes or a missing file appears', async () => {
+    const { tags, cache, render, count } = setup();
+    await cache.serve('/', render);
+    tags.set('root.json', '"r2"');
+    expect(await (await cache.serve('/', render)).text()).toBe('<p>2</p>');
+    tags.set('x/fares.json', '"f"');
+    await cache.serve('/', render);
+    expect(count()).toBe(3);
+  });
+
+  it('keeps pages apart by path and caches no error', async () => {
+    const { cache, render, count } = setup();
+    await cache.serve('/', render);
+    await cache.serve('/lang/de/', render);
+    expect(count()).toBe(2);
+    const missing = async () => new Response(null, { status: 404 });
+    await cache.serve('/nope/', missing);
+    await cache.serve('/nope/', missing);
+    expect(cache.bytes).toBeGreaterThan(0);
+    const again = await cache.serve('/nope/', missing);
+    expect(again.headers.get('x-page-cache')).toBeNull();
+    expect(again.body).toBeNull();
+  });
+});
+
+describe('health', () => {
+  it('is up with root.json and down without it or on an error', async () => {
+    const doc = { value: {}, etag: '"r"' };
+    expect((await health({ read: async () => doc })).status).toBe(200);
+    expect((await health({ read: async () => undefined })).status).toBe(503);
+    expect((await health({ read: async () => { throw new Error('x'); } })).status).toBe(503);
+  });
+});

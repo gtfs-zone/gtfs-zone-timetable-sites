@@ -1,0 +1,60 @@
+// The page server's settings, from the environment at run time (not build time).
+import { join } from 'node:path';
+
+import { DATA_SCHEMA } from '../../../schema/site-data';
+import { type DataReader, diskReader, httpReader } from './reader';
+
+/** Where this schema's data sits under the bucket root and the server's root. */
+export const DATA_PREFIX = `_data/v${DATA_SCHEMA}/`;
+
+export interface ServerConfig {
+  /** The bucket's origin, e.g. https://bucket.example; unset reads `dataDir`. */
+  dataOrigin?: string;
+  dataDir: string;
+  dataMaxAgeMs: number;
+  dataCacheBytes: number;
+  pageCacheBytes: number;
+}
+
+function number(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return value && Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+export function serverConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
+  return {
+    dataOrigin: env.DATA_ORIGIN?.replace(/\/+$/, '') || undefined,
+    dataDir: env.DATA_DIR ?? join(process.cwd(), '.data'),
+    dataMaxAgeMs: number(env.DATA_MAX_AGE, 60) * 1000,
+    dataCacheBytes: number(env.DATA_CACHE_MB, 256) * 2 ** 20,
+    pageCacheBytes: number(env.PAGE_CACHE_MB, 128) * 2 ** 20,
+  };
+}
+
+export function readerFor(config: ServerConfig): DataReader {
+  return config.dataOrigin
+    ? httpReader({
+        base: `${config.dataOrigin}/${DATA_PREFIX}`,
+        maxAge: config.dataMaxAgeMs,
+        maxBytes: config.dataCacheBytes,
+      })
+    : diskReader(config.dataDir, { maxBytes: config.dataCacheBytes });
+}
+
+let config: ServerConfig | undefined;
+let reader: DataReader | undefined;
+
+export function currentConfig(): ServerConfig {
+  config ??= serverConfig();
+  return config;
+}
+
+export function dataReader(): DataReader {
+  reader ??= readerFor(currentConfig());
+  return reader;
+}
+
+/** For tests: read from `next` instead. */
+export function setDataReader(next: DataReader | undefined): void {
+  reader = next;
+}
