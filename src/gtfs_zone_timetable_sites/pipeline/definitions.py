@@ -13,12 +13,9 @@ unusable.
 Once every shard has run since the last `routes_tiles`, that asset tiles every
 site's route lines into the root globe's routes.pmtiles.
 
-`site_data` writes each shard's site data for the new frontend, beside the
-page build, and `site_pages_astro` renders the shard's pages from it with
-Node (`pipeline/frontend.py`) after each `site_data` and once per version.
-`TIMETABLE_SITES_PAGES=astro` starts their sensors and stops the Python
-build's; unset (`python`), the Astro path runs only by hand. Its pages go to
-`PAGES_S3_BUCKET` when set, else the site bucket.
+`site_data` writes each shard's site data, beside the page build, after
+every `published_artifacts` materialization. Pages from that data are
+rendered on request by a separate page server, not here.
 """
 
 import functools
@@ -72,7 +69,6 @@ from gtfs_zone_timetable_sites.config import (
 from gtfs_zone_timetable_sites.pipeline import indexnow
 from gtfs_zone_timetable_sites.pipeline.bucket import Bucket, BucketSettings
 from gtfs_zone_timetable_sites.pipeline.data import data_state_key, run_data_shard
-from gtfs_zone_timetable_sites.pipeline.frontend import run_pages_shard
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
@@ -103,16 +99,6 @@ WORKER_MEMORY = int(os.environ.get("TIMETABLE_SITES_WORKER_MEMORY", "2500000000"
 # Seconds per site, in the shared workers or alone; a feed that takes longer
 # is killed and fails alone.
 WORKER_TIMEOUT = float(os.environ.get("TIMETABLE_SITES_WORKER_TIMEOUT", "900"))
-# Which page build the sensors run: python (site_pages) or astro
-# (site_data and site_pages_astro).
-PAGES = os.environ.get("TIMETABLE_SITES_PAGES", "python")
-if PAGES not in ("python", "astro"):
-    raise ValueError(f"TIMETABLE_SITES_PAGES={PAGES!r}: python or astro")
-PYTHON_STATUS, ASTRO_STATUS = (
-    (DefaultSensorStatus.RUNNING, DefaultSensorStatus.STOPPED)
-    if PAGES == "python"
-    else (DefaultSensorStatus.STOPPED, DefaultSensorStatus.RUNNING)
-)
 # The share of sites that may be behind today while still pushing the heartbeat.
 BEHIND_RATIO = 0.05
 
@@ -305,51 +291,6 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
     )
 
 
-@asset(
-    partitions_def=shard_partitions,
-    deps=[site_data],
-    automation_condition=AutomationCondition.eager(),
-)
-def site_pages_astro(context: AssetExecutionContext) -> MaterializeResult:
-    """Render the shard's pages from its site data with the Astro frontend,
-    only sites whose data, country or frontend version changed, and upload
-    the files whose bytes changed (`pipeline/frontend.py`)."""
-    shard = int(context.partition_key)
-    data = Bucket(BucketSettings.from_env())
-    pages = Bucket(BucketSettings.pages_from_env())
-    with http_client() as http:
-        _, sites, _, _ = current_sites(data, http)
-        mine = [site.slug for site in sites if shard_of(site.slug) == shard]
-        result = run_pages_shard(
-            data,
-            pages,
-            shard,
-            mine,
-            VERSION,
-            date.today(),
-            indexnow_key=indexnow.KEY,
-        )
-        # Only pages served at sites.gtfs.zone are announced.
-        if pages.name == data.name:
-            indexnow.ping(http, result["changed"])
-    for slug, error in sorted(result["failures"].items()):
-        context.log.warning("%s: %s", slug, error)
-    return MaterializeResult(
-        metadata={
-            "sites": result["sites"],
-            "rendered": result["rendered"],
-            "uploaded": result["uploaded"],
-            "deleted": result["deleted"],
-            "failed": result["failed"],
-            "changed_pages": len(result["changed"]),
-            "failures": MetadataValue.json(
-                {slug: error[-500:] for slug, error in result["failures"].items()}
-            ),
-            "bucket": pages.name,
-        }
-    )
-
-
 @asset(deps=[site_pages])
 def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
     """Tile every built site's route lines into the root's routes.pmtiles."""
@@ -381,14 +322,6 @@ data_job = define_asset_job(
 )
 
 
-pages_job = define_asset_job(
-    "site_pages_astro",
-    selection=[site_pages_astro],
-    partitions_def=shard_partitions,
-    tags=HEAVY,
-)
-
-
 # Heavy: tippecanoe peaks at about 1.3 GB beside the code server.
 routes_job = define_asset_job("routes", selection=[routes_tiles], tags=HEAVY)
 
@@ -399,47 +332,26 @@ after_catalog = AutomationConditionSensorDefinition(
     "after_catalog",
     target=[site_pages],
     run_tags=HEAVY,
-    default_status=PYTHON_STATUS,
+    default_status=DefaultSensorStatus.RUNNING,
     emit_backfills=False,
 )
 
 
-# Runs site_data after each published_artifacts materialization once started;
-# stopped until the new frontend replaces the page build.
 after_catalog_data = AutomationConditionSensorDefinition(
     "after_catalog_data",
     target=[site_data],
     run_tags=HEAVY,
-    default_status=ASTRO_STATUS,
-    emit_backfills=False,
-)
-
-
-# Renders a shard's pages after each of its site_data runs once started.
-after_site_data = AutomationConditionSensorDefinition(
-    "after_site_data",
-    target=[site_pages_astro],
-    run_tags=HEAVY,
-    default_status=ASTRO_STATUS,
+    default_status=DefaultSensorStatus.RUNNING,
     emit_backfills=False,
 )
 
 
 # Rebuilds every shard once per deployed version; Dagster skips run keys this
 # sensor has already requested.
-@sensor(job=sites_job, default_status=PYTHON_STATUS)
+@sensor(job=sites_job, default_status=DefaultSensorStatus.RUNNING)
 def new_version(context: SensorEvaluationContext) -> list[RunRequest]:
     return [
         RunRequest(run_key=f"shard-{key}-v{VERSION}", partition_key=key) for key in KEYS
-    ]
-
-
-# Renders every shard once per deployed frontend version: a release rewrites
-# the pages whose bytes it changes, never the data.
-@sensor(job=pages_job, default_status=ASTRO_STATUS)
-def new_frontend(context: SensorEvaluationContext) -> list[RunRequest]:
-    return [
-        RunRequest(run_key=f"pages-{key}-v{VERSION}", partition_key=key) for key in KEYS
     ]
 
 
@@ -466,14 +378,12 @@ def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
 
 
 defs = Definitions(
-    assets=[site_pages, site_data, site_pages_astro, routes_tiles],
-    jobs=[sites_job, data_job, pages_job, routes_job],
+    assets=[site_pages, site_data, routes_tiles],
+    jobs=[sites_job, data_job, routes_job],
     sensors=[
         after_catalog,
         after_catalog_data,
-        after_site_data,
         new_version,
-        new_frontend,
         after_shards,
     ],
 )
