@@ -12,8 +12,9 @@ The site's route lines for the root globe go to `_lines/<slug>.geojsonl.gz`
 (`lines_key`), made with its data and uploaded when their sha256 changed.
 
 Each shard keeps `_data/v<DATA_SCHEMA>/_shards/<nn>.json`: per site its skip
-key, source headers, lines sha256, content facts and what the root needs of
-its summary (`root_facts`), or the error of its last try, and
+key, source headers, lines sha256, content facts, what the root needs of
+its summary (`root_facts`) and its data hash (`data_hash`, for pages.json),
+or the error of its last try, and
 `_data/v<DATA_SCHEMA>/_content/<nn>.json`, per site the outcome of its last
 try in `content_entry`'s shape. Every site whose last try failed is
 listed in `_data/v<DATA_SCHEMA>/_content/failed.json` as `failed_sites` does.
@@ -48,6 +49,7 @@ from gtfs_zone_timetable_sites.data.writer import (
     SUMMARY,
     SiteOutput,
     catalog_file,
+    data_hash,
     index_file,
     sha256_of,
     site_output,
@@ -184,6 +186,7 @@ def publish_data(
             "lines": lines_sha,
             "content": content,
             "root": root,
+            "hash": data_hash(hashes),
         },
         "counts": counts,
         "content": content,

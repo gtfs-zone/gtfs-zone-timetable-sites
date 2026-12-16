@@ -6,9 +6,7 @@ Each run resolves every site from sites.yaml and feeds.json, with each feed's
 catalog rows and checks from sources.json and status.json, builds its shard's
 sites in worker processes, publishes the feed pages of its shard's catalog
 feeds that have no site, and then rewrites the bucket root from every shard's
-file, so the root is current after every run. The Gatus heartbeat is pushed
-once nearly every site has been built today, not counting feeds known to be
-unusable.
+file, so the root is current after every run.
 
 `site_data` writes each shard's site data, route lines and content report,
 beside the page build, after every `published_artifacts` materialization.
@@ -17,9 +15,11 @@ here.
 
 Once every shard's `site_data` has run since the last `site_index`, one run
 writes the site-wide data (`site_index`: root.json, redirects.json,
-sources.json, search.json, regions and the content report index,
-`pipeline/index.py`) and tiles every site's route lines into the root globe's
-routes.pmtiles (`routes_tiles`).
+sources.json, search.json, regions, the content report index and pages.json,
+`pipeline/index.py`), pings IndexNow with the pages whose lastmod moved, pushes
+the Gatus heartbeat once nearly every site's data was made in the last day
+(not counting feeds known to be unusable), and tiles every site's route lines
+into the root globe's routes.pmtiles (`routes_tiles`).
 """
 
 import functools
@@ -73,13 +73,19 @@ from gtfs_zone_timetable_sites.config import (
 from gtfs_zone_timetable_sites.pipeline import indexnow
 from gtfs_zone_timetable_sites.pipeline.bucket import Bucket, BucketSettings
 from gtfs_zone_timetable_sites.pipeline.data import (
+    DATA_CONTENT,
     DATA_FAILED,
     data_state_key,
     publish_failed,
     run_data_shard,
 )
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
-from gtfs_zone_timetable_sites.pipeline.index import DATA_CONTENT_INDEX, publish_index
+from gtfs_zone_timetable_sites.pipeline.index import (
+    DATA_CONTENT_INDEX,
+    PAGES,
+    behind_sites,
+    publish_index,
+)
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
     BAD,
@@ -109,7 +115,7 @@ WORKER_MEMORY = int(os.environ.get("TIMETABLE_SITES_WORKER_MEMORY", "2500000000"
 # Seconds per site, in the shared workers or alone; a feed that takes longer
 # is killed and fails alone.
 WORKER_TIMEOUT = float(os.environ.get("TIMETABLE_SITES_WORKER_TIMEOUT", "900"))
-# The share of sites that may be behind today while still pushing the heartbeat.
+# The share of sites whose data may be behind while still pushing the heartbeat.
 BEHIND_RATIO = 0.05
 
 KEYS = [f"{shard:02d}" for shard in range(SHARDS)]
@@ -199,9 +205,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
         if skipped:
             context.log.info("skipped %d known bad feeds", len(skipped))
 
-        # After the root, which serves the IndexNow key file.
-        site_slugs = {site.slug for site in sites}
-        live = site_slugs | {page.slug for page in all_pages}
+        live = {site.slug for site in sites} | {page.slug for page in all_pages}
         root_start = time.monotonic()
         contents = read_contents(bucket)
         behind = publish_root(
@@ -219,24 +223,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             feeds_doc,
         )
         context.log.info("root rewritten in %.0f s", time.monotonic() - root_start)
-        indexnow.ping(
-            http,
-            [
-                f"{BASE_URL}/{slug}/{path.removesuffix('index.html')}"
-                for slug, result in sorted(results.items())
-                if slug in site_slugs
-                for path in result["changed"]
-            ],
-        )
     bad = {slug for slug in behind if contents.get(slug, {}).get("outcome") in BAD}
-    context.log.info(
-        "%d of %d sites not built today, %d of them known bad",
-        len(behind),
-        len(live),
-        len(bad),
-    )
-    if len(behind) - len(bad) <= BEHIND_RATIO * len(live):
-        push_heartbeat()
 
     uploaded = sum(result["counts"]["uploaded"] for result in results.values())
     report = read_json(bucket, content_key(shard)) or {}
@@ -332,14 +319,15 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
 @asset(deps=[site_data])
 def site_index(context: AssetExecutionContext) -> MaterializeResult:
     """Write the site-wide data under `_data/v<DATA_SCHEMA>/` from every
-    shard's site data and the catalog (`pipeline/index.py`)."""
+    shard's site data and the catalog (`pipeline/index.py`), ping IndexNow
+    with the pages whose lastmod moved, then push the heartbeat."""
+    today = date.today()
     bucket = Bucket(BucketSettings.from_env())
     with http_client() as http:
         feeds_doc, sites, slugs, aliases = current_sites(bucket, http)
-        live = {site.slug for site in sites} | {
-            page.slug for page in feed_sites(CONFIG, feeds_doc, slugs, sites)
-        }
-        stats = publish_index(
+        stubs = feed_sites(CONFIG, feeds_doc, slugs, sites)
+        live = {site.slug for site in sites} | {page.slug for page in stubs}
+        stats, moved = publish_index(
             bucket,
             sites,
             redirects(slugs, aliases, live),
@@ -347,10 +335,28 @@ def site_index(context: AssetExecutionContext) -> MaterializeResult:
             slugs,
             http.get(SOURCE_STATS_URL).raise_for_status().json(),
             feeds_doc,
+            stubs,
+            today,
         )
+        indexnow.ping(http, [f"{BASE_URL}/{path}" for path in moved])
+    site_slugs = {site.slug for site in sites}
+    behind, bad = behind_sites(read_contents(bucket, DATA_CONTENT), site_slugs, today)
+    context.log.info(
+        "%d of %d sites behind, %d of them known bad",
+        len(behind),
+        len(sites),
+        len(bad),
+    )
+    if len(behind) - len(bad) <= BEHIND_RATIO * len(sites):
+        push_heartbeat()
     return MaterializeResult(
         metadata=stats
-        | {"content_index": MetadataValue.url(f"{BASE_URL}/{DATA_CONTENT_INDEX}")}
+        | {
+            "behind": len(behind),
+            "behind_bad": len(bad),
+            "pages": MetadataValue.url(f"{BASE_URL}/{PAGES}"),
+            "content_index": MetadataValue.url(f"{BASE_URL}/{DATA_CONTENT_INDEX}"),
+        }
     )
 
 

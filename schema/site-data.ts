@@ -52,7 +52,8 @@ export type DataKind =
   | 'fares'
   | 'root'
   | 'sources'
-  | 'redirects';
+  | 'redirects'
+  | 'pages';
 
 interface DataFile<K extends DataKind> {
   schema: typeof DATA_SCHEMA;
@@ -574,6 +575,34 @@ export interface RedirectsData extends DataFile<'redirects'> {
   aliases: Record<string, { to: string; paths: string[] }>;
 }
 
+// pages.json
+
+/** A page in each of its languages, as [language, path from the bucket root] pairs. */
+export type PagePaths = [lang: string, path: string][];
+
+/** One indexable page, for sitemap.xml and IndexNow. */
+export interface PageEntry {
+  /** The page in each language, the default (`x-default`) first; one pair for one language. */
+  paths: PagePaths;
+  /** The date the data the page renders last changed, the same for every language. */
+  lastmod: IsoDate;
+  /**
+   * A stub's feed has been down since this date: the page leaves the index
+   * once that is more than 90 days before the request, as `stubIndexable`.
+   */
+  downSince?: IsoDate;
+}
+
+/**
+ * Every page search engines may index: the root and country pages, each
+ * site's feed and fares pages and each stub's page, by their default path.
+ * Pages that are never indexed (sources, redirects, `index: false`, a stub of
+ * an unnamed feed, a fares page with only the error) are left out.
+ */
+export interface PagesData extends DataFile<'pages'> {
+  pages: PageEntry[];
+}
+
 export type SiteDataFile =
   | DataIndex
   | FeedSummary
@@ -583,4 +612,5 @@ export type SiteDataFile =
   | FeedFares
   | RootData
   | SourcesData
-  | RedirectsData;
+  | RedirectsData
+  | PagesData;

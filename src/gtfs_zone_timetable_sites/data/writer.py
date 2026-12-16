@@ -400,18 +400,25 @@ def sha256_of(body: bytes) -> str:
     return hashlib.sha256(body).hexdigest()
 
 
+def data_hash(hashes: dict[str, str]) -> str:
+    """The site's data hash: the sha256 of the sorted "path sha256\\n" lines
+    of every file but index.json."""
+    lines = "".join(
+        f"{path} {digest}\n" for path, digest in sorted(hashes.items()) if path != INDEX
+    )
+    return sha256_of(lines.encode())
+
+
 def index_file(slug: str, sha256: str | None, hashes: dict[str, str]) -> bytes:
-    """index.json over the sha256 of every other file; its `hash`, the site's
-    data hash, is the sha256 of the sorted "path sha256\\n" lines. `sha256`
-    is the zip's, None for a stub."""
+    """index.json over the sha256 of every other file and their `data_hash`.
+    `sha256` is the zip's, None for a stub."""
     files = {path: digest for path, digest in sorted(hashes.items()) if path != INDEX}
-    lines = "".join(f"{path} {digest}\n" for path, digest in files.items())
     return data_file(
         "index",
         slug=slug,
         sha256=sha256,
         files=files,
-        hash=sha256_of(lines.encode()),
+        hash=data_hash(files),
     )
 
 
