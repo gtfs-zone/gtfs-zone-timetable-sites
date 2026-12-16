@@ -1,10 +1,8 @@
 import json
-from datetime import date
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from gtfs_zone_timetable_sites.build import build_root
 from gtfs_zone_timetable_sites.data.root import redirects_data, root_data
 from gtfs_zone_timetable_sites.data.sources import sources_data
 
@@ -25,7 +23,7 @@ SUMMARIES = [
         "routes": 2,
         "valid_from": "2026-01-01",
         "valid_through": "2026-12-01",
-        "generated": "2026-10-05",
+        "built": True,
         "lat": 42.36,
         "lon": -71.06,
     }
@@ -89,14 +87,6 @@ def test_root_data_is_the_same_bytes_for_the_same_input():
     )
 
 
-def test_build_root_writes_root_data_whatever_the_date():
-    first = build_root(SUMMARIES, date(2026, 3, 2), outcomes=OUTCOMES)
-    later = build_root(SUMMARIES, date(2027, 3, 1), outcomes=OUTCOMES)
-    assert first["_data/v1/root.json"] == later["_data/v1/root.json"]
-    doc = json.loads(first["_data/v1/root.json"])
-    assert doc["counts"] == {"noLine": 0, "stopLinesOnly": 0, "noPlace": 0}
-
-
 SOURCE_STATS = {
     "generated_at": "2026-11-23T13:10:29+00:00",
     "catalogs": {
@@ -153,19 +143,3 @@ def test_redirects_data_lists_feed_and_fares_pages_per_page_set():
         # A site with no page paths yet has its feed page.
         "old-n": {"to": "n", "paths": [""]},
     }
-
-
-def test_build_root_writes_sources_and_redirects_data():
-    files = build_root(
-        SUMMARIES,
-        date(2026, 3, 2),
-        pages={"a": {"index.html": "2026-03-01"}},
-        sources=SOURCE_STATS,
-        redirects={"old-a": "a"},
-    )
-    assert files["_data/v1/sources.json"] == sources_data(SOURCE_STATS)
-    redirects = json.loads(files["_data/v1/redirects.json"])
-    assert redirects["aliases"] == {"old-a": {"to": "a", "paths": [""]}}
-    bare = build_root(SUMMARIES, date(2026, 3, 2))
-    assert "_data/v1/sources.json" not in bare
-    assert json.loads(bare["_data/v1/redirects.json"])["aliases"] == {}

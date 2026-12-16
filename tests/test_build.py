@@ -460,8 +460,6 @@ def test_build_root():
         "logo.svg",
         "root.js",
         "search.json",
-        "_data/v1/root.json",
-        "_data/v1/redirects.json",
         "world.json",
         "sitemap.xml",
         "sitemaps/root.xml",

@@ -7,7 +7,6 @@ I/O beyond reading the zip and `localities`."""
 
 import gzip
 import hashlib
-from datetime import date
 from typing import NamedTuple
 
 from gtfs_zone_feed_fetch.facts import zip_digest
@@ -420,34 +419,18 @@ def catalog_file(site: Site, no_site: dict[str, str] | None = None) -> bytes:
     return data_file("catalog", **catalog_view(site, no_site))
 
 
-# A feed down this long keeps its page but out of the index.
-NOINDEX_DOWN_DAYS = 90
-
-
-def feed_indexable(site: Site, today: date) -> bool:
-    """Indexed, named, and not long down: thin or dead pages stay out."""
-    feed = site.catalog
-    if not site.index or feed is None or not feed.name.strip():
-        return False
-    since = feed.since and date.fromisoformat(feed.since[:10])
-    return not (
-        feed.state == "down" and since and (today - since).days > NOINDEX_DOWN_DAYS
-    )
-
-
 FILTERED = "filtered"
 FAILED = "failed"
 
 
-def stub_files(site: Site, no_site: dict[str, str], today: date) -> dict[str, bytes]:
+def stub_files(site: Site, no_site: dict[str, str]) -> dict[str, bytes]:
     """The site data of a catalog feed with no timetables: catalog.json with
     `noSite` and index.json, no summary.json. `no_site` is {"reason":
     FILTERED} for a feed the catalog filter makes no site of, or {"reason":
-    FAILED, "outcome": ...} for a site that has never built. Unlike a built
-    site's, its `index` flag depends on `today`: a feed long down leaves the
-    index."""
-    stub = site.model_copy(update={"index": feed_indexable(site, today)})
-    files = {CATALOG: catalog_file(stub, no_site)}
+    FAILED, "outcome": ...} for a site that has never built. Whether the
+    page is indexed also depends on the feed's `state` and `since`, which the
+    page server weighs against the date of the request."""
+    files = {CATALOG: catalog_file(site, no_site)}
     files[INDEX] = index_file(
         site.slug, None, {path: sha256_of(body) for path, body in files.items()}
     )

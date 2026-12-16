@@ -169,10 +169,14 @@ been built that day, not counting feeds known to be unusable.
 
 Each site's route lines are kept at `_lines/<slug>.geojsonl.gz`, written by
 `site_data`. Once every `site_data` shard has been materialized since the last
-tiles, the `after_shards`
-sensor runs `routes_tiles`: it pipes every site's lines, with `f` set to the
-site's slug, through tippecanoe (z0-z10) and uploads `routes.pmtiles` to the
-bucket root for the root page's globe. The image builds tippecanoe from source.
+`site_index`, the `after_shards` sensor runs `site_index` and `routes_tiles`.
+`site_index` writes the site-wide data under `_data/v<DATA_SCHEMA>/`:
+`root.json`, `redirects.json`, `sources.json`, `search.json`,
+`countries/<cc>/regions.json` and `_content/index.json`, uploading only files
+whose bytes changed. `routes_tiles` pipes every site's lines, with `f` set to
+the site's slug, through tippecanoe (z0-z10) and uploads
+`_data/v<DATA_SCHEMA>/routes.pmtiles` for the root page's globe. The image
+builds tippecanoe from source.
 
 The content report `_content/<nn>.json`, listed in `_content/index.json`, holds
 per site the outcome of its last download (`ok`, `not_zip`, `missing_files`,

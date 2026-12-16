@@ -1,6 +1,5 @@
 import json
 import re
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -240,7 +239,7 @@ def test_a_parent_index_of_zero_is_kept():
     "no_site", [{"reason": "filtered"}, {"reason": "failed", "outcome": "memory"}]
 )
 def test_a_stub_is_a_catalog_and_an_index(no_site):
-    files = stub_files(site(overlaps=(OVERLAP,)), no_site, date(2026, 10, 5))
+    files = stub_files(site(overlaps=(OVERLAP,)), no_site)
     assert set(files) == {INDEX, CATALOG}
     assert [e for path, body in files.items() for e in errors(path, body)] == []
     catalog = json.loads(files[CATALOG])
@@ -255,10 +254,12 @@ def test_a_built_site_has_no_no_site():
     assert "noSite" not in json.loads(files[CATALOG])["site"]
 
 
-def test_a_stub_of_a_feed_long_down_is_not_indexed():
+def test_a_stub_is_the_same_whatever_the_date_and_keeps_when_its_feed_went_down():
     down = CATALOG_FEED.model_copy(update={"state": "down", "since": "2026-01-01"})
     stub = Site(slug="s", feed=down.feed_id, catalog=down)
-    files = stub_files(stub, {"reason": "filtered"}, date(2026, 10, 5))
-    assert not json.loads(files[CATALOG])["site"]["index"]
-    files = stub_files(stub, {"reason": "filtered"}, date(2026, 2, 1))
-    assert json.loads(files[CATALOG])["site"]["index"]
+    catalog = json.loads(stub_files(stub, {"reason": "filtered"})[CATALOG])
+    assert catalog["site"]["index"]
+    assert (catalog["feed"]["state"], catalog["feed"]["since"]) == (
+        "down",
+        "2026-01-01",
+    )

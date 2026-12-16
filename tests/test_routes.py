@@ -121,14 +121,14 @@ def test_publish_routes_leaves_tiles_alone_without_lines(tmp_path):
 def test_tile_raises_with_the_tools_error(tmp_path):
     fail = [sys.executable, "-c", "import sys; sys.exit('bad input')"]
     with pytest.raises(RuntimeError, match="exited 1: bad input"):
-        tile([b"x\n"], tmp_path / ROUTES, fail)
+        tile([b"x\n"], tmp_path / "routes.pmtiles", fail)
 
 
 def test_routes_are_state_never_pruned():
     assert ROUTES.startswith(STATE)
 
 
-def test_after_shards_waits_for_every_shard_since_the_last_tiles():
+def test_after_shards_waits_for_every_shard_since_the_last_site_index():
     instance = dg.DagsterInstance.ephemeral()
     context = dg.build_sensor_context(instance=instance)
     site_data = definitions.site_data.key
@@ -145,7 +145,7 @@ def test_after_shards_waits_for_every_shard_since_the_last_tiles():
     assert isinstance(request, dg.RunRequest)
 
     instance.report_runless_asset_event(
-        dg.AssetMaterialization(definitions.routes_tiles.key)
+        dg.AssetMaterialization(definitions.site_index.key)
     )
     assert isinstance(definitions.after_shards(context), dg.SkipReason)
     # One shard rebuilt is not enough; all of them are.
@@ -176,5 +176,11 @@ def test_after_shards_ignores_old_partition_keys():
     assert isinstance(definitions.after_shards(context), dg.RunRequest)
 
 
-def test_routes_job_is_heavy():
-    assert definitions.routes_job.tags == {"gtfs.zone/memory": "heavy"}
+def test_index_job_is_heavy():
+    assert definitions.index_job.tags == {"gtfs.zone/memory": "heavy"}
+
+
+def test_index_job_writes_the_site_index_and_tiles_the_routes():
+    assert definitions.index_job.selection.resolve(
+        definitions.defs.resolve_asset_graph()
+    ) == {definitions.site_index.key, definitions.routes_tiles.key}

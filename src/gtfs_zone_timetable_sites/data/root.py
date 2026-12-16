@@ -1,16 +1,23 @@
 """`_data/v<DATA_SCHEMA>/root.json`: what the root and country pages list,
-from the sites' site.json summaries and content outcomes. Countries keep their
-catalog names (pages name them in their language), regions come from the bundled
-boundaries, and nothing depends on the build date: a site's status (expired,
-expiring) is set in the browser from its service dates. No I/O."""
+from the sites' summaries (`site_summary`, from each built site's
+`root_facts`, else `unbuilt_summary`) and content outcomes. Countries keep
+their catalog names (pages name them in their language), regions come from
+the bundled boundaries, and nothing depends on the build date: a site's
+status (expired, expiring) is set in the browser from its service dates.
+Also redirects.json and each country's regions.json. No I/O."""
 
+import json
 import re
 from collections.abc import Collection, Mapping
+from urllib.parse import urlsplit
 
 from anyascii import anyascii
 
 from gtfs_zone_timetable_sites.boundaries import Region, country, region_of, regions
+from gtfs_zone_timetable_sites.config import Site
+from gtfs_zone_timetable_sites.data.routes import tidy
 from gtfs_zone_timetable_sites.data.schema import data_file
+from gtfs_zone_timetable_sites.i18n import FALLBACK, UI_LOCALES, join_and, t
 
 # Outcomes that are the feed's own fault, not a passing download problem.
 UNUSABLE = frozenset({"not_zip", "missing_files", "parse_error", "empty"})
@@ -89,8 +96,8 @@ def root_site(summary: dict, outcome: dict) -> dict:
         "source": summary.get("source") or "",
         "routes": summary.get("routes") or 0,
         "available": not unavailable(summary, name),
-        # A site that never built has a page once its feed page is published.
-        "built": "generated" in summary,
+        # A site that never built has a page once its stub is written.
+        "built": bool(summary.get("built")),
     }
     if summary.get("titles"):
         row["titles"] = summary["titles"]
@@ -191,3 +198,195 @@ def redirects_data(
             for old, new in redirects.items()
         },
     )
+
+
+def with_locality(title: str, locality: str | None) -> str:
+    """'BCTransit, Quesnel' for a site told apart by its town, else the title."""
+    if locality and locality.casefold() not in title.casefold():
+        return f"{title}, {locality}"
+    return title
+
+
+def source_label(url: str) -> str:
+    """'host: file' for a download URL, e.g. 'github.com: gtfs.zip'."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    name = parts.path.rstrip("/").rsplit("/", 1)[-1]
+    if parts.query:
+        name = f"{name}?{parts.query}"
+    if not host:
+        return name
+    return f"{host}: {name}" if name else host
+
+
+def unbuilt_summary(site: Site) -> dict:
+    """The summary of a site with no build, from its config and catalog entry."""
+    catalog = site.catalog
+    try:
+        source = source_label(site.download_url())
+    except LookupError:
+        source = ""
+    return {
+        "slug": site.slug,
+        "title": with_locality(
+            site.title or (catalog and tidy(catalog.name)) or site.slug, site.locality
+        ),
+        "source": source,
+        "country_code": catalog and catalog.country_code,
+        "country": catalog and catalog.country,
+        "subdivision": catalog and catalog.subdivision,
+    }
+
+
+def with_counts(doc: dict, key: str, counts: dict[str, int]) -> bytes:
+    """GeoJSON `doc` with each feature's `count` of sites, by its `key`
+    property, keeping the doc's other fields (its name, license, source)."""
+    features = [
+        f | {"properties": props | {"count": counts.get(props[key], 0)}}
+        for f in doc["features"]
+        for props in (f["properties"],)
+    ]
+    return json.dumps(
+        doc | {"features": features},
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode()
+
+
+# Agencies named in a site's title before "and N others".
+TITLE_AGENCIES = 3
+AGENCY_NAME = "agency.agency_name"
+
+
+def root_facts(summary: dict, fares: bool) -> dict:
+    """What the root and redirects need of a built site's summary.json: its
+    languages, agencies with their translated names, route count, service,
+    place and line kind, and whether it has `fares` (fares.json)."""
+    names = {
+        lang: rows[AGENCY_NAME]
+        for lang, rows in (summary.get("translations") or {}).items()
+        if rows.get(AGENCY_NAME)
+    }
+    facts = {
+        "languages": {
+            "default": summary["languages"]["default"],
+            "offered": summary["languages"]["offered"],
+        },
+        "agencies": [
+            {"id": a["id"], "name": a["name"], "routes": a["routes"]}
+            for a in summary["agencies"]
+        ],
+        "routes": len(summary["routes"]),
+        "service": summary.get("service"),
+        "place": summary.get("place"),
+        "lines": summary.get("lines") or "",
+        "fares": fares,
+    }
+    if names:
+        facts["agencyNames"] = names
+    return facts
+
+
+def page_languages(site: Site, facts: dict) -> list[str]:
+    """The page sets' languages, the default first; a pinned `locale`
+    replaces the feed's default."""
+    offered = facts["languages"]["offered"]
+    first = site.locale or facts["languages"]["default"]
+    return [first, *(code for code in offered[1:] if code != first)]
+
+
+def agency_title(site: Site, facts: dict, lang: str) -> str:
+    """The configured title, else the agencies running the most routes in
+    `lang`, else the catalog's feed name, else the slug."""
+    if site.title:
+        return site.title
+    locale = lang if lang in UI_LOCALES else FALLBACK
+    rows = (facts.get("agencyNames") or {}).get(lang) or {}
+    agencies = facts["agencies"]
+    running = [a for a in agencies if a["routes"] > 0] or agencies
+    names = [
+        name
+        for a in running
+        if (
+            name := tidy(
+                rows.get(a["id"])
+                or (a["name"] and rows.get(f"={a['name']}"))
+                or a["name"]
+                or ""
+            )
+        )
+    ]
+    if len(names) > TITLE_AGENCIES:
+        rest = len(names) - TITLE_AGENCIES
+        names = [*names[:TITLE_AGENCIES], t(locale, "others", n=rest)]
+    if names:
+        return join_and(names, locale)
+    return (site.catalog and tidy(site.catalog.name)) or site.slug
+
+
+def site_summary(site: Site, facts: dict) -> dict:
+    """A built site's summary for root_data from its `root_facts`: titles per
+    page set, the catalog's country, else the one its stops are in, and the
+    page paths redirects_data takes."""
+    languages = page_languages(site, facts)
+    titles = {
+        lang: with_locality(agency_title(site, facts, lang), site.locality)
+        for lang in languages
+    }
+    others = {
+        lang: title for lang, title in titles.items() if title != titles[languages[0]]
+    }
+    place = facts.get("place") or {}
+    service = facts.get("service") or {}
+    catalog = site.catalog
+    try:
+        source = source_label(site.download_url())
+    except LookupError:
+        source = ""
+    prefixes = ["", *(f"{code.lower()}/" for code in languages[1:])]
+    pages = [f"{p}index.html" for p in prefixes]
+    if facts.get("fares"):
+        pages += [f"{p}fares/index.html" for p in prefixes]
+    summary = {
+        "slug": site.slug,
+        "title": titles[languages[0]],
+        "languages": languages,
+        "source": source,
+        "routes": facts["routes"],
+        "valid_from": service.get("start"),
+        "valid_through": service.get("end"),
+        "country_code": (catalog and catalog.country_code) or place.get("countryCode"),
+        "country": (catalog and catalog.country) or place.get("country"),
+        "subdivision": catalog and catalog.subdivision,
+        "lat": place.get("lat"),
+        "lon": place.get("lon"),
+        "lines": facts.get("lines") or "",
+        "pages": pages,
+        "built": True,
+    }
+    if others:
+        summary["titles"] = others
+    return summary
+
+
+def regions_files(summaries: list[dict]) -> dict[str, bytes]:
+    """Each listed country's regions.json, by country key: its bundled
+    boundaries with each region's `count` of sites."""
+    by_country: dict[str, list[dict]] = {}
+    for summary in summaries:
+        if not summary.get("feed_only"):
+            by_country.setdefault(country_key(summary), []).append(summary)
+    files = {}
+    for key, members in sorted(by_country.items()):
+        boundaries = country(key) if key != OTHER else None
+        if boundaries:
+            files[key] = with_counts(
+                boundaries,
+                "id",
+                {
+                    g["id"]: len(g["sites"])
+                    for g in subdivision_groups(key, members)
+                    if g["id"]
+                },
+            )
+    return files

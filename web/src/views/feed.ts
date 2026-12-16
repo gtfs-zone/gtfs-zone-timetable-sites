@@ -1,7 +1,7 @@
 // A feed page per page set: head, facts paragraph, route sections by mode,
-// about card, feed card, overlaps and footer, from one site's data. Nothing
-// here reads the date.
-import type { FeedSummary, Place, RootData } from '../../../schema/site-data';
+// about card, feed card, overlaps and footer, from one site's data. Only a
+// stub's robots tag reads the date.
+import type { CatalogView, FeedSummary, Place, RootData } from '../../../schema/site-data';
 import type { SiteData } from '../data';
 import { countryName, FALLBACK, joinAnd, joinSentences, longDate, text as pageText, type Key, type Text } from '../i18n';
 import type { Crumb } from '../jsonld';
@@ -213,6 +213,20 @@ function fareLinesOf(text: Text, site: SiteData): Map<string, FareLine> {
   return out;
 }
 
+// A stub of a feed down this long keeps its page but leaves the index.
+const NOINDEX_DOWN_DAYS = 90;
+const DAY_MS = 86_400_000;
+
+/** A stub's page is indexed when its site is, its feed is named and not down for over NOINDEX_DOWN_DAYS on `today`. */
+export function stubIndexable(catalog: CatalogView, today: Date): boolean {
+  const feed = catalog.feed;
+  if (!catalog.site.index || !feed?.name.trim()) {
+    return false;
+  }
+  const since = feed.since ? Date.parse(feed.since.slice(0, 10)) : NaN;
+  return !(feed.state === 'down' && since && (today.getTime() - since) / DAY_MS > NOINDEX_DOWN_DAYS);
+}
+
 export function feedPage(site: SiteData, rootDoc: RootData, sets: PageSet[], set: PageSet): FeedPageView {
   const text = pageText(set.locale);
   const { t, locale } = text;
@@ -304,7 +318,7 @@ export function feedPage(site: SiteData, rootDoc: RootData, sets: PageSet[], set
     description,
     canonical,
     languages,
-    noindex: !options.index,
+    noindex: options.noSite ? !stubIndexable(catalog, new Date()) : !options.index,
     trail,
     jsonld: [ld, ...placeJsonld(summary?.place ?? null, place, canonical)],
     siteTitle: title,
