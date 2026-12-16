@@ -1,8 +1,6 @@
-// Site data read at render, from DATA_DIR (default web/.data): the bucket's
-// _data/ tree, as `pnpm pull-data` or `timetable-sites data` writes it.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
+// Site data read at render through the configured reader (server/config.ts):
+// the bucket's _data/v<N>/ over HTTP with DATA_ORIGIN, else DATA_DIR (default
+// web/.data) as `pnpm pull-data` or `timetable-sites data` writes it.
 import type {
   CatalogView,
   FeedFares,
@@ -15,14 +13,33 @@ import type {
   SourcesData,
 } from '../../schema/site-data';
 import { DATA_SCHEMA } from '../../schema/site-data';
+import { DATA_PREFIX, dataReader } from './server/config';
+import { recordRead } from './server/reader';
 
-export const DATA_DIR = process.env.DATA_DIR ?? join(process.cwd(), '.data');
+/** A data file's URL from a page: the page server proxies /_data/. */
+export function dataUrl(path: string): string {
+  return `/${DATA_PREFIX}${path}`;
+}
 
-function readData<T extends { schema: number; kind: string }>(path: string, kind: string): T {
-  const doc = JSON.parse(readFileSync(join(DATA_DIR, path), 'utf8')) as T;
-  if (doc.schema !== DATA_SCHEMA || doc.kind !== kind) {
-    throw new Error(`${path}: schema ${doc.schema} ${doc.kind}, want ${DATA_SCHEMA} ${kind}`);
+/** A slug or path segment a URL may name: no dots, slashes or empty parts. */
+export function isSegment(value: string | undefined): value is string {
+  return !!value && /^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*$/u.test(value) && !value.includes('..');
+}
+
+async function load<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<T | undefined> {
+  const doc = await dataReader().read(path);
+  recordRead(path, doc);
+  if (!doc) return undefined;
+  const value = doc.value as T;
+  if (value.schema !== DATA_SCHEMA || value.kind !== kind) {
+    throw new Error(`${path}: schema ${value.schema} ${value.kind}, want ${DATA_SCHEMA} ${kind}`);
   }
+  return value;
+}
+
+async function required<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<T> {
+  const doc = await load<T>(path, kind);
+  if (!doc) throw new Error(`${path}: missing`);
   return doc;
 }
 
@@ -33,43 +50,31 @@ const EMPTY_ROOT: RootData = {
   counts: { noLine: 0, stopLinesOnly: 0, noPlace: 0 },
 };
 
-let root: RootData | undefined;
-
-/** root.json, or no countries when it has not been pulled. */
-export function rootData(): RootData {
-  root ??= existsSync(join(DATA_DIR, 'root.json'))
-    ? readData<RootData>('root.json', 'root')
-    : EMPTY_ROOT;
-  return root;
+/** root.json, or no countries when there is none. */
+export async function rootData(): Promise<RootData> {
+  return (await load<RootData>('root.json', 'root')) ?? EMPTY_ROOT;
 }
 
 export function countrySites(country: RootCountry): RootSite[] {
   return country.subdivisions.flatMap((group) => group.sites);
 }
 
-/** sources.json, or undefined when it has not been written. */
-export function sourcesData(): SourcesData | undefined {
-  return existsSync(join(DATA_DIR, 'sources.json'))
-    ? readData<SourcesData>('sources.json', 'sources')
-    : undefined;
+/** sources.json, or undefined when there is none. */
+export async function sourcesData(): Promise<SourcesData | undefined> {
+  return load<SourcesData>('sources.json', 'sources');
 }
 
-/** redirects.json's aliases, none when it has not been written. */
-export function redirectsData(): RedirectsData['aliases'] {
-  return existsSync(join(DATA_DIR, 'redirects.json'))
-    ? readData<RedirectsData>('redirects.json', 'redirects').aliases
-    : {};
+/** redirects.json's aliases, none when there is none. */
+export async function redirectsData(): Promise<RedirectsData['aliases']> {
+  return (await load<RedirectsData>('redirects.json', 'redirects'))?.aliases ?? {};
 }
 
-/** The slugs with site data: directories holding a catalog.json. */
-export function siteSlugs(): string[] {
-  if (!existsSync(DATA_DIR)) {
-    return [];
-  }
-  return readdirSync(DATA_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(DATA_DIR, entry.name, 'catalog.json')))
-    .map((entry) => entry.name)
-    .sort();
+/** The slugs with site data, for a static build: a directory's listing, else root.json's sites. */
+export async function siteSlugs(): Promise<string[]> {
+  const reader = dataReader();
+  if (reader.slugs) return reader.slugs();
+  const root = await rootData();
+  return [...new Set(root.countries.flatMap(countrySites).map((site) => site.slug))].sort();
 }
 
 export interface SiteFiles {
@@ -81,18 +86,16 @@ export interface SiteFiles {
   fares?: FeedFares;
 }
 
-function optional<T extends { schema: number; kind: string }>(path: string, kind: string): T | undefined {
-  return existsSync(join(DATA_DIR, path)) ? readData<T>(path, kind) : undefined;
-}
-
-/** A site's catalog view, and its summary and fares once the feed was built. */
-export function siteFiles(slug: string): SiteFiles {
-  return {
-    slug,
-    catalog: readData<CatalogView>(join(slug, 'catalog.json'), 'catalog'),
-    summary: optional<FeedSummary>(join(slug, 'summary.json'), 'summary') ?? null,
-    fares: optional<FeedFares>(join(slug, 'fares.json'), 'fares'),
-  };
+/** A site's catalog view, and its summary and fares once the feed was built; undefined for no such site. */
+export async function siteFiles(slug: string): Promise<SiteFiles | undefined> {
+  if (!isSegment(slug)) return undefined;
+  const [catalog, summary, fares] = await Promise.all([
+    load<CatalogView>(`${slug}/catalog.json`, 'catalog'),
+    load<FeedSummary>(`${slug}/summary.json`, 'summary'),
+    load<FeedFares>(`${slug}/fares.json`, 'fares'),
+  ]);
+  if (!catalog) return undefined;
+  return { slug, catalog, summary: summary ?? null, ...(fares ? { fares } : {}) };
 }
 
 export interface SiteData extends SiteFiles {
@@ -100,20 +103,23 @@ export interface SiteData extends SiteFiles {
   routes: Map<string, RouteData>;
 }
 
-// The last site read: its page sets render one after another, and a large
-// feed's route files are too big to keep every site's.
-let last: SiteData | undefined;
+// Route files read at once per site: a large feed has hundreds.
+const ROUTE_READS = 8;
 
-/** A site's files and every route file. */
-export function siteData(slug: string): SiteData {
-  if (last?.slug === slug) {
-    return last;
-  }
-  const files = siteFiles(slug);
-  const routes = new Map<string, RouteData>();
-  for (const route of files.summary?.routes ?? []) {
-    routes.set(route.key, readData<RouteData>(join(slug, 'routes', `${route.key}.json`), 'route'));
-  }
-  last = { ...files, routes };
-  return last;
+/** A site's files and every route file; undefined for no such site. */
+export async function siteData(slug: string): Promise<SiteData | undefined> {
+  const files = await siteFiles(slug);
+  if (!files) return undefined;
+  const keys = (files.summary?.routes ?? []).map((route) => route.key);
+  const loaded: RouteData[] = new Array(keys.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(ROUTE_READS, keys.length) }, async () => {
+      while (next < keys.length) {
+        const i = next++;
+        loaded[i] = await required<RouteData>(`${slug}/routes/${keys[i]}.json`, 'route');
+      }
+    }),
+  );
+  return { ...files, routes: new Map(keys.map((key, i) => [key, loaded[i]])) };
 }
