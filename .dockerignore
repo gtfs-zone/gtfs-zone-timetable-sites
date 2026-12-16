@@ -1,6 +1,15 @@
-# Only the package, its dependency manifests and the site list belong in the build context.
+# Only the package, its dependency manifests, the site list and the frontend belong in the build context.
 *
 !pyproject.toml
 !uv.lock
 !sites.yaml
 !src
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!schema
+!web
+web/node_modules
+web/dist
+web/.astro
+web/.data
