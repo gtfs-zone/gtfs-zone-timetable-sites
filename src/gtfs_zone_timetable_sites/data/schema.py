@@ -15,6 +15,16 @@ from gtfs_zone_timetable_sites.languages import APPLIED
 # every site's data. Equal to DATA_SCHEMA in schema/site-data.ts.
 DATA_SCHEMA = 1
 
+# Every version's data lives under its own prefix, so a schema change can be
+# written in both shapes while the page server still reads the old one.
+DATA_ROOT = "_data/"
+
+
+def data_path(path: str = "") -> str:
+    """A bucket key under this DATA_SCHEMA's `_data/v<n>/`."""
+    return f"{DATA_ROOT}v{DATA_SCHEMA}/{path}"
+
+
 # Joins record_id and record_sub_id in a translation key.
 SUB_ID = "\u001f"
 
