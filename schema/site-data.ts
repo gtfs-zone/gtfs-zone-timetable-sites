@@ -64,8 +64,8 @@ interface DataFile<K extends DataKind> {
 /** What the site's data is: every other file and its sha256, and their hash. */
 export interface DataIndex extends DataFile<'index'> {
   slug: string;
-  /** sha256 of the GTFS zip the data was built from. */
-  sha256: string;
+  /** sha256 of the GTFS zip the data was built from; null for a stub. */
+  sha256: string | null;
   /** Path under `<slug>/` to the sha256 of its bytes. */
   files: Record<string, string>;
   /** sha256 of `files` as sorted `path sha256` lines: the site's data hash. */
@@ -187,7 +187,16 @@ export interface SiteOptions {
   licenses: string[];
   vehiclesUrl: string | null;
   tripUpdatesUrl: string | null;
+  /** Only in a stub: why the catalog feed has no timetables. */
+  noSite?: NoSite;
 }
+
+/**
+ * A stub is a catalog feed's data with no timetables: index.json and
+ * catalog.json, no summary.json. `filtered`: the catalog filter makes no site
+ * of it; `failed`: its site has never built, with the content report's outcome.
+ */
+export type NoSite = { reason: 'filtered' } | { reason: 'failed'; outcome: string };
 
 export interface Check {
   state: string;

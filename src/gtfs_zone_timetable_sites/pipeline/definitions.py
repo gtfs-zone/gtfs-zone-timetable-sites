@@ -266,18 +266,27 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
 def site_data(context: AssetExecutionContext) -> MaterializeResult:
     """Write the shard's site data to `_data/v<DATA_SCHEMA>/<slug>/` and route
     lines to `_lines/`, rebuilding only sites whose zip, DATA_SCHEMA or route
-    filter changed, then its content report and the failed list
-    (`pipeline/data.py`)."""
+    filter changed, stub data for its catalog feeds without timetables, then
+    its content report and the failed list (`pipeline/data.py`)."""
     shard = int(context.partition_key)
     today = date.today()
     bucket = Bucket(BucketSettings.from_env())
     with http_client() as http:
-        _, sites, _, _ = current_sites(bucket, http)
+        feeds_doc, sites, slugs, _ = current_sites(bucket, http)
     mine = [site for site in sites if shard_of(site.slug) == shard]
+    pages = [
+        page
+        for page in feed_sites(CONFIG, feeds_doc, slugs, sites)
+        if shard_of(page.slug) == shard
+    ]
     zips_settings = BucketSettings.zips_from_env()
     stored = stored_entries(Bucket(zips_settings), mine) if zips_settings else {}
     context.log.info(
-        "shard %02d: %d sites, %d in the schedule store", shard, len(mine), len(stored)
+        "shard %02d: %d sites, %d in the schedule store, %d stubs",
+        shard,
+        len(mine),
+        len(stored),
+        len(pages),
     )
     publish = functools.partial(
         publish_data_one,
@@ -295,11 +304,13 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
         WORKERS,
         WORKER_MEMORY,
         WORKER_TIMEOUT,
+        pages,
     )
     failed = publish_failed(bucket, {site.slug for site in sites})
     return MaterializeResult(
         metadata={
             "sites": len(mine),
+            "filtered": len(pages),
             "parsed": sum(bool(r["parsed"]) for r in results.values()),
             "uploaded": sum(r["counts"]["uploaded"] for r in results.values()),
             "deleted": sum(r["counts"]["deleted"] for r in results.values()),

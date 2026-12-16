@@ -6,7 +6,7 @@ import pytest
 from conftest import fixture_files, fixture_zip, make_zip
 from test_publish import TODAY, FakeStore, FakeZips, client, stored_entry
 
-from gtfs_zone_timetable_sites.config import RouteFilter, Site
+from gtfs_zone_timetable_sites.config import CatalogFeed, RouteFilter, Site
 from gtfs_zone_timetable_sites.data.writer import sha256_of
 from gtfs_zone_timetable_sites.pipeline import data
 from gtfs_zone_timetable_sites.pipeline.data import (
@@ -285,3 +285,85 @@ def test_run_data_shard_deletes_the_data_of_sites_that_left():
     assert not store.list_keys("_data/v1/gone/")
     assert "_lines/gone.geojsonl.gz" not in store.objects
     assert set(json.loads(store.objects[data_state_key(0)])) == {"s"}
+
+
+CATALOGED = SITE.model_copy(
+    update={
+        "feed": "f-0000000001",
+        "catalog": CatalogFeed(feedId="f-0000000001", name="Test Transit"),
+    }
+)
+
+
+def catalog_of(store, slug="s"):
+    return json.loads(store.objects[f"_data/v1/{slug}/catalog.json"])
+
+
+def test_a_site_that_never_built_gets_a_stub_its_data_replaces():
+    store = FakeStore()
+    zips = FakeZips(
+        {"gtfs/bad.zip": b"not a zip", "gtfs/abc.zip": fixture_zip("blocks")}
+    )
+    run, _ = shard_runner(store, zips)
+    run("bad")
+    assert data_keys(store) == {"_data/v1/s/index.json", "_data/v1/s/catalog.json"}
+    assert catalog_of(store)["site"]["noSite"] == {
+        "reason": "failed",
+        "outcome": "not_zip",
+    }
+    assert json.loads(store.objects["_data/v1/s/index.json"])["sha256"] is None
+    store.puts.clear()
+    run("bad")
+    assert store.puts == [data_state_key(0), data_content_key(0)]
+    run("abc", TODAY + timedelta(days=7))
+    assert "_data/v1/s/summary.json" in store.objects
+    assert "noSite" not in catalog_of(store)["site"]
+    assert "stub" not in json.loads(store.objects[data_state_key(0)])["s"]
+
+
+def test_a_site_that_built_once_keeps_its_data_when_it_fails():
+    store = FakeStore()
+    zips = FakeZips(
+        {"gtfs/bad.zip": b"not a zip", "gtfs/abc.zip": fixture_zip("blocks")}
+    )
+    run, _ = shard_runner(store, zips)
+    run("abc")
+    run("bad")
+    assert "_data/v1/s/summary.json" in store.objects
+    assert "noSite" not in catalog_of(store)["site"]
+
+
+def test_feeds_without_a_site_get_stubs_written_when_they_change():
+    store = FakeStore()
+    page = CATALOGED.model_copy(update={"slug": "p"})
+
+    def run(pages, today=TODAY):
+        return run_data_shard(store, 0, [], no_http, today, "1", pages=pages)
+
+    run([page])
+    assert catalog_of(store, "p")["site"]["noSite"] == {"reason": "filtered"}
+    assert set(store.list_keys("_data/v1/p/")) == {
+        "_data/v1/p/index.json",
+        "_data/v1/p/catalog.json",
+    }
+    state = json.loads(store.objects[data_state_key(0)])
+    assert state["p"] == {"stub": sha256_of(store.objects["_data/v1/p/index.json"])}
+    store.puts.clear()
+    run([page])
+    assert store.puts == [data_state_key(0), data_content_key(0)]
+    run([page.model_copy(update={"title": "Renamed"})])
+    assert catalog_of(store, "p")["site"]["title"] == "Renamed"
+    run([page.model_copy(update={"slug": "q"})])
+    assert not store.list_keys("_data/v1/p/")
+
+
+def test_a_site_the_filter_drops_becomes_a_stub():
+    store = FakeStore()
+    site = LINED.model_copy(update={"catalog": CATALOGED.catalog})
+    zips = FakeZips({"gtfs/abc.zip": fixture_zip("branching")})
+    first = publish(store, zips, site)
+    store.objects[data_state_key(0)] = json.dumps({"s": first["entry"]}).encode()
+    run_data_shard(store, 0, [], no_http, TODAY, "1", pages=[site])
+    assert data_keys(store) == {"_data/v1/s/index.json", "_data/v1/s/catalog.json"}
+    assert "_lines/s.geojsonl.gz" not in store.objects
+    assert set(json.loads(store.objects[data_state_key(0)])["s"]) == {"stub"}

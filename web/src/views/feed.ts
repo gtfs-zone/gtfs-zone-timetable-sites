@@ -335,7 +335,7 @@ export function feedPage(site: SiteData, rootDoc: RootData, sets: PageSet[], set
         }
       : null,
     unknownLanguages: summary?.languages.unknown ?? [],
-    feed: feed ? feedView(text, feed, summary !== null, summary?.sha256 ?? '') : null,
+    feed: feed ? feedView(text, feed, summary !== null, summary?.sha256 ?? '', options.noSite) : null,
     overlaps: overlapsView(text, catalog.overlaps, agencies, feed?.agencyCount ?? 0),
     catalogOnly: summary === null,
     source,

@@ -109,8 +109,16 @@
           "type": "string"
         },
         "sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
+          "description": "The GTFS zip's, null for a stub (a catalog feed with no timetables).",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "files": {
           "type": "object",
@@ -583,6 +591,39 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "noSite": {
+              "description": "Only in a stub: why the catalog feed has no timetables. `filtered`: the catalog filter makes no site of it; `failed`: its site has never built, with the content report's outcome.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "const": "filtered"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "reason"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "const": "failed"
+                    },
+                    "outcome": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "reason",
+                    "outcome"
+                  ]
+                }
               ]
             }
           },
