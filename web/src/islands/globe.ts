@@ -1,8 +1,9 @@
 // The root page's globe: every site's route lines from routes.pmtiles (feature
 // property f = the site's slug) over the OpenFreeMap basemap, filtered to the
 // catalog search's results. Lines from stop positions (feature property s =
-// 0) and of expired routes (e = 1) show only when their toggle is on. Hover,
-// clicks and the view are the shared lines map's (lines-map.ts).
+// 0) and of expired routes (last service date z, YYYYMMDD, before today in the
+// browser) show only when their toggle is on. Hover, clicks and the view are
+// the shared lines map's (lines-map.ts).
 
 import { onTheme, styleUrl } from './basemap';
 import { type Catalog, feedHref, loadCatalog, SHAPE_LINES } from './catalog';
@@ -11,6 +12,11 @@ import { linesMap } from './lines-map';
 import { maplibreWithPmtiles } from './maplibre';
 import { whenNear } from './text';
 
+function todayNumber(): number {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
 function lineFilter(found: Matches, noShapes: boolean, expired: boolean): unknown {
   const parts: unknown[] = [];
   if (found) {
@@ -18,7 +24,7 @@ function lineFilter(found: Matches, noShapes: boolean, expired: boolean): unknow
     parts.push(['in', ['get', 'f'], ['literal', slugs]]);
   }
   if (!noShapes) parts.push(['==', ['get', 's'], 1]);
-  if (!expired) parts.push(['!=', ['get', 'e'], 1]);
+  if (!expired) parts.push(['>=', ['coalesce', ['get', 'z'], 99999999], todayNumber()]);
   return ['all', ...parts];
 }
 

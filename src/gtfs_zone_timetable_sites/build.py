@@ -698,11 +698,16 @@ def build_site(
     other_titles = {
         lang: title for lang, title in titles.items() if title != titles[sets[0].lang]
     }
+    services = Services(feed)
     lines = (
         feed_lines(
             feed,
             [
-                (rt.route.route_id, view.colors[0], view.state == "expired")
+                (
+                    rt.route.route_id,
+                    view.colors[0],
+                    services.last(feed.route_services.get(rt.route.route_id, ())),
+                )
                 for rt, view in zip(timetables, routes, strict=True)
             ],
             site.feed,
