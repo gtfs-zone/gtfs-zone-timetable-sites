@@ -42,6 +42,7 @@ from gtfs_zone_timetable_sites.data.routes import (
     route_slugs,
     tidy,
 )
+from gtfs_zone_timetable_sites.data.schema import data_path
 from gtfs_zone_timetable_sites.data.sources import sources_data
 from gtfs_zone_timetable_sites.facts import feed_facts
 from gtfs_zone_timetable_sites.fares import (
@@ -1332,11 +1333,10 @@ def build_root(
     feed's `rows`), and `sources` feed-catalog's source-stats.json for
     the sources page in each UI language (`sources/`, others at
     `lang/<lang>/sources/`, noindex), linked from the root, and as
-    `_data/sources.json`. `redirects` ({old slug: current slug}) goes in
-    `_data/redirects.json` with each current site's feed and fares pages. A
-    summary's
-    `noindex` paths stay out of the sitemap, and a feed page's summary
-    (`feed_only`) is not listed. No I/O."""
+    `_data/v<DATA_SCHEMA>/sources.json`. `redirects` ({old slug: current
+    slug}) goes in `_data/v<DATA_SCHEMA>/redirects.json` with each current
+    site's feed and fares pages. A summary's `noindex` paths stay out of the
+    sitemap, and a feed page's summary (`feed_only`) is not listed. No I/O."""
     outcomes = outcomes or {}
     by_locale: dict[str, list[dict]] = {}
     for locale in ROOT_LOCALES:
@@ -1382,14 +1382,16 @@ def build_root(
         "search.json": json.dumps(
             {"feeds": search}, separators=(",", ":"), ensure_ascii=False
         ).encode(),
-        "_data/root.json": root_data(summaries, outcomes, data_counts),
-        "_data/redirects.json": redirects_data(redirects or {}, summaries, pages or {}),
+        data_path("root.json"): root_data(summaries, outcomes, data_counts),
+        data_path("redirects.json"): redirects_data(
+            redirects or {}, summaries, pages or {}
+        ),
         "world.json": with_counts(
             world(), "key", {c["key"]: len(c["sites"]) for c in countries}
         ),
     }
     if sources is not None:
-        files["_data/sources.json"] = sources_data(sources)
+        files[data_path("sources.json")] = sources_data(sources)
     for locale, groups in by_locale.items():
         path = root_paths[locale]
         root = "../" * path.count("/")

@@ -1,8 +1,8 @@
-"""A GTFS zip and its site to the site data files under `_data/<slug>/`:
-index.json, summary.json, catalog.json, map.json, fares.json and a
-routes/<key>.json per route group. Whole service, no window: nothing depends on
-the build date, and the same input gives the same bytes. No I/O beyond reading
-the zip and `localities`."""
+"""A GTFS zip and its site to the site data files under
+`_data/v<DATA_SCHEMA>/<slug>/`: index.json, summary.json, catalog.json,
+map.json, fares.json and a routes/<key>.json per route group. Whole service, no
+window: nothing depends on the build date, and the same input gives the same
+bytes. No I/O beyond reading the zip and `localities`."""
 
 import hashlib
 
@@ -353,7 +353,8 @@ def feed_data(
     feed: Feed, slug: str, sha256: str, localities: Localities | None = None
 ) -> dict[str, bytes]:
     """Every file but catalog.json and index.json, by path under
-    `_data/<slug>/`, from the feed with the site's route filter applied."""
+    `_data/v<DATA_SCHEMA>/<slug>/`, from the feed with the site's route filter
+    applied."""
     languages = feed_languages(feed)
     reserved = {"fares", *(code.lower() for code in languages.offered)}
     groups = route_groups(feed, reserved)
@@ -405,8 +406,9 @@ def catalog_file(site: Site) -> bytes:
 def site_data(
     source: ZipSource, site: Site, localities: Localities | None = None
 ) -> dict[str, bytes]:
-    """Every file of the site's data, by path under `_data/<slug>/`. `source`
-    is the zip's bytes or a seekable binary file."""
+    """Every file of the site's data, by path under
+    `_data/v<DATA_SCHEMA>/<slug>/`. `source` is the zip's bytes or a seekable
+    binary file."""
     with open_zip(source) as archive:
         bad = archive.testzip()
     if bad is not None:
