@@ -1,0 +1,11 @@
+# Only what the page server's build reads belongs in the build context.
+*
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!schema
+!src/js
+!web
+web/node_modules
+web/dist
+web/.data

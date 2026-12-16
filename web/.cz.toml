@@ -1,0 +1,16 @@
+# The page server's release, apart from the Python package's: `cz bump` run in
+# web/ bumps web/package.json and tags web-v*. Commitizen cannot filter commits
+# by path, so the increment and a changelog would count every commit in the
+# repo; there is no changelog, and `--increment` overrides a wrong guess.
+[tool.commitizen]
+name = "cz_conventional_commits"
+tag_format = "web-v$version"
+ignored_tag_formats = ["v$version"]
+version_provider = "npm"
+update_changelog_on_bump = false
+major_version_zero = true
+annotated_tag = true
+bump_message = "chore(release): bump web version $current_version -> $new_version"
+pre_bump_hooks = [
+    "bash -c 'branch=$(git branch --show-current); [ \"$branch\" = \"main\" ] || { echo \"Error: cz bump must be run on main (currently on \\\"$branch\\\")\"; exit 1; }'",
+]
