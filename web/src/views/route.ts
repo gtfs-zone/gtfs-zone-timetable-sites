@@ -4,11 +4,13 @@
 import { serviceDayTypes, routeDataSource, routeTimetables, cellTime, type Timetable } from 'gtfs-zone-web-common/gtfs/timetable';
 import { textSpan, typicalDay, type DayType } from 'gtfs-zone-web-common/gtfs/day-types';
 import { routeColor, routeTextColor } from 'gtfs-zone-web-common/gtfs/route-colors';
+import { runsOn, type ServiceDates } from 'gtfs-zone-web-common/gtfs/service-rule';
 
 import type { RouteData, RouteSummary } from '../../../schema/site-data';
 import { joinAnd, longDate, type Text } from '../i18n';
 import { clockLabel, exceptionName, inText, type TimeFormat, weekdayName } from '../text/days';
 import { modeLabel, modeName, type Mode } from './modes';
+import { translatedData } from './route-timetable';
 import { tidy, type Translate } from './site';
 
 export interface StopName {
@@ -82,6 +84,7 @@ export function routeSection(
   timezone: string,
   timeFormat: TimeFormat,
   translate: Translate,
+  lang: string,
 ): RouteSection {
   const { t, locale } = text;
   const id = route.ids[0];
@@ -96,9 +99,8 @@ export function routeSection(
   const mode = modeName(route.type);
   const title = name ? `${badge} ${name}` : badge;
 
-  // Stop names in the page set's language.
-  const names = data.stops.name?.map((value, i) => (value ? translate('stops.stop_name', data.stops.id[i], value) : value));
-  const source = routeDataSource({ ...data, stops: { ...data.stops, name: names } }, timezone);
+  // Stop translations are in the route file, not the summary.
+  const source = routeDataSource(translatedData(data, lang), timezone);
   const types = serviceDayTypes(source);
   const span = textSpan(source.services);
 
@@ -165,15 +167,22 @@ export function routeSection(
   };
 }
 
-/** The route's stops: the busiest table's in its order, then the other tables', then any other stop of the route, each station once. */
+/** The route's stops: the busiest table's in its order, then the other tables', then any other stop of the route, each name once. */
 function stopNames(source: ReturnType<typeof routeDataSource>, data: RouteData, tables: Timetable[]): StopName[] {
-  const seen = new Set<string>();
+  const seenIds = new Set<string>();
+  // Stops on either side of a street are often two stops of one name without a parent station.
+  const seenNames = new Set<string>();
   const out: StopName[] = [];
   const add = (id: string) => {
-    if (seen.has(id)) return;
-    seen.add(id);
+    if (seenIds.has(id)) return;
+    seenIds.add(id);
     const name = tidy(source.place(id)?.name ?? '');
-    out.push(name ? { name, unnamed: false } : { name: id, unnamed: true });
+    if (!name) {
+      out.push({ name: id, unnamed: true });
+    } else if (!seenNames.has(name)) {
+      seenNames.add(name);
+      out.push({ name, unnamed: false });
+    }
   };
   for (const table of tables) {
     for (const row of table.rows) add(row.stopId);
@@ -185,9 +194,22 @@ function stopNames(source: ReturnType<typeof routeDataSource>, data: RouteData, 
     }
     return at;
   };
-  for (const pattern of data.patterns) {
+  // Trips on a service with no date (MBTA's canonical trips) never run: their stops are not the route's.
+  const running = source.services.map(runsAtAll);
+  const patterns = new Set(data.trips.pattern.filter((_, i) => running[data.trips.service[i]]));
+  data.patterns.forEach((pattern, i) => {
+    if (!patterns.has(i)) return;
     for (const stop of pattern.stops) add(station(data.stops.id[stop]));
-  }
+  });
   return out;
+}
+
+/** Whether the service runs on any date. */
+function runsAtAll(service: ServiceDates): boolean {
+  if (service.added.size) return true;
+  for (let day = service.first; day <= service.last; day++) {
+    if (runsOn(service, day)) return true;
+  }
+  return false;
 }
 
