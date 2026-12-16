@@ -82,6 +82,13 @@ export function httpReader(options: HttpReaderOptions): DataReader {
     }
     const body = await response.text();
     const doc = { value: JSON.parse(body), etag: response.headers.get('ETag') ?? hashTag(body) };
+    // A site's index.json goes up after its other files and its hash covers them:
+    // once it changes, the site's cached files are asked for again, so a page
+    // cached against index.json alone never pairs a new index with old files.
+    const site = /^([^/]+)\/index\.json$/.exec(path)?.[1];
+    if (site) {
+      for (const other of cache.withPrefix(`${site}/`)) other.checked = -Infinity;
+    }
     cache.set(path, { doc, checked }, Buffer.byteLength(body));
     return doc;
   }

@@ -1,5 +1,6 @@
 // Rendered pages kept while the data they read is unchanged: each entry holds
-// the ETag of every data path read during its render.
+// the ETag of every data path read during its render, except that a site's
+// files are stood for by its index.json, whose hash covers all of them.
 import { Lru } from './lru';
 import { trackReads } from './reader';
 
@@ -33,6 +34,9 @@ export class PageCache {
     if (cached && (await this.fresh(cached))) {
       return respond(cached, 'HIT');
     }
+    const index = siteIndex(key);
+    // Read before the render, so a change during it makes the next request render again.
+    const indexTag = index ? await this.current(index.path).catch(() => '') : '';
     const deps = new Map<string, string>();
     // The body is read inside the tracked call: a page renders as its stream is pulled.
     const rendered = await trackReads(deps, async () => {
@@ -48,7 +52,11 @@ export class PageCache {
       return rendered;
     }
     const { response, body } = rendered;
-    const page: CachedPage = { status: response.status, headers: [...response.headers], body, deps: [...deps] };
+    let tracked = [...deps];
+    if (index && indexTag) {
+      tracked = [[index.path, indexTag], ...tracked.filter(([path]) => !path.startsWith(index.prefix))];
+    }
+    const page: CachedPage = { status: response.status, headers: [...response.headers], body, deps: tracked };
     this.pages.set(key, page, body.byteLength + 64 * page.deps.length);
     return respond(page, 'MISS');
   }
@@ -61,6 +69,20 @@ export class PageCache {
       return false;
     }
   }
+}
+
+/** The index.json of the site a page path's first segment names, if it could name one. */
+function siteIndex(key: string): { prefix: string; path: string } | undefined {
+  const segment = /^\/([^/]+)\//.exec(key)?.[1];
+  if (!segment) return undefined;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(segment);
+  } catch {
+    return undefined;
+  }
+  if (slug.includes('/') || slug.includes('\\') || slug === '.' || slug === '..') return undefined;
+  return { prefix: `${slug}/`, path: `${slug}/index.json` };
 }
 
 function respond(page: CachedPage, state: 'HIT' | 'MISS'): Response {

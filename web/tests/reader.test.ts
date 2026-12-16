@@ -117,6 +117,35 @@ describe('httpReader', () => {
     expect((await reader.read('root.json'))?.etag).toMatch(/^".+"$/);
   });
 
+  it("asks for a site's cached files again once its index.json changes", async () => {
+    const bucket = fakeBucket({
+      'x/index.json': { body: '{"hash":"1"}', etag: '"i1"' },
+      'x/catalog.json': { body: '{"v":1}', etag: '"c1"' },
+      'y/catalog.json': { body: '{"v":1}', etag: '"y1"' },
+    });
+    let now = 0;
+    const reader = httpReader({ base: BASE, fetch: bucket.fetch, maxAge: 1000, now: () => now });
+    await reader.read('x/index.json');
+    await reader.read('x/catalog.json');
+    bucket.docs['x/catalog.json'] = { body: '{"v":2}', etag: '"c2"' };
+    bucket.docs['x/index.json'] = { body: '{"hash":"2"}', etag: '"i2"' };
+    now = 600;
+    expect((await reader.read('x/catalog.json'))?.value).toEqual({ v: 1 });
+    await reader.read('y/catalog.json');
+    now = 1100;
+    expect((await reader.read('x/index.json'))?.etag).toBe('"i2"');
+    now = 1200;
+    expect((await reader.read('x/catalog.json'))?.value).toEqual({ v: 2 });
+    await reader.read('y/catalog.json');
+    expect(bucket.requests.map((r) => r.path)).toEqual([
+      'x/index.json',
+      'x/catalog.json',
+      'y/catalog.json',
+      'x/index.json',
+      'x/catalog.json',
+    ]);
+  });
+
   it('evicts past its bytes', async () => {
     const bucket = fakeBucket({ 'a.json': { body: '"aaaa"', etag: '"a"' }, 'b.json': { body: '"bbbb"', etag: '"b"' } });
     const reader = httpReader({ base: BASE, fetch: bucket.fetch, maxBytes: 8, now: () => 0 });

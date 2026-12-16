@@ -35,6 +35,13 @@ export class Lru<V> {
     }
   }
 
+  /** The values whose key starts with `prefix`, leaving their order alone. */
+  *withPrefix(prefix: string): Generator<V> {
+    for (const [key, entry] of this.entries) {
+      if (key.startsWith(prefix)) yield entry.value;
+    }
+  }
+
   delete(key: string): void {
     const entry = this.entries.get(key);
     if (entry) {
