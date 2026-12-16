@@ -435,6 +435,7 @@ def test_run_shard_does_not_skip_transient_failures():
             ("http_error", "ConnectError: [Errno -2] Name"),
         ),
         ("ReadTimeout: timed out", ("timeout", "ReadTimeout")),
+        ("Timeout: no result after 900 s", ("timeout", "Timeout")),
         ("BrokenProcessPool: worker died", ("memory", "BrokenProcessPool")),
         ("MemoryError: ", ("memory", "MemoryError")),
         (

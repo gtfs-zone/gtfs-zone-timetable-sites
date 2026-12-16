@@ -39,7 +39,6 @@ from contextlib import ExitStack
 from datetime import date
 from typing import TYPE_CHECKING, BinaryIO, Protocol
 
-from gtfs_zone_feed_fetch.pool import isolated, run_all
 from gtfs_zone_feed_fetch.store import (
     INDEX_KEY,
     Stored,
@@ -61,6 +60,7 @@ from gtfs_zone_timetable_sites.config import ROOT_UPLOAD_WORKERS, UPLOAD_WORKERS
 from gtfs_zone_timetable_sites.data.routes import EmptyFeed
 from gtfs_zone_timetable_sites.facts import sniff
 from gtfs_zone_timetable_sites.gtfs.reader import MissingFiles
+from gtfs_zone_timetable_sites.pool import isolated, run_all
 from gtfs_zone_timetable_sites.status import UNUSABLE
 
 if TYPE_CHECKING:
@@ -505,12 +505,15 @@ def run_shard(
     workers: int = 1,
     max_bytes: int | None = None,
     pages: list[Site] | None = None,
+    timeout: float | None = None,
 ) -> tuple[dict[str, dict], dict[str, str], list[str]]:
     """Build and publish the shard's sites, largest feed first, skipping feeds
     known to be bad, then the feed pages of `pages` (catalog feeds with no
     site), then write its shard file and content report. A site that fails
     or is skipped keeps its previous entry and output, or gets its feed page
-    when it has none. Returns each site's and page's result, each failure's
+    when it has none. A site in the shared workers that has not finished
+    after `timeout` seconds is killed and fails as `timeout`; sites run alone
+    have no time cap. Returns each site's and page's result, each failure's
     error and the skipped slugs."""
     old = read_json(store, shard_key(shard)) or {}
     old_content = read_json(store, content_key(shard)) or {}
@@ -532,7 +535,7 @@ def run_shard(
         if workers > 1 and (old.get(site.slug) or {}).get("alone") == version
     }
     shared = [site for site in by_size if site.slug not in heavy]
-    for site, result in run_all(publish, shared, workers, max_bytes):
+    for site, result in run_all(publish, shared, workers, max_bytes, timeout):
         if isinstance(result, BaseException):
             failures[site.slug] = str(result)
             log.warning("%s failed: %s", site.slug, failures[site.slug])

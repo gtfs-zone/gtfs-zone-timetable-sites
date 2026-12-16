@@ -21,8 +21,6 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, BinaryIO
 
-from gtfs_zone_feed_fetch.pool import isolated, run_all
-
 from gtfs_zone_timetable_sites.config import UPLOAD_WORKERS, Site
 from gtfs_zone_timetable_sites.data.routes import EmptyFeed
 from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA
@@ -48,6 +46,7 @@ from gtfs_zone_timetable_sites.pipeline.publish import (
     put_json,
     read_json,
 )
+from gtfs_zone_timetable_sites.pool import isolated, run_all
 
 if TYPE_CHECKING:
     import httpx
@@ -206,10 +205,12 @@ def run_data_shard(
     stored: "dict[str, Stored] | None" = None,
     workers: int = 1,
     max_bytes: int | None = None,
+    timeout: float | None = None,
 ) -> tuple[dict[str, dict], dict[str, str], list[str]]:
     """Publish the data of the shard's sites, largest feed first, in workers
-    capped at `max_bytes`; a site that ran out of memory is tried again alone
-    with every worker's share. Sites that failed on the same stored zip are
+    capped at `max_bytes` and `timeout` seconds; a site that ran out of
+    memory is tried again alone with every worker's share and no time cap.
+    Sites that failed on the same stored zip are
     skipped. Writes the shard's state and deletes the data of sites that left
     the shard. Returns the results, the failures and the skipped slugs."""
     stored = stored or {}
@@ -225,7 +226,7 @@ def run_data_shard(
     )
     results: dict[str, dict] = {}
     failures: dict[str, str] = {}
-    for site, result in run_all(publish, todo, workers, max_bytes):
+    for site, result in run_all(publish, todo, workers, max_bytes, timeout):
         if isinstance(result, BaseException):
             failures[site.slug] = str(result)
         else:
