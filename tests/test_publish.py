@@ -675,6 +675,36 @@ def test_run_shard_keeps_memory_failure_when_the_retry_fails_too():
     assert report["outcome"] == "memory"
 
 
+def hangs_alone(site):
+    """Out of memory in a shared worker, then never finishing alone."""
+    import resource
+    import time
+
+    soft, _ = resource.getrlimit(resource.RLIMIT_AS)
+    if soft != resource.RLIM_INFINITY and soft < 3 * GiB:
+        raise MemoryError()
+    time.sleep(60)
+
+
+def test_run_shard_caps_time_alone_too():
+    store = FakeStore({})
+    sites = [Site(slug="a", url="u")]
+    _, failures, _ = run_shard(
+        store,
+        0,
+        sites,
+        hangs_alone,
+        TODAY,
+        "1",
+        workers=2,
+        max_bytes=2 * GiB,
+        timeout=2,
+    )
+    assert failures == {"a": "Timeout: no result after 2 s"}
+    report = json.loads(store.objects["_content/00.json"])["a"]
+    assert report["outcome"] == "timeout"
+
+
 def test_run_shard_skips_memory_failure_until_it_changes():
     store = FakeStore({})
     sites = [Site(slug="a", url="u")]

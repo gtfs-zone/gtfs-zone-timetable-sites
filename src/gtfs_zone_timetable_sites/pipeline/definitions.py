@@ -93,8 +93,8 @@ VERSION = version("gtfs-zone-timetable-sites")
 WORKERS = int(os.environ.get("TIMETABLE_SITES_WORKERS", "4"))
 # Address space per worker; a feed that needs more fails alone.
 WORKER_MEMORY = int(os.environ.get("TIMETABLE_SITES_WORKER_MEMORY", "2500000000"))
-# Seconds per site in the shared workers; a feed that takes longer is killed
-# and fails alone.
+# Seconds per site, in the shared workers or alone; a feed that takes longer
+# is killed and fails alone.
 WORKER_TIMEOUT = float(os.environ.get("TIMETABLE_SITES_WORKER_TIMEOUT", "900"))
 # The share of sites that may be behind today while still pushing the heartbeat.
 BEHIND_RATIO = 0.05

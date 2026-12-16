@@ -512,8 +512,8 @@ def run_shard(
     site), then write its shard file and content report. A site that fails
     or is skipped keeps its previous entry and output, or gets its feed page
     when it has none. A site in the shared workers that has not finished
-    after `timeout` seconds is killed and fails as `timeout`; sites run alone
-    have no time cap. Returns each site's and page's result, each failure's
+    after `timeout` seconds, in the shared workers or alone, is killed and
+    fails as `timeout`. Returns each site's and page's result, each failure's
     error and the skipped slugs."""
     old = read_json(store, shard_key(shard)) or {}
     old_content = read_json(store, content_key(shard)) or {}
@@ -542,8 +542,9 @@ def run_shard(
         else:
             results[site.slug] = result
     # Heavy sites, and sites that ran out of address space, run one at a time
-    # with every worker's share of the cap. A site built this way is marked
-    # `alone` in its shard entry so the next run at this version starts there.
+    # with every worker's share of the memory cap and the same time cap. A
+    # site built this way is marked `alone` in its shard entry so the next run
+    # at this version starts there.
     retry = [
         site
         for site in by_size
@@ -556,7 +557,7 @@ def run_shard(
     ]
     alone = max_bytes * workers if max_bytes else None
     for site in retry:
-        result = isolated(publish, site, alone)
+        result = isolated(publish, site, alone, timeout)
         if isinstance(result, BaseException):
             failures[site.slug] = str(result)
             log.warning("%s failed alone: %s", site.slug, failures[site.slug])
