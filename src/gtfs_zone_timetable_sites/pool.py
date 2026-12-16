@@ -62,6 +62,10 @@ def run_all[T, R](
         for item in items:
             yield item, guarded(fn, item)
         return
+    # The forkserver imports fn's module once, so each worker forks with it loaded.
+    multiprocessing.get_context("forkserver").set_forkserver_preload(
+        [getattr(fn, "func", fn).__module__]
+    )
     with ThreadPoolExecutor(max_workers=workers) as threads:
         futures = {
             threads.submit(isolated, fn, item, max_bytes, timeout): item

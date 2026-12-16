@@ -20,6 +20,7 @@ page build; its sensor starts stopped.
 import functools
 import os
 import tempfile
+import time
 from collections import Counter
 from datetime import date
 from importlib.metadata import version
@@ -188,6 +189,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
         # After the root, which serves the IndexNow key file.
         site_slugs = {site.slug for site in sites}
         live = site_slugs | {page.slug for page in all_pages}
+        root_start = time.monotonic()
         contents = read_contents(bucket)
         behind = publish_root(
             bucket,
@@ -202,6 +204,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             slugs,
             http.get(SOURCE_STATS_URL).raise_for_status().json(),
         )
+        context.log.info("root rewritten in %.0f s", time.monotonic() - root_start)
         indexnow.ping(
             http,
             [
