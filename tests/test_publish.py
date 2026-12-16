@@ -248,7 +248,11 @@ def test_publish_root_uploads_only_changed_root_files():
     assert "metro/route-1/index.html" in store.puts
     store.puts.clear()
     publish_root(store, entries, {"metro-lyon"}, TODAY, redirects=redirects)
-    assert set(store.puts) == {"_root.json", "_content/index.json"}
+    assert set(store.puts) == {
+        "_root.json",
+        "_content/index.json",
+        "_content/failed.json",
+    }
     # A root file missing from the bucket is uploaded again.
     del store.objects["index.html"]
     store.puts.clear()
@@ -436,6 +440,36 @@ def test_run_shard_retries_any_failure_only_after_a_week():
     assert skipped == ["a"] and calls == ["a"]
     run_shard(store, 0, [site], publish, TODAY, "1")
     assert calls == ["a", "a"]
+
+
+def test_publish_root_lists_every_failed_live_site():
+    store = FakeStore()
+    entries = {"metro-lyon": entry("metro-lyon", "2026-10-05")}
+    contents = {
+        "metro-lyon": {"outcome": "ok", "checked": "2026-10-05"},
+        "down": {
+            "outcome": "http_error",
+            "detail": "HTTP 404",
+            "since": "2026-10-01",
+            "checked": "2026-10-05",
+            "feedId": "f-1",
+            "url": "https://x/g.zip",
+            "head": {},
+        },
+        "gone": {"outcome": "not_zip", "checked": "2026-10-05"},
+    }
+    publish_root(store, entries, {"metro-lyon", "down"}, TODAY, contents=contents)
+    assert json.loads(store.objects["_content/failed.json"]) == {
+        "down": {
+            "outcome": "http_error",
+            "detail": "HTTP 404",
+            "since": "2026-10-01",
+            "checked": "2026-10-05",
+            "feedId": "f-1",
+            "url": "https://x/g.zip",
+        }
+    }
+    assert json.loads(store.objects["_content/index.json"]) == {"shards": []}
 
 
 @pytest.mark.parametrize(

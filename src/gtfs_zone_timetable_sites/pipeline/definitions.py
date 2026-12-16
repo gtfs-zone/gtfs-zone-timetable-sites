@@ -72,9 +72,11 @@ from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
     BAD,
+    CONTENT_FAILED,
     SLUGS,
     content_key,
     duplicates,
+    failed_sites,
     publish_root,
     put_json,
     read_contents,
@@ -240,6 +242,10 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             "behind": len(behind),
             "behind_bad": len(bad),
             "failures": MetadataValue.json(failures),
+            "failing": MetadataValue.json(
+                failed_sites(report, {site.slug for site in mine})
+            ),
+            "failed_list": MetadataValue.url(f"{BASE_URL}/{CONTENT_FAILED}"),
             "root": MetadataValue.url(f"{BASE_URL}/"),
         }
     )

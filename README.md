@@ -182,8 +182,12 @@ stations with stop times are: `location` (bbox, stop-time weighted center,
 station count), `place` (the region or country gtfs-zone-feed-fetch's
 `places` names the feed by) and `placeTags` (every country and region, most
 stop times first).
-A site that failed for any reason is tried again after 7 days, or sooner
-when its catalog HEAD facts, URL or the timetable-sites version change.
+`_content/failed.json` lists every live site whose last attempt failed, with
+its outcome, detail, the day it began failing (`since`) and the day it was
+last tried (`checked`); each shard's asset metadata has the same list as
+`failing`. A site that failed for any reason is tried again after 7 days,
+or sooner when its catalog HEAD facts, URL or the timetable-sites version
+change.
 feed-catalog merges
 it into feeds.json. A feed that was `not_zip`, `missing_files` or
 `parse_error` is not downloaded again until its catalog size or Last-Modified,

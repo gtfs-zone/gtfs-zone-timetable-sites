@@ -22,9 +22,11 @@ daily `routes.pmtiles` is tiled from all of them (`routes.py`).
 
 Each shard also keeps `_content/<nn>.json`, per site the outcome of its last
 download (ok or why the feed is unusable) and, when ok, what the zip contains.
-feed-catalog reads these, listed in `_content/index.json`. A feed that failed
-for any reason is not downloaded again until its catalog HEAD facts or the
-timetable-sites version change, or RETRY_DAYS pass.
+feed-catalog reads these, listed in `_content/index.json`. Every live site
+whose last download or build failed is listed with its outcome, detail and
+dates in `_content/failed.json`. A feed that failed for any reason is not
+downloaded again until its catalog HEAD facts or the timetable-sites version
+change, or RETRY_DAYS pass.
 """
 
 import hashlib
@@ -75,6 +77,8 @@ ALIASES = "aliases.json"
 SHARD_PREFIX = "_shards/"
 CONTENT_PREFIX = "_content/"
 CONTENT_INDEX = f"{CONTENT_PREFIX}index.json"
+# Every live site whose last attempt failed, with why and when.
+CONTENT_FAILED = f"{CONTENT_PREFIX}failed.json"
 # Each built site's route lines, `_lines/<slug>.geojsonl.gz`.
 LINES_PREFIX = "_lines/"
 # The root globe's tiles, rewritten daily from every site's lines.
@@ -607,6 +611,19 @@ def run_shard(
     return results, failures, skipped
 
 
+FAILED_FIELDS = ("outcome", "detail", "since", "checked", "feedId", "url")
+
+
+def failed_sites(contents: dict[str, dict], live: set[str]) -> dict[str, dict]:
+    """The content report entries of the live sites whose last attempt
+    failed: outcome, detail, failing since, last tried, feed id and URL."""
+    return {
+        slug: {field: entry[field] for field in FAILED_FIELDS if field in entry}
+        for slug, entry in sorted(contents.items())
+        if slug in live and entry and entry.get("outcome") not in (None, "ok")
+    }
+
+
 def read_entries(store: Store) -> dict[str, dict]:
     """Every shard file's entries by slug."""
     entries: dict[str, dict] = {}
@@ -615,10 +632,15 @@ def read_entries(store: Store) -> dict[str, dict]:
     return entries
 
 
+def content_reports(store: Store) -> list[str]:
+    """The keys of the shards' content reports."""
+    return sorted(store.list_keys(CONTENT_PREFIX) - {CONTENT_INDEX, CONTENT_FAILED})
+
+
 def read_contents(store: Store) -> dict[str, dict]:
     """Every content report's entries by slug."""
     contents: dict[str, dict] = {}
-    for key in sorted(store.list_keys(CONTENT_PREFIX) - {CONTENT_INDEX}):
+    for key in content_reports(store):
         contents |= read_json(store, key) or {}
     return contents
 
@@ -689,8 +711,8 @@ def publish_root(
     with ThreadPoolExecutor(max_workers=ROOT_UPLOAD_WORKERS) as pool:
         list(pool.map(lambda path: store.put(path, files[path]), changed))
     put_json(store, ROOT_MANIFEST, hashes)
-    reports = sorted(store.list_keys(CONTENT_PREFIX) - {CONTENT_INDEX})
-    put_json(store, CONTENT_INDEX, {"shards": reports})
+    put_json(store, CONTENT_INDEX, {"shards": content_reports(store)})
+    put_json(store, CONTENT_FAILED, failed_sites(contents or {}, live))
     if len(live) < PRUNE_RATIO * len(entries):
         log.warning(
             "only %d sites of %d listed; not deleting any", len(live), len(entries)
