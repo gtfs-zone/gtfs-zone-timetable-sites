@@ -6,7 +6,7 @@ import '../styles/global.css';
 import logo from '../assets/logo.svg';
 import { Html, type Text } from '../i18n';
 import { type Crumb, jsonldScript } from '../jsonld';
-import type { Alternate } from '../paths';
+import { type Alternate, BASE_PATH } from '../paths';
 
 interface Props {
   text: Text;
@@ -82,7 +82,7 @@ const ld = jsonldScript(trail, jsonld);
 {Astro.slots.has('brand') ? <slot name="brand" /> : (
 <Fragment>
 <a class="btn btn-ghost h-auto min-h-11 flex-1 justify-start py-2 text-left text-lg" href={home}>{siteTitle}</a>
-<a class="btn btn-ghost btn-square h-11 w-11 shrink-0" href="/" aria-label="sites.gtfs.zone"><img class="w-8 rounded-lg" src={logo.src} alt=""></a>
+<a class="btn btn-ghost btn-square h-11 w-11 shrink-0" href={BASE_PATH} aria-label="sites.gtfs.zone"><img class="w-8 rounded-lg" src={logo.src} alt=""></a>
 </Fragment>
 )}
 {languages.length > 0 && (

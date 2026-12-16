@@ -2,11 +2,11 @@
 // The error page: English, linked from any depth.
 import { escapeHtml, Html, text } from '../i18n';
 import Base from '../layouts/Base.astro';
-import { BASE_URL, ROOT_TITLE } from '../paths';
+import { BASE_PATH, BASE_URL, ROOT_TITLE } from '../paths';
 
 const page = text('en');
 const { t } = page;
-const find = new Html(`<a class="link" href="/">${escapeHtml(t('error.find'))}</a>`);
+const find = new Html(`<a class="link" href="${BASE_PATH}">${escapeHtml(t('error.find'))}</a>`);
 ---
 <Base
   text={page}
@@ -15,7 +15,7 @@ const find = new Html(`<a class="link" href="/">${escapeHtml(t('error.find'))}</
   canonical={`${BASE_URL}/`}
   noindex
   siteTitle={ROOT_TITLE}
-  home="/"
+  home={BASE_PATH}
 >
 <h1 class="text-3xl font-bold">{t('error.title')}</h1>
 <p set:html={page.tHtml('error.moved', { link: find })} />

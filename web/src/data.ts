@@ -13,12 +13,13 @@ import type {
   SourcesData,
 } from '../../schema/site-data';
 import { DATA_SCHEMA } from '../../schema/site-data';
+import { BASE_PATH } from './paths';
 import { DATA_PREFIX, dataReader } from './server/config';
 import { recordRead } from './server/reader';
 
-/** A data file's URL from a page: the page server proxies /_data/. */
+/** A data file's URL from a page: the page server proxies /_data/, a static build holds a copy. */
 export function dataUrl(path: string): string {
-  return `/${DATA_PREFIX}${path}`;
+  return `${BASE_PATH}${DATA_PREFIX}${path}`;
 }
 
 /** A slug or path segment a URL may name: no dots, slashes or empty parts. */

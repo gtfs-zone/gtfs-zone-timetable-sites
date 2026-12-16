@@ -42,7 +42,8 @@ uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a si
 ### The new frontend (`web/`)
 
 An Astro page server (`@astrojs/node`, standalone) that renders every page on
-request from site data (`docs/frontend-rewrite.md`), not yet published. It
+request from site data (`docs/frontend-rewrite.md`), released and deployed to
+globe.gtfs.zone as in [docs/deploy.md](docs/deploy.md). It
 needs Node 22.23.4 or later. Pages read `_data/v<DATA_SCHEMA>/` through
 `web/src/data.ts`: from the bucket over HTTP when `DATA_ORIGIN` is set, else
 from `web/.data/` (or `DATA_DIR`), which holds what is under that prefix:
@@ -62,6 +63,7 @@ else 503).
 | `PAGE_CACHE_MB` | `128` | bound on cached rendered pages, each kept while the ETags of the data it read are unchanged |
 | `HOST`, `PORT` | `localhost`, `4321` | where the built server listens |
 | `PAGES_OUTPUT` | unset | `static` at build time writes every page into `web/dist/` instead (pages from `DATA_DIR` or `DATA_ORIGIN`) |
+| `BASE_PATH` | `/` | at build time, the path pages are served under (a preview's `/sites-pr-<n>/`) |
 
 ```bash
 pnpm install

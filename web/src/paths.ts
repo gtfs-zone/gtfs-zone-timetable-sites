@@ -7,6 +7,9 @@ import { FALLBACK, isUiLocale, languageName, type UiLocale, UI_LOCALES } from '.
 export const BASE_URL = 'https://sites.gtfs.zone';
 export const ROOT_TITLE = 'sites.gtfs.zone';
 
+/** The path pages are served under: `/`, or a preview's `/sites-pr-<n>/` (BASE_PATH at build). */
+export const BASE_PATH = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
 /** The root page's directory in `locale`. */
 export function rootPath(locale: UiLocale): string {
   return locale === FALLBACK ? '' : `lang/${locale}/`;
