@@ -230,7 +230,7 @@ export function feedPage(site: SiteData, sets: PageSet[], set: PageSet): FeedPag
     ? summary.routes.map((route) => {
         const timezone =
           summary.agencies.find((agency) => agency.id === route.agency)?.timezone ?? summary.agencies[0]?.timezone ?? 'UTC';
-        return routeSection(text, route, site.routes.get(route.key)!, timezone, options.timeFormat, translate);
+        return routeSection(text, route, site.routes.get(route.key)!, timezone, options.timeFormat, translate, set.lang);
       })
     : [];
   const groups: ModeGroup[] = MODE_ORDER.flatMap((mode) => {
