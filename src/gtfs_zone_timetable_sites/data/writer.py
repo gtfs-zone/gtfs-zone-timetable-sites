@@ -2,17 +2,28 @@
 `_data/v<DATA_SCHEMA>/<slug>/`: index.json, summary.json, catalog.json,
 map.json, fares.json and a routes/<key>.json per route group. Whole service, no
 window: nothing depends on the build date, and the same input gives the same
-bytes. No I/O beyond reading the zip and `localities`."""
+bytes. `site_output` adds the site's globe lines and content report facts. No
+I/O beyond reading the zip and `localities`."""
 
+import gzip
 import hashlib
+from datetime import date
+from typing import NamedTuple
 
 from gtfs_zone_feed_fetch.facts import zip_digest
 from gtfs_zone_feed_fetch.localities import Localities
+from gtfs_zone_feed_fetch.places import Located
 
-from gtfs_zone_timetable_sites.config import Site
+from gtfs_zone_timetable_sites.colors import route_color
+from gtfs_zone_timetable_sites.config import RouteFilter, Site
 from gtfs_zone_timetable_sites.data.fares import feed_fares, group_fares, uses_zones
-from gtfs_zone_timetable_sites.data.lines import polyline, shape_points
-from gtfs_zone_timetable_sites.data.routes import EmptyFeed, RouteGroup, route_groups
+from gtfs_zone_timetable_sites.data.lines import feed_lines, polyline, shape_points
+from gtfs_zone_timetable_sites.data.routes import (
+    EmptyFeed,
+    RouteGroup,
+    route_groups,
+    route_order,
+)
 from gtfs_zone_timetable_sites.data.schema import data_file, translations
 from gtfs_zone_timetable_sites.data.summary import (
     GroupFacts,
@@ -20,6 +31,7 @@ from gtfs_zone_timetable_sites.data.summary import (
     feed_summary,
     map_data,
 )
+from gtfs_zone_timetable_sites.facts import feed_facts
 from gtfs_zone_timetable_sites.gtfs.reader import (
     BookingRule,
     Feed,
@@ -27,8 +39,9 @@ from gtfs_zone_timetable_sites.gtfs.reader import (
     open_zip,
     read_feed,
 )
-from gtfs_zone_timetable_sites.gtfs.service import service_rule
+from gtfs_zone_timetable_sites.gtfs.service import Services, service_rule
 from gtfs_zone_timetable_sites.languages import feed_languages
+from gtfs_zone_timetable_sites.places import locate
 
 INDEX = "index.json"
 SUMMARY = "summary.json"
@@ -350,11 +363,12 @@ def booking_rule(rule: BookingRule) -> dict:
 
 
 def feed_data(
-    feed: Feed, slug: str, sha256: str, localities: Localities | None = None
+    feed: Feed, slug: str, sha256: str, stations: list[Located] | None = None
 ) -> dict[str, bytes]:
     """Every file but catalog.json and index.json, by path under
     `_data/v<DATA_SCHEMA>/<slug>/`, from the feed with the site's route filter
-    applied."""
+    applied. `stations` are the feed's located stations, else located here
+    without localities."""
     languages = feed_languages(feed)
     reserved = {"fares", *(code.lower() for code in languages.offered)}
     groups = route_groups(feed, reserved)
@@ -374,7 +388,9 @@ def feed_data(
                 shapes=list(route.shapes),
             )
         )
-    files[SUMMARY] = feed_summary(feed, slug, sha256, facts, localities)
+    files[SUMMARY] = feed_summary(
+        feed, slug, sha256, facts, locate(feed) if stations is None else stations
+    )
     files[MAP] = map_data(feed, facts)
     if (fares := feed_fares(feed)) is not None:
         files[FARES] = data_file("fares", **fares)
@@ -403,20 +419,76 @@ def catalog_file(site: Site) -> bytes:
     return data_file("catalog", **catalog_view(site))
 
 
+def read_site(source: ZipSource, site: Site) -> tuple[Feed, tuple[int, str]]:
+    """The site's whole feed and the zip's size and sha256."""
+    with open_zip(source) as archive:
+        bad = archive.testzip()
+    if bad is not None:
+        raise ValueError(f"corrupt member in GTFS zip: {bad}")
+    digest = zip_digest(source)
+    return whole_feed(source, site), digest
+
+
+def data_files(
+    feed: Feed, site: Site, sha256: str, stations: list[Located]
+) -> dict[str, bytes]:
+    files = feed_data(feed, site.slug, sha256, stations)
+    files[CATALOG] = catalog_file(site)
+    files[INDEX] = index_file(
+        site.slug, sha256, {path: sha256_of(body) for path, body in files.items()}
+    )
+    return files
+
+
 def site_data(
     source: ZipSource, site: Site, localities: Localities | None = None
 ) -> dict[str, bytes]:
     """Every file of the site's data, by path under
     `_data/v<DATA_SCHEMA>/<slug>/`. `source` is the zip's bytes or a seekable
     binary file."""
-    with open_zip(source) as archive:
-        bad = archive.testzip()
-    if bad is not None:
-        raise ValueError(f"corrupt member in GTFS zip: {bad}")
-    _, sha256 = zip_digest(source)
-    files = feed_data(whole_feed(source, site), site.slug, sha256, localities)
-    files[CATALOG] = catalog_file(site)
-    files[INDEX] = index_file(
-        site.slug, sha256, {path: sha256_of(body) for path, body in files.items()}
+    feed, (_, sha256) = read_site(source, site)
+    return data_files(feed, site, sha256, locate(feed, localities))
+
+
+def site_lines(feed: Feed, site: Site, today: date) -> bytes:
+    """The site's route lines for the root globe, gzipped `feed_lines` of every
+    route with trips in route order, in its badge color, expired when its
+    service ended before `today`. Empty without a catalog feed id or a line."""
+    if not site.feed:
+        return b""
+    services = Services(feed)
+    with_trips = {trip.route_id for trip in feed.trips.values()}
+    routes = []
+    for route in sorted(feed.routes.values(), key=route_order):
+        if route.route_id not in with_trips:
+            continue
+        last = services.last(feed.route_services.get(route.route_id, ()))
+        color = route_color(route.route_id, route.color)
+        routes.append((route.route_id, color, last is not None and last < today))
+    lines = feed_lines(feed, routes, site.feed)
+    return gzip.compress(lines, mtime=0) if lines else b""
+
+
+class SiteOutput(NamedTuple):
+    files: dict[str, bytes]
+    # Gzipped GeoJSONSeq for `_lines/<slug>.geojsonl.gz`, empty with no line.
+    lines: bytes
+    # What the zip contains, for the content report.
+    content: dict
+
+
+def site_output(
+    source: ZipSource, site: Site, today: date, localities: Localities | None = None
+) -> SiteOutput:
+    """`site_data`, the site's globe lines as of `today` and its content
+    report facts, from one read of the zip."""
+    feed, digest = read_site(source, site)
+    stations = locate(feed, localities)
+    content = feed_facts(source, feed, site.routes != RouteFilter(), stations, digest)
+    if feed.fares.error:
+        content["faresError"] = feed.fares.error
+    return SiteOutput(
+        data_files(feed, site, digest[1], stations),
+        site_lines(feed, site, today),
+        content,
     )
-    return files

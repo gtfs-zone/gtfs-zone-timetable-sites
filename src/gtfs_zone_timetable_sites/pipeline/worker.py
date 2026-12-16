@@ -42,6 +42,7 @@ def publish_data_one(
     site: Site,
     state: dict[str, dict] | None = None,
     stored: dict[str, Stored] | None = None,
+    today: date | None = None,
 ) -> dict:
     """`state` is the shard's data state, `stored` the schedule index entry
     of each site that has one."""
@@ -59,4 +60,5 @@ def publish_data_one(
             localities_from_env(),
             zips,
             (stored or {}).get(site.slug),
+            today,
         )

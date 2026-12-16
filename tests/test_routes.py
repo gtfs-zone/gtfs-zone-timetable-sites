@@ -131,15 +131,15 @@ def test_routes_are_state_never_pruned():
 def test_after_shards_waits_for_every_shard_since_the_last_tiles():
     instance = dg.DagsterInstance.ephemeral()
     context = dg.build_sensor_context(instance=instance)
-    site_pages = definitions.site_pages.key
+    site_data = definitions.site_data.key
     for key in definitions.KEYS[:-1]:
         instance.report_runless_asset_event(
-            dg.AssetMaterialization(site_pages, partition=key)
+            dg.AssetMaterialization(site_data, partition=key)
         )
     assert isinstance(definitions.after_shards(context), dg.SkipReason)
 
     instance.report_runless_asset_event(
-        dg.AssetMaterialization(site_pages, partition=definitions.KEYS[-1])
+        dg.AssetMaterialization(site_data, partition=definitions.KEYS[-1])
     )
     request = definitions.after_shards(context)
     assert isinstance(request, dg.RunRequest)
@@ -150,12 +150,12 @@ def test_after_shards_waits_for_every_shard_since_the_last_tiles():
     assert isinstance(definitions.after_shards(context), dg.SkipReason)
     # One shard rebuilt is not enough; all of them are.
     instance.report_runless_asset_event(
-        dg.AssetMaterialization(site_pages, partition=definitions.KEYS[0])
+        dg.AssetMaterialization(site_data, partition=definitions.KEYS[0])
     )
     assert isinstance(definitions.after_shards(context), dg.SkipReason)
     for key in definitions.KEYS[1:]:
         instance.report_runless_asset_event(
-            dg.AssetMaterialization(site_pages, partition=key)
+            dg.AssetMaterialization(site_data, partition=key)
         )
     again = definitions.after_shards(context)
     assert isinstance(again, dg.RunRequest)
@@ -165,13 +165,13 @@ def test_after_shards_waits_for_every_shard_since_the_last_tiles():
 def test_after_shards_ignores_old_partition_keys():
     instance = dg.DagsterInstance.ephemeral()
     context = dg.build_sensor_context(instance=instance)
-    site_pages = definitions.site_pages.key
+    site_data = definitions.site_data.key
     instance.report_runless_asset_event(
-        dg.AssetMaterialization(site_pages, partition="amtrak")
+        dg.AssetMaterialization(site_data, partition="amtrak")
     )
     for key in definitions.KEYS:
         instance.report_runless_asset_event(
-            dg.AssetMaterialization(site_pages, partition=key)
+            dg.AssetMaterialization(site_data, partition=key)
         )
     assert isinstance(definitions.after_shards(context), dg.RunRequest)
 

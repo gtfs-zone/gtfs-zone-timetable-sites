@@ -1,4 +1,3 @@
-import gzip
 import io
 import json
 from datetime import UTC, date, datetime
@@ -16,7 +15,6 @@ from gtfs_zone_timetable_sites.pipeline.publish import (
     classify,
     download,
     duplicates,
-    publish_feed_page,
     publish_root,
     publish_site,
     read_contents,
@@ -206,8 +204,8 @@ def test_publish_root_lists_live_sites_and_drops_the_rest():
     assert "old-root.html" not in store.objects
     assert "countries/xx/index.html" not in store.objects
     assert {"a/index.html", "slugs.json", "_shards/00.json"} <= store.objects.keys()
-    assert "_lines/a.geojsonl.gz" in store.objects
-    assert "_lines/gone.geojsonl.gz" not in store.objects
+    # site_data owns the lines.
+    assert {"_lines/a.geojsonl.gz", "_lines/gone.geojsonl.gz"} <= store.objects.keys()
     assert {"_data/v1/a/index.json", "_data/v1/_shards/00.json"} <= store.objects.keys()
 
 
@@ -298,7 +296,7 @@ def test_build_and_publish_then_skip_unchanged_feed():
     assert len(calls) == 2
 
 
-def test_build_and_publish_stores_lines_outside_the_site():
+def test_build_and_publish_leaves_lines_to_site_data():
     store = FakeStore()
     feed = CatalogFeed(feedId="f-0000000001", name="S")
     site = Site(slug="s", feed=feed.feed_id, url="https://x/g.zip", catalog=feed)
@@ -307,12 +305,7 @@ def test_build_and_publish_stores_lines_outside_the_site():
         return httpx.Response(200, content=fixture_zip("branching"))
 
     build_and_publish(store, client(handler), site, TODAY, "1")
-    lines = gzip.decompress(store.objects["_lines/s.geojsonl.gz"]).decode()
-    assert json.loads(lines.splitlines()[0])["properties"]["f"] == "f-0000000001"
-    assert not any("lines" in key for key in store.list_keys("s/"))
-
-    publish_feed_page(store, site, TODAY, "1")
-    assert "_lines/s.geojsonl.gz" not in store.objects
+    assert not any("lines" in key for key in store.objects)
 
 
 def test_run_shard_keeps_failed_sites_previous_entry():
