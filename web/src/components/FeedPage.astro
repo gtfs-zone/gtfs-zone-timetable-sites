@@ -2,7 +2,8 @@
 // A feed's page in one page set: h1, facts, route sections by mode, about,
 // overlaps, feed card and footer. A feed without a site has only the h1,
 // feed card, overlaps and footer. Everything in the HTML is date-free.
-import type { SiteData } from '../data';
+import type { RootData } from '../../../schema/site-data';
+import { dataUrl, type SiteData } from '../data';
 import { feedPage } from '../views/feed';
 import type { PageSet } from '../views/site';
 import Base from '../layouts/Base.astro';
@@ -15,12 +16,13 @@ import TimetableIsland from './TimetableIsland.astro';
 
 interface Props {
   site: SiteData;
+  rootDoc: RootData;
   sets: PageSet[];
   set: PageSet;
 }
 
-const { site, sets, set } = Astro.props;
-const page = feedPage(site, sets, set);
+const { site, rootDoc, sets, set } = Astro.props;
+const page = feedPage(site, rootDoc, sets, set);
 const { text, root } = page;
 const { t } = text;
 const routes = page.groups.flatMap((group) =>
@@ -60,7 +62,7 @@ const routeStateText = json({ locale: text.locale, ended: t('index.ended'), star
 {page.systemMap && (
 <SystemMap
   text={text}
-  src={`/_data/${page.slug}/map.json`}
+  src={dataUrl(`${page.slug}/map.json`)}
   routes={routes}
   lang={page.lang}
   vehicles={site.catalog.site.vehiclesUrl}
@@ -72,7 +74,7 @@ const routeStateText = json({ locale: text.locale, ended: t('index.ended'), star
 <div class="route-group space-y-4" data-mode={group.mode}>
 {page.groups.length > 1 && <h2 class="scroll-mt-4 text-xl font-semibold" id={group.anchor}>{group.heading}</h2>}
 {group.routes.map((route) => (
-<RouteSection text={text} route={route} fare={page.fares.get(route.key)} src={`/_data/${page.slug}/routes/${route.key}.json`} />
+<RouteSection text={text} route={route} fare={page.fares.get(route.key)} src={dataUrl(`${page.slug}/routes/${route.key}.json`)} />
 ))}
 </div>
 ))}

@@ -41,19 +41,40 @@ uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a si
 
 ### The new frontend (`web/`)
 
-An Astro project that renders pages from site data (`docs/frontend-rewrite.md`),
-not yet published. It needs Node 22.23.4 or later. It reads `_data/` from
-`web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages,
-`sources.json` for the sources page, `redirects.json` for old slugs' redirect
-pages, and `<slug>/` per site (its fares pages from `fares.json`).
+An Astro page server (`@astrojs/node`, standalone) that renders every page on
+request from site data (`docs/frontend-rewrite.md`), not yet published. It
+needs Node 22.23.4 or later. Pages read `_data/v<DATA_SCHEMA>/` through
+`web/src/data.ts`: from the bucket over HTTP when `DATA_ORIGIN` is set, else
+from `web/.data/` (or `DATA_DIR`), which holds what is under that prefix:
+`root.json` for the root and country pages, `sources.json` for the sources
+page, `redirects.json` for old slugs, and `<slug>/` per site (its fares pages
+from `fares.json`). The server also answers `/_data/` (the bucket's files with
+their ETag, Cache-Control and Content-Type, 304s passed on; the bucket's origin
+never appears in a page) and `/_health` (200 when `root.json` can be read,
+else 503).
+
+| Variable | Default | |
+|---|---|---|
+| `DATA_ORIGIN` | unset | the bucket's origin, e.g. `https://bucket.example`; unset reads `DATA_DIR` |
+| `DATA_DIR` | `web/.data` | site data on disk, without `DATA_ORIGIN` |
+| `DATA_MAX_AGE` | `60` | seconds a data file is used before a conditional GET asks the bucket again |
+| `DATA_CACHE_MB` | `256` | bound on cached data files (their response bytes) |
+| `PAGE_CACHE_MB` | `128` | bound on cached rendered pages, each kept while the ETags of the data it read are unchanged |
+| `HOST`, `PORT` | `localhost`, `4321` | where the built server listens |
+| `PAGES_OUTPUT` | unset | `static` at build time writes every page into `web/dist/` instead (pages from `DATA_DIR` or `DATA_ORIGIN`) |
 
 ```bash
 pnpm install
-pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/
-pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload
-pnpm --filter gtfs-zone-timetable-sites-web build            # static pages into web/dist/, assets in _app/
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<N>/
+pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload (no page cache)
+pnpm --filter gtfs-zone-timetable-sites-web build            # the server into web/dist/, assets in _app/
+DATA_ORIGIN=https://bucket.example HOST=0.0.0.0 PORT=4321 node web/dist/server/entry.mjs
+PAGES_OUTPUT=static pnpm --filter gtfs-zone-timetable-sites-web build   # static pages into web/dist/
 pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
 ```
+
+The server build warns that `getStaticPaths()` is ignored in each dynamic
+page: those are for `PAGES_OUTPUT=static`.
 
 `web/src/i18n/catalog.<lang>.ts` are made from the `.po` catalogs by
 `uv run python scripts/po_to_ts.py`; rerun it after a `.po` change.

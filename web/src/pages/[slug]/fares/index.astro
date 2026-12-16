@@ -1,11 +1,12 @@
 ---
 import FaresPage from '../../../components/FaresPage.astro';
-import { faresPages } from '../../../views/fares-paths';
+import { faresPages, siteFaresPages } from '../../../views/fares-paths';
 
-export function getStaticPaths() {
-  return faresPages()
-    .filter(({ set }) => !set.prefix)
-    .map((props) => ({ params: { slug: props.slug }, props }));
+export async function getStaticPaths() {
+  return (await faresPages()).filter(({ set }) => !set.prefix).map(({ slug }) => ({ params: { slug } }));
 }
+
+const props = (await siteFaresPages(Astro.params.slug!)).find(({ set }) => !set.prefix);
+if (!props) return new Response(null, { status: 404 });
 ---
-<FaresPage {...Astro.props} />
+<FaresPage {...props} />

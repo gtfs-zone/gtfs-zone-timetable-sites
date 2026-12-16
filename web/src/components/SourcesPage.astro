@@ -20,7 +20,7 @@ const page = text(locale);
 const { t, tn } = page;
 // Without sources.json (a local build), the page is empty.
 const stats = sourcesView(
-  sourcesData() ?? { schema: DATA_SCHEMA, kind: 'sources', generated: null, feeds: 0, catalogs: {}, listings: [] },
+  (await sourcesData()) ?? { schema: DATA_SCHEMA, kind: 'sources', generated: null, feeds: 0, catalogs: {}, listings: [] },
 );
 const paths = Object.fromEntries(UI_LOCALES.map((code) => [code, `${ROOT_PATHS[code]}sources/`])) as Record<UiLocale, string>;
 const path = paths[locale];
