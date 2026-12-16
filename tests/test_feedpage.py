@@ -1,6 +1,6 @@
 from datetime import date
 
-from gtfs_zone_timetable_sites.build import build_feed_page, feed_indexable
+from gtfs_zone_timetable_sites.build import build_feed_page
 from gtfs_zone_timetable_sites.config import (
     CatalogFeed,
     OverlapCounts,
@@ -8,6 +8,7 @@ from gtfs_zone_timetable_sites.config import (
     SharedAgency,
     Site,
 )
+from gtfs_zone_timetable_sites.data.writer import feed_indexable
 from gtfs_zone_timetable_sites.feedpage import (
     AgencyCard,
     check_text,

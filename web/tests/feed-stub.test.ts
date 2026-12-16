@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+
+import type { CatalogFeed, CatalogView, NoSite } from '../../schema/site-data';
+import { feedPage } from '../src/views/feed';
+import type { PageSet } from '../src/views/site';
+
+const FEED: CatalogFeed = {
+  feedId: 'f-0123456789',
+  name: 'Test Transit',
+  urls: { scheduled: ['https://x/g.zip'] },
+  roleState: { scheduled: 'up' },
+  state: 'up',
+  countryCode: 'US',
+  content: { state: 'ok' },
+  rows: [{ rowId: 'tl:f-test', kind: 'scheduled', feedId: 'f-test', name: 'Test Transit', operatorName: '', catalog: 'transitland', licenseUrl: null, urls: {}, auth: null, check: null }],
+  agencies: ['Test Transit'],
+  agencyCount: 1,
+};
+
+function stub(noSite: NoSite, index = true): CatalogView {
+  return {
+    schema: 1,
+    kind: 'catalog',
+    site: {
+      slug: 'test-transit',
+      title: null,
+      locality: null,
+      locale: null,
+      timeFormat: '24h',
+      horizonDays: 28,
+      index,
+      map: 'maplibre',
+      filtered: false,
+      downloadUrl: 'https://x/g.zip',
+      licenses: [],
+      vehiclesUrl: null,
+      tripUpdatesUrl: null,
+      noSite,
+    },
+    feed: FEED,
+    overlaps: [],
+  };
+}
+
+const SET: PageSet = { lang: 'en', locale: 'en', prefix: '' };
+
+function page(catalog: CatalogView) {
+  return feedPage({ slug: 'test-transit', catalog, summary: null, routes: new Map() }, [SET], SET);
+}
+
+describe('a stub feed page', () => {
+  it('has the feed card and no timetables', () => {
+    const view = page(stub({ reason: 'filtered' }));
+    expect(view.built).toBe(false);
+    expect(view.catalogOnly).toBe(true);
+    expect(view.groups).toEqual([]);
+    expect(view.timetable).toBeNull();
+    expect(view.siteTitle).toBe('Test Transit');
+    expect(view.feed?.reason).toBe('Timetables are not built for this feed yet.');
+    expect(view.noindex).toBe(false);
+  });
+
+  it("says why its site failed from the stub's outcome", () => {
+    const view = page(stub({ reason: 'failed', outcome: 'memory' }));
+    expect(view.feed?.reason).toBe('No timetables: the last download was too large to process.');
+  });
+
+  it('stays out of the index when the stub says so', () => {
+    expect(page(stub({ reason: 'filtered' }, false)).noindex).toBe(true);
+  });
+});

@@ -19,6 +19,12 @@ listed in `_data/v<DATA_SCHEMA>/_content/failed.json` as `failed_sites` does.
 A failed site is not tried again until its skip key (or, for a feed not in the
 schedule store, its URL or catalog HEAD facts) or the version changes, or
 RETRY_DAYS pass.
+
+A catalog feed with no timetables gets stub data under its slug
+(`stub_files`): one the catalog filter makes no site of, from `pages`, and a
+site whose data has never built. Its shard state entry keeps the stub's
+index.json sha256 under `stub`, so an unchanged stub costs no request; a site
+whose data builds replaces its stub.
 """
 
 import hashlib
@@ -33,12 +39,15 @@ from gtfs_zone_timetable_sites.config import UPLOAD_WORKERS, Site
 from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA, data_path
 from gtfs_zone_timetable_sites.data.writer import (
     CATALOG,
+    FAILED,
+    FILTERED,
     INDEX,
     SiteOutput,
     catalog_file,
     index_file,
     sha256_of,
     site_output,
+    stub_files,
 )
 from gtfs_zone_timetable_sites.pipeline.publish import (
     PRUNE_RATIO,
@@ -174,7 +183,7 @@ def publish_data(
 def put_data(
     store: Store,
     slug: str,
-    sha256: str,
+    sha256: str | None,
     files: dict[str, bytes],
     hashes: dict[str, str],
     old_index: bytes | None,
@@ -228,14 +237,18 @@ def run_data_shard(
     workers: int = 1,
     max_bytes: int | None = None,
     timeout: float | None = None,
+    pages: list[Site] | None = None,
 ) -> tuple[dict[str, dict], dict[str, str], list[str]]:
     """Publish the data of the shard's sites, largest feed first, in workers
     capped at `max_bytes` and `timeout` seconds; a site that ran out of
     memory is tried again alone with every worker's share and the same time
     cap.
-    Sites known to fail (`known_failure`) are skipped. Writes the shard's
-    state and content report and deletes the data and lines of sites that left
-    the shard. Returns the results, the failures and the skipped slugs."""
+    Sites known to fail (`known_failure`) are skipped. Writes stubs for
+    `pages` (catalog feeds with no site) and sites that have never built, the
+    shard's state and content report, and deletes the data and lines of sites
+    that left the shard. Returns the results, the failures and the skipped
+    slugs."""
+    pages = pages or []
     stored = stored or {}
     old = read_json(store, data_state_key(shard)) or {}
     old_content = read_json(store, data_content_key(shard)) or {}
@@ -288,19 +301,55 @@ def run_data_shard(
             state[site.slug] = previous | {"key": key, "error": failures[site.slug]}
         elif previous:
             state[site.slug] = previous
-    gone = set(old) - {site.slug for site in sites}
-    if gone and len(sites) >= PRUNE_RATIO * len(old):
+    content = shard_content(
+        sites, results, failures, skipped, old_content, today, version
+    )
+    failed = [
+        (site, {"reason": FAILED, "outcome": content[site.slug]["outcome"]})
+        for site in sites
+        if site.slug not in results
+        and "content" not in state.get(site.slug, {})
+        and content.get(site.slug)
+    ]
+    for site, no_site in failed + [(page, {"reason": FILTERED}) for page in pages]:
+        previous = state.get(site.slug) or old.get(site.slug) or {}
+        try:
+            stub = put_stub(store, site, no_site, previous.get("stub"), today)
+        except Exception as exc:
+            log.warning("%s stub failed: %s", site.slug, exc)
+            continue
+        if no_site["reason"] == FAILED:
+            state[site.slug] = previous | {"stub": stub}
+        else:
+            # A site the filter dropped keeps none of its build's state, so
+            # that if it is a site again its data is built anew.
+            if previous.get("lines"):
+                store.delete({lines_key(site.slug)})
+            state[site.slug] = {"stub": stub}
+    gone = set(old) - {site.slug for site in sites + pages}
+    if gone and len(sites) + len(pages) >= PRUNE_RATIO * len(old):
         for slug in sorted(gone):
             store.delete(store.list_keys(data_prefix(slug)) | {lines_key(slug)})
     elif gone:
         state |= {slug: old[slug] for slug in gone}
     put_json(store, data_state_key(shard), state)
-    put_json(
-        store,
-        data_content_key(shard),
-        shard_content(sites, results, failures, skipped, old_content, today, version),
-    )
+    put_json(store, data_content_key(shard), content)
     return results, failures, skipped
+
+
+def put_stub(
+    store: Store, site: Site, no_site: dict[str, str], previous: str | None, today: date
+) -> str:
+    """Write the site's stub data unless its index.json sha256 is `previous`.
+    Returns that sha256."""
+    files = stub_files(site, no_site, today)
+    index = sha256_of(files[INDEX])
+    if index != previous:
+        files.pop(INDEX)
+        hashes = {path: sha256_of(body) for path, body in files.items()}
+        old_index = store.get(data_prefix(site.slug) + INDEX)
+        put_data(store, site.slug, None, files, hashes, old_index)
+    return index
 
 
 def publish_failed(store: Store, live: set[str]) -> dict[str, dict]:

@@ -340,14 +340,14 @@ def overlap_link(link: OverlapLink) -> dict[str, Any]:
     }
 
 
-def catalog_view(site: Site) -> dict[str, Any]:
+def catalog_view(site: Site, no_site: dict[str, str] | None = None) -> dict[str, Any]:
     """catalog.json's fields: the site's options, its catalog entry and its
-    overlaps."""
+    overlaps; `no_site` says why a stub has no timetables."""
     try:
         download_url = site.download_url()
     except LookupError:
         download_url = ""
-    return {
+    view = {
         "site": {
             "slug": site.slug,
             "title": site.title,
@@ -366,3 +366,6 @@ def catalog_view(site: Site) -> dict[str, Any]:
         "feed": catalog_feed(site.catalog) if site.catalog else None,
         "overlaps": [overlap_link(link) for link in site.overlaps],
     }
+    if no_site is not None:
+        view["site"]["noSite"] = no_site
+    return view

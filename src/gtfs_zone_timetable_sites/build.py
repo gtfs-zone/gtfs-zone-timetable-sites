@@ -44,6 +44,7 @@ from gtfs_zone_timetable_sites.data.routes import (
 )
 from gtfs_zone_timetable_sites.data.schema import data_path
 from gtfs_zone_timetable_sites.data.sources import sources_data
+from gtfs_zone_timetable_sites.data.writer import feed_indexable
 from gtfs_zone_timetable_sites.facts import feed_facts
 from gtfs_zone_timetable_sites.fares import (
     NoFares,
@@ -916,21 +917,6 @@ def unbuilt_summary(site: Site) -> dict:
         "country": catalog and catalog.country,
         "subdivision": catalog and catalog.subdivision,
     }
-
-
-# A feed down this long keeps its page but out of the index.
-NOINDEX_DOWN_DAYS = 90
-
-
-def feed_indexable(site: Site, today: date) -> bool:
-    """Indexed, named, and not long down: thin or dead pages stay out."""
-    feed = site.catalog
-    if not site.index or feed is None or not feed.name.strip():
-        return False
-    since = feed.since and date.fromisoformat(feed.since[:10])
-    return not (
-        feed.state == "down" and since and (today - since).days > NOINDEX_DOWN_DAYS
-    )
 
 
 def build_feed_page(

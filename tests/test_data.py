@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from gtfs_zone_timetable_sites.data.writer import (
     index_file,
     sha256_of,
     site_data,
+    stub_files,
 )
 
 ROOT = Path(__file__).parent.parent
@@ -232,3 +234,31 @@ def test_a_parent_index_of_zero_is_kept():
     route = json.loads(site_data(make_zip(files), site())["routes/1.json"])
     assert route["stops"]["id"] == ["P", "A", "B"]
     assert route["stops"]["parent"] == [None, 0, 0]
+
+
+@pytest.mark.parametrize(
+    "no_site", [{"reason": "filtered"}, {"reason": "failed", "outcome": "memory"}]
+)
+def test_a_stub_is_a_catalog_and_an_index(no_site):
+    files = stub_files(site(overlaps=(OVERLAP,)), no_site, date(2026, 10, 5))
+    assert set(files) == {INDEX, CATALOG}
+    assert [e for path, body in files.items() for e in errors(path, body)] == []
+    catalog = json.loads(files[CATALOG])
+    assert catalog["site"]["noSite"] == no_site and catalog["site"]["index"]
+    index = json.loads(files[INDEX])
+    assert index["sha256"] is None
+    assert index["files"] == {CATALOG: sha256_of(files[CATALOG])}
+
+
+def test_a_built_site_has_no_no_site():
+    files = site_data(fixture_zip("blocks"), site())
+    assert "noSite" not in json.loads(files[CATALOG])["site"]
+
+
+def test_a_stub_of_a_feed_long_down_is_not_indexed():
+    down = CATALOG_FEED.model_copy(update={"state": "down", "since": "2026-01-01"})
+    stub = Site(slug="s", feed=down.feed_id, catalog=down)
+    files = stub_files(stub, {"reason": "filtered"}, date(2026, 10, 5))
+    assert not json.loads(files[CATALOG])["site"]["index"]
+    files = stub_files(stub, {"reason": "filtered"}, date(2026, 2, 1))
+    assert json.loads(files[CATALOG])["site"]["index"]

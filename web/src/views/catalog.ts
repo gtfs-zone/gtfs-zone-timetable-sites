@@ -1,7 +1,7 @@
 // A catalog feed's card and its overlaps, from catalog.json: a port of the
 // Python build's feedpage.py. Values are untrusted catalog text; Astro
 // escapes them.
-import type { CatalogFeed, CatalogRow, OverlapLink, RootSite, SharedAgency } from '../../../schema/site-data';
+import type { CatalogFeed, CatalogRow, NoSite, OverlapLink, RootSite, SharedAgency } from '../../../schema/site-data';
 import { longDate, type Key, type Text } from '../i18n';
 
 const EDITOR_BASE = 'https://edit.gtfs.zone';
@@ -254,9 +254,10 @@ function rowViews(feed: CatalogFeed): RowView[] {
   return [...views.values()];
 }
 
-function noSiteReason(text: Text, feed: CatalogFeed): string {
+/** Why the feed has no timetables: its site's own failed outcome when the stub names one, else the catalog's. */
+export function noSiteReason(text: Text, feed: CatalogFeed, noSite?: NoSite): string {
   const { t } = text;
-  const outcome = str(feed.content?.state);
+  const outcome = noSite?.reason === 'failed' ? noSite.outcome : str(feed.content?.state);
   if (outcome && outcome !== 'ok') return t('feed.no_site_outcome', { outcome: outcomeLabel(text, outcome) });
   if (!feed.urls.scheduled?.length) return t('feed.no_site_realtime');
   if (feed.roleState.scheduled !== 'up') return t('feed.no_site_down');
@@ -269,8 +270,8 @@ export function licenses(feed: CatalogFeed): string[] {
     : [...new Set(feed.rows.map((row) => row.licenseUrl).filter((url): url is string => !!url))].sort();
 }
 
-/** The feed card, on a site's page when `built` (from the zip with `sha256`). */
-export function feedView(text: Text, feed: CatalogFeed, built: boolean, sha256: string): FeedView {
+/** The feed card, on a site's page when `built` (from the zip with `sha256`); `noSite` from a stub. */
+export function feedView(text: Text, feed: CatalogFeed, built: boolean, sha256: string, noSite?: NoSite): FeedView {
   const catalogs = new Set(feed.rows.map((row) => row.catalog));
   return {
     state: feed.state,
@@ -285,7 +286,7 @@ export function feedView(text: Text, feed: CatalogFeed, built: boolean, sha256: 
       .map(([, [name, url, license, licenseUrl]]) => ({ name, url, license, licenseUrl })),
     editorUrl: editorUrl(feed),
     viewerUrl: viewerUrl(feed),
-    reason: noSiteReason(text, feed),
+    reason: noSiteReason(text, feed, noSite),
   };
 }
 
