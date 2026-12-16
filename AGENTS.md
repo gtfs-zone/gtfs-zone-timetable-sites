@@ -46,7 +46,7 @@ pnpm run build:mo             # compile locales/*/LC_MESSAGES/messages.po (the C
 | `tests/fixtures/<name>/` | Synthetic GTFS feeds as text files, zipped by `fixture_zip` |
 | `cli.py` | `timetable-sites build`, `data`, `dump`, `sizes`, `serve` and `dev`; downloads and writes files locally, with the root pages built as in the bucket |
 | `pool.py` | gtfs-zone-feed-fetch's worker pool with a time cap per item as well as its memory cap (`TIMETABLE_SITES_WORKER_TIMEOUT`) |
-| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers (`site_pages`), and the same for site data (`site_data`, `data.py`, skip key per site), shard file and content report, skip known-bad feeds, rewrite the root, Gatus heartbeat; once every shard has run, `routes.py` tiles every site's lines into `routes.pmtiles` with tippecanoe, `f` the site's slug |
+| `pipeline/` | Dagster code location (a partition per shard of sites) in feed-catalog's instance: download, build and upload changed files per site in workers (`site_pages`), and the same for site data (`site_data`, `data.py`, skip key per site), shard file and content report, skip a failed feed for a week unless it changes, rewrite the root, Gatus heartbeat; once every shard has run, `routes.py` tiles every site's lines into `routes.pmtiles` with tippecanoe, `f` the site's slug |
 
 - The core is pure: nothing outside `cli.py` and `pipeline/` does network or
   disk I/O, so `build_site` can later run in Pyodide or on the fly.

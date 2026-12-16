@@ -22,9 +22,9 @@ daily `routes.pmtiles` is tiled from all of them (`routes.py`).
 
 Each shard also keeps `_content/<nn>.json`, per site the outcome of its last
 download (ok or why the feed is unusable) and, when ok, what the zip contains.
-feed-catalog reads these, listed in `_content/index.json`. A feed that was
-unusable, or ran out of memory even alone, is not downloaded again until its
-catalog HEAD facts or the timetable-sites version change, or RETRY_DAYS pass.
+feed-catalog reads these, listed in `_content/index.json`. A feed that failed
+for any reason is not downloaded again until its catalog HEAD facts or the
+timetable-sites version change, or RETRY_DAYS pass.
 """
 
 import hashlib
@@ -95,7 +95,8 @@ STATE = (
     DATA_PREFIX,
 )
 # Outcomes that are the feed's fault, or that a retry alone with the whole
-# memory cap could not fix; such a feed is skipped until it changes.
+# memory cap could not fix; behind sites with these do not hold back the
+# heartbeat.
 BAD = UNUSABLE | {"memory"}
 RETRY_DAYS = 7
 DETAIL_LENGTH = 200
@@ -471,11 +472,11 @@ def duplicates(sites: list[Site], contents: dict[str, dict]) -> set[str]:
 
 
 def known_bad(site: Site, previous: dict | None, today: date, version: str) -> bool:
-    """Whether the feed was unusable at its last download and nothing that
+    """Whether the feed's last download or build failed and nothing that
     could change that has changed since."""
     return bool(
         previous
-        and previous.get("outcome") in BAD
+        and previous.get("outcome") not in (None, "ok")
         and previous.get("version") == version
         and previous.get("url") == site_url(site)
         and previous.get("head") == head_facts(site)

@@ -420,7 +420,7 @@ def test_run_shard_retries_known_bad_feed_after_a_week():
     assert calls == ["a", "a"]
 
 
-def test_run_shard_does_not_skip_transient_failures():
+def test_run_shard_retries_any_failure_only_after_a_week():
     site = Site(slug="a", url="https://x/g.zip")
     store = FakeStore()
     calls = []
@@ -429,11 +429,13 @@ def test_run_shard_does_not_skip_transient_failures():
         calls.append(site.slug)
         raise httpx.ConnectTimeout("slow")
 
-    run_shard(store, 0, [site], publish, TODAY, "1")
-    run_shard(store, 0, [site], publish, TODAY, "1")
-    assert calls == ["a", "a"]
+    run_shard(store, 0, [site], publish, date(2026, 9, 28), "1")
     report = json.loads(store.objects["_content/00.json"])["a"]
     assert report["outcome"] == "timeout"
+    _, _, skipped = run_shard(store, 0, [site], publish, date(2026, 10, 4), "1")
+    assert skipped == ["a"] and calls == ["a"]
+    run_shard(store, 0, [site], publish, TODAY, "1")
+    assert calls == ["a", "a"]
 
 
 @pytest.mark.parametrize(
