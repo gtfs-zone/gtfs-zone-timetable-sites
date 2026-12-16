@@ -35,25 +35,46 @@ uv run timetable-sites build --site columbia-county --zip feed.zip   # use a loc
 uv run timetable-sites serve                                 # serve dist/ on the LAN, port 8000
 uv run timetable-sites sizes                                 # largest built pages, gzip and raw
 uv run timetable-sites routes                                # tile dist/'s site lines into dist/routes.pmtiles (needs tippecanoe)
-uv run timetable-sites data --zip feed.zip                   # a zip's site data into dist/_data/v<DATA_SCHEMA>/<slug>/
+uv run timetable-sites data --zip feed.zip                   # a zip's site data into dist/_data/<slug>/
 uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data with its catalog entry
 ```
 
 ### The new frontend (`web/`)
 
-An Astro project that renders pages from site data (`docs/frontend-rewrite.md`),
-not yet published. It needs Node 22.23.4 or later. It reads `_data/v<DATA_SCHEMA>/` from
-`web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages,
-`sources.json` for the sources page, `redirects.json` for old slugs' redirect
-pages, and `<slug>/` per site (its fares pages from `fares.json`).
+An Astro page server (`@astrojs/node`, standalone) that renders every page on
+request from site data (`docs/frontend-rewrite.md`), not yet published. It
+needs Node 22.23.4 or later. Pages read `_data/v<DATA_SCHEMA>/` through
+`web/src/data.ts`: from the bucket over HTTP when `DATA_ORIGIN` is set, else
+from `web/.data/` (or `DATA_DIR`), which holds what is under that prefix:
+`root.json` for the root and country pages, `sources.json` for the sources
+page, `redirects.json` for old slugs, and `<slug>/` per site (its fares pages
+from `fares.json`). The server also answers `/_data/` (the bucket's files with
+their ETag, Cache-Control and Content-Type, 304s passed on; the bucket's origin
+never appears in a page) and `/_health` (200 when `root.json` can be read,
+else 503).
+
+| Variable | Default | |
+|---|---|---|
+| `DATA_ORIGIN` | unset | the bucket's origin, e.g. `https://bucket.example`; unset reads `DATA_DIR` |
+| `DATA_DIR` | `web/.data` | site data on disk, without `DATA_ORIGIN` |
+| `DATA_MAX_AGE` | `60` | seconds a data file is used before a conditional GET asks the bucket again |
+| `DATA_CACHE_MB` | `256` | bound on cached data files (their response bytes) |
+| `PAGE_CACHE_MB` | `128` | bound on cached rendered pages, each kept while the ETags of the data it read are unchanged |
+| `HOST`, `PORT` | `localhost`, `4321` | where the built server listens |
+| `PAGES_OUTPUT` | unset | `static` at build time writes every page into `web/dist/` instead (pages from `DATA_DIR` or `DATA_ORIGIN`) |
 
 ```bash
 pnpm install
-pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<DATA_SCHEMA>/
-pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload
-pnpm --filter gtfs-zone-timetable-sites-web build            # static pages into web/dist/, assets in _app/
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<N>/
+pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload (no page cache)
+pnpm --filter gtfs-zone-timetable-sites-web build            # the server into web/dist/, assets in _app/
+DATA_ORIGIN=https://bucket.example HOST=0.0.0.0 PORT=4321 node web/dist/server/entry.mjs
+PAGES_OUTPUT=static pnpm --filter gtfs-zone-timetable-sites-web build   # static pages into web/dist/
 pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
 ```
+
+The server build warns that `getStaticPaths()` is ignored in each dynamic
+page: those are for `PAGES_OUTPUT=static`.
 
 `web/src/i18n/catalog.<lang>.ts` are made from the `.po` catalogs by
 `uv run python scripts/po_to_ts.py`; rerun it after a `.po` change.
@@ -196,16 +217,16 @@ whose last zip hash and route filter match a site with a shorter slug is built
 with `index: false`, so search engines see one copy of a feed.
 
 `site_data` writes each shard's site data for the new frontend
-(`docs/frontend-rewrite.md`, `schema/`) to `_data/v<DATA_SCHEMA>/<slug>/`, beside the page
+(`docs/frontend-rewrite.md`, `schema/`) to `_data/<slug>/`, beside the page
 build. A site is parsed again only when its skip key changes: the zip's
 sha256 (from the schedule index, else a conditional download), `DATA_SCHEMA`
 and the route filter. Otherwise only `catalog.json` is made again. Files go
 up only when their sha256 differs from the stored `index.json`'s, which goes
-last. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each site's skip key, source headers
+last. `_data/_shards/<nn>.json` keeps each site's skip key, source headers
 and last error; a site that failed on a stored zip is skipped until the zip
 changes. Its sensor `after_catalog_data` runs by default. The root step also
-writes `_data/v<DATA_SCHEMA>/root.json`, what the root and country pages list,
-`sources.json` for the sources page and `redirects.json` for
+writes `_data/root.json`, what the root and country pages list,
+`_data/sources.json` for the sources page and `_data/redirects.json` for
 the old slugs' redirect pages. Pages from this data are rendered on request
 by a separate page server, not by the pipeline.
 
