@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CatalogFeed, CatalogView, NoSite } from '../../schema/site-data';
-import { feedPage } from '../src/views/feed';
+import { feedPage, stubIndexable } from '../src/views/feed';
 import type { PageSet } from '../src/views/site';
 
 const FEED: CatalogFeed = {
@@ -67,5 +67,23 @@ describe('a stub feed page', () => {
 
   it('stays out of the index when the stub says so', () => {
     expect(page(stub({ reason: 'filtered' }, false)).noindex).toBe(true);
+  });
+});
+
+describe('stubIndexable', () => {
+  const down = (since: string): CatalogView => {
+    const view = stub({ reason: 'filtered' });
+    return { ...view, feed: { ...FEED, state: 'down', since } };
+  };
+
+  it('leaves a feed down for over 90 days on the given day out of the index', () => {
+    expect(stubIndexable(down('2026-01-01'), new Date('2026-03-01'))).toBe(true);
+    expect(stubIndexable(down('2026-01-01T12:00:00Z'), new Date('2026-10-05'))).toBe(false);
+  });
+
+  it('follows the site index flag and needs a feed name', () => {
+    expect(stubIndexable(stub({ reason: 'filtered' }, false), new Date('2026-03-01'))).toBe(false);
+    const unnamed = stub({ reason: 'filtered' });
+    expect(stubIndexable({ ...unnamed, feed: { ...FEED, name: ' ' } }, new Date('2026-03-01'))).toBe(false);
   });
 });

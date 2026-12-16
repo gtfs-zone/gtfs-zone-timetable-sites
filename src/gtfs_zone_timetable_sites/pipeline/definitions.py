@@ -15,8 +15,11 @@ beside the page build, after every `published_artifacts` materialization.
 Pages from that data are rendered on request by a separate page server, not
 here.
 
-Once every shard's `site_data` has run since the last `routes_tiles`, that
-asset tiles every site's route lines into the root globe's routes.pmtiles.
+Once every shard's `site_data` has run since the last `site_index`, one run
+writes the site-wide data (`site_index`: root.json, redirects.json,
+sources.json, search.json, regions and the content report index,
+`pipeline/index.py`) and tiles every site's route lines into the root globe's
+routes.pmtiles (`routes_tiles`).
 """
 
 import functools
@@ -76,6 +79,7 @@ from gtfs_zone_timetable_sites.pipeline.data import (
     run_data_shard,
 )
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
+from gtfs_zone_timetable_sites.pipeline.index import DATA_CONTENT_INDEX, publish_index
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
     BAD,
@@ -326,6 +330,31 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
 
 
 @asset(deps=[site_data])
+def site_index(context: AssetExecutionContext) -> MaterializeResult:
+    """Write the site-wide data under `_data/v<DATA_SCHEMA>/` from every
+    shard's site data and the catalog (`pipeline/index.py`)."""
+    bucket = Bucket(BucketSettings.from_env())
+    with http_client() as http:
+        feeds_doc, sites, slugs, aliases = current_sites(bucket, http)
+        live = {site.slug for site in sites} | {
+            page.slug for page in feed_sites(CONFIG, feeds_doc, slugs, sites)
+        }
+        stats = publish_index(
+            bucket,
+            sites,
+            redirects(slugs, aliases, live),
+            http.get(SEARCH_URL).raise_for_status().json(),
+            slugs,
+            http.get(SOURCE_STATS_URL).raise_for_status().json(),
+            feeds_doc,
+        )
+    return MaterializeResult(
+        metadata=stats
+        | {"content_index": MetadataValue.url(f"{BASE_URL}/{DATA_CONTENT_INDEX}")}
+    )
+
+
+@asset(deps=[site_data])
 def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
     """Tile every built site's route lines into the root's routes.pmtiles."""
     bucket = Bucket(BucketSettings.from_env())
@@ -357,7 +386,9 @@ data_job = define_asset_job(
 
 
 # Heavy: tippecanoe peaks at about 1.3 GB beside the code server.
-routes_job = define_asset_job("routes", selection=[routes_tiles], tags=HEAVY)
+index_job = define_asset_job(
+    "site_index", selection=[site_index, routes_tiles], tags=HEAVY
+)
 
 
 # Requests every shard after each new published_artifacts materialization, one
@@ -389,10 +420,11 @@ def new_version(context: SensorEvaluationContext) -> list[RunRequest]:
     ]
 
 
-# Tiles the routes once every shard has been materialized since the last
-# tiles: about once a day, after the shards that follow the catalog run.
+# Writes the site-wide data and tiles the routes once every shard has been
+# materialized since the last site_index: about once a day, after the shards
+# that follow the catalog run.
 @sensor(
-    job=routes_job,
+    job=index_job,
     minimum_interval_seconds=600,
     default_status=DefaultSensorStatus.RUNNING,
 )
@@ -405,15 +437,15 @@ def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
     if not set(KEYS) <= set(shards):
         return SkipReason("not every shard has been built")
     built = min(shards[key] for key in KEYS)
-    last = context.instance.fetch_materializations(routes_tiles.key, limit=1)
+    last = context.instance.fetch_materializations(site_index.key, limit=1)
     if last.records and last.records[0].storage_id > built:
-        return SkipReason("tiles are newer than a shard")
-    return RunRequest(run_key=f"routes-{built}")
+        return SkipReason("the site index is newer than a shard")
+    return RunRequest(run_key=f"index-{built}")
 
 
 defs = Definitions(
-    assets=[site_pages, site_data, routes_tiles],
-    jobs=[sites_job, data_job, routes_job],
+    assets=[site_pages, site_data, site_index, routes_tiles],
+    jobs=[sites_job, data_job, index_job],
     sensors=[
         after_catalog,
         after_catalog_data,

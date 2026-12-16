@@ -12,9 +12,10 @@ The site's route lines for the root globe go to `_lines/<slug>.geojsonl.gz`
 (`lines_key`), made with its data and uploaded when their sha256 changed.
 
 Each shard keeps `_data/v<DATA_SCHEMA>/_shards/<nn>.json`: per site its skip
-key, source headers, lines sha256 and content facts, or the error of its last
-try, and `_data/v<DATA_SCHEMA>/_content/<nn>.json`, per site the outcome of its
-last try in `content_entry`'s shape. Every site whose last try failed is
+key, source headers, lines sha256, content facts and what the root needs of
+its summary (`root_facts`), or the error of its last try, and
+`_data/v<DATA_SCHEMA>/_content/<nn>.json`, per site the outcome of its last
+try in `content_entry`'s shape. Every site whose last try failed is
 listed in `_data/v<DATA_SCHEMA>/_content/failed.json` as `failed_sites` does.
 A failed site is not tried again until its skip key (or, for a feed not in the
 schedule store, its URL or catalog HEAD facts) or the version changes, or
@@ -36,12 +37,15 @@ from datetime import date
 from typing import TYPE_CHECKING, BinaryIO
 
 from gtfs_zone_timetable_sites.config import UPLOAD_WORKERS, Site
+from gtfs_zone_timetable_sites.data.root import root_facts
 from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA, data_path
 from gtfs_zone_timetable_sites.data.writer import (
     CATALOG,
     FAILED,
+    FARES,
     FILTERED,
     INDEX,
+    SUMMARY,
     SiteOutput,
     catalog_file,
     index_file,
@@ -146,6 +150,7 @@ def publish_data(
         and not previous.get("error")
         and previous.get("key") == key
         and "content" in previous
+        and "root" in previous
     )
     if same:
         if body is not None:
@@ -153,6 +158,7 @@ def publish_data(
         files = {CATALOG: catalog_file(site)}
         hashes = json.loads(old_index)["files"] | {CATALOG: sha256_of(files[CATALOG])}
         lines_sha, content = previous.get("lines"), previous["content"]
+        root = previous["root"]
     else:
         if body is None:
             # Same zip, new DATA_SCHEMA or route filter.
@@ -162,6 +168,7 @@ def publish_data(
         with body:
             files, lines, content = checked_data(body, site, localities)
         files.pop(INDEX)
+        root = root_facts(json.loads(files[SUMMARY]), FARES in files)
         hashes = {path: sha256_of(data) for path, data in files.items()}
         lines_sha = sha256_of(lines) if lines else None
         if "lines" not in previous or previous["lines"] != lines_sha:
@@ -171,7 +178,13 @@ def publish_data(
                 store.delete({lines_key(site.slug)})
     counts = put_data(store, site.slug, sha256, files, hashes, old_index)
     return {
-        "entry": {"key": key, "source": source, "lines": lines_sha, "content": content},
+        "entry": {
+            "key": key,
+            "source": source,
+            "lines": lines_sha,
+            "content": content,
+            "root": root,
+        },
         "counts": counts,
         "content": content,
         "parsed": not same,
@@ -312,7 +325,7 @@ def run_data_shard(
     for site, no_site in failed + [(page, {"reason": FILTERED}) for page in pages]:
         previous = state.get(site.slug) or old.get(site.slug) or {}
         try:
-            stub = put_stub(store, site, no_site, previous.get("stub"), today)
+            stub = put_stub(store, site, no_site, previous.get("stub"))
         except Exception as exc:
             log.warning("%s stub failed: %s", site.slug, exc)
             continue
@@ -336,11 +349,11 @@ def run_data_shard(
 
 
 def put_stub(
-    store: Store, site: Site, no_site: dict[str, str], previous: str | None, today: date
+    store: Store, site: Site, no_site: dict[str, str], previous: str | None
 ) -> str:
     """Write the site's stub data unless its index.json sha256 is `previous`.
     Returns that sha256."""
-    files = stub_files(site, no_site, today)
+    files = stub_files(site, no_site)
     index = sha256_of(files[INDEX])
     if index != previous:
         files.pop(INDEX)

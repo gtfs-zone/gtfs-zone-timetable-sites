@@ -147,7 +147,7 @@ def publish_routes(
             read += len(chunk)
             yield chunk
 
-    out = work / ROUTES
+    out = work / ROUTES.rsplit("/", 1)[-1]
     tile(counted(), out, command)
     store.put_file(ROUTES, out)
     stats = {
