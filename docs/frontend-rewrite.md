@@ -529,7 +529,13 @@ fetches `/_data/<slug>/...` by absolute path from the bucket root.
 - A frontend release changes the `_app/` hashes in every page, so it
   rewrites each page once (about one write per feed and language), never
   the data.
-- Shard state (`_shards/`) records both keys.
+- Shard state records both keys: `_data/_shards/<nn>.json` the data's,
+  `_pages/<nn>.json` the pages' (per site its key, each file's sha256 and
+  each page's digest and `lastmod`), and `_pages/root.json` the root
+  pages'.
+- The page key also holds a digest of the site's country in `root.json`
+  (its name and its sites' languages), which the feed page's breadcrumb
+  reads.
 
 ### Sitemap and lastmod
 
@@ -544,7 +550,7 @@ fetches `/_data/<slug>/...` by absolute path from the bucket root.
   markup moves no `lastmod`. A test: re-rendering a site with a different
   `_app/` hash keeps every digest.
 - `lastmod` is the date of the run that saw a page's digest change, kept
-  in the site's `manifest.json` (`{path: {digest, modified}}`, as
+  in the shard's `_pages/<nn>.json` (`{path: {digest, modified}}`, as
   `page_dates` does now). The sitemap files change only when some
   `lastmod` does.
 - **IndexNow**: after a page run, the URLs whose digest changed, as now.

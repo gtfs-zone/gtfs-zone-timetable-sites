@@ -17,6 +17,8 @@ if TYPE_CHECKING:
 
 # Pages refresh daily, so browsers and proxies may keep them only briefly.
 CACHE_CONTROL = "public, max-age=600"
+# The frontend's JS, CSS and images, named by content hash.
+IMMUTABLE = "public, max-age=31536000, immutable"
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -27,6 +29,7 @@ CONTENT_TYPES = {
     ".svg": "image/svg+xml",
     ".txt": "text/plain; charset=utf-8",
     ".pmtiles": "application/vnd.pmtiles",
+    ".woff2": "font/woff2",
 }
 
 
@@ -47,6 +50,14 @@ class BucketSettings:
             secret_key=os.environ["S3_SECRET_KEY"],
             region=os.environ.get("S3_REGION", "garage"),
         )
+
+    @classmethod
+    def pages_from_env(cls) -> BucketSettings:
+        """The bucket the Astro pages go to: `PAGES_S3_BUCKET`, with the
+        `S3_*` endpoint and keys, else the site bucket."""
+        settings = cls.from_env()
+        bucket = os.environ.get("PAGES_S3_BUCKET", "")
+        return cls(**(vars(settings) | {"bucket": bucket})) if bucket else settings
 
     @classmethod
     def zips_from_env(cls) -> BucketSettings | None:
@@ -106,7 +117,7 @@ def attributes(key: str) -> dict[str, str]:
         "Content-Type": CONTENT_TYPES.get(
             PurePosixPath(key).suffix, "application/octet-stream"
         ),
-        "Cache-Control": CACHE_CONTROL,
+        "Cache-Control": IMMUTABLE if key.startswith("_app/") else CACHE_CONTROL,
     }
 
 

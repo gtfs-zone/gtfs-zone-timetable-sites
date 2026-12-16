@@ -74,6 +74,10 @@ ignore_names = [
     "cls",
     "model_config",
     "defs",
+    # HTMLParser callbacks
+    "handle_starttag",
+    "handle_endtag",
+    "handle_data",
     # Read only by the Jinja templates
     "agencies_texts",
     "chip_title",
