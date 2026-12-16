@@ -9,19 +9,11 @@ repos:
 
   - repo: local
     hooks:
-      - id: daisyui-css
-        name: build style.css
-        entry: pnpm run build:css
+      - id: schema-ts
+        name: check schema TypeScript
+        entry: pnpm run check:js
         language: system
-        files: ^(src/gtfs_zone_timetable_sites/templates/.*\.(html|css)|package\.json)$
-        exclude: ^src/gtfs_zone_timetable_sites/templates/style\.css$
-        pass_filenames: false
-        stages: [pre-commit]
-      - id: root-js
-        name: build root.js
-        entry: sh -c 'pnpm run check:js && pnpm run build:js'
-        language: system
-        files: ^(src/js/.*\.ts|package\.json|tsconfig\.json)$
+        files: ^(schema/.*\.ts|package\.json|tsconfig\.json)$
         pass_filenames: false
         stages: [pre-commit]
       - id: web
