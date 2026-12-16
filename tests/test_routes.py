@@ -53,6 +53,42 @@ def test_relabel_sets_every_feature_to_the_slug():
     assert relabel(gzip.compress(b""), "mbta") == b""
 
 
+def test_relabel_splits_lines_at_null_island():
+    out = relabel(
+        lines(
+            feature(
+                "f-1", ((1.0, 2.0), (3.0, 4.0), (0.0, 0.0), (5.0, 6.0), (7.0, 8.0))
+            ),
+            feature("f-1", ((1.0, 2.0), (3.0, 4.0), (-0.0, 0.0))),
+            feature("f-1", ((0.0, 0.0), (1.0, 2.0), (0.0, 0.0))),
+            feature("f-1", ((0.0, 1.0), (1.0, 0.0), (0.05, 0.0))),
+        ),
+        "mbta",
+    )
+    rows = [json.loads(row) for row in out.splitlines()]
+    assert [row["geometry"]["coordinates"] for row in rows] == [
+        [[1.0, 2.0], [3.0, 4.0]],
+        [[5.0, 6.0], [7.0, 8.0]],
+        [[1.0, 2.0], [3.0, 4.0]],
+        [[0.0, 1.0], [1.0, 0.0], [0.05, 0.0]],
+    ]
+    assert {row["properties"]["f"] for row in rows} == {"mbta"}
+    assert rows[1]["properties"] == {"f": "mbta", "c": "#ff0000", "s": 1, "e": 0}
+
+
+def test_publish_routes_tiles_lines_without_null_island(tmp_path):
+    bucket = Bucket(SETTINGS, store=MemoryStore())
+    bucket.put(
+        lines_key("a"),
+        lines(feature("f-1", ((1.0, 2.0), (3.0, 4.0), (5.0, 6.0), (0.0, 0.0)))),
+    )
+    publish_routes(bucket, tmp_path, COPY)
+    rows = [json.loads(row) for row in bucket.get(ROUTES).splitlines()]
+    assert [row["geometry"]["coordinates"] for row in rows] == [
+        [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]
+    ]
+
+
 def test_lines_slug_inverts_lines_key():
     assert lines_slug(lines_key("tokyo-metro")) == "tokyo-metro"
 
