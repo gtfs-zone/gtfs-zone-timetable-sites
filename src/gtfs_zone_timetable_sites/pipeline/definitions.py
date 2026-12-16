@@ -203,6 +203,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             http.get(SEARCH_URL).raise_for_status().json(),
             slugs,
             http.get(SOURCE_STATS_URL).raise_for_status().json(),
+            feeds_doc,
         )
         context.log.info("root rewritten in %.0f s", time.monotonic() - root_start)
         indexnow.ping(

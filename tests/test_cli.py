@@ -6,11 +6,18 @@ from conftest import fixture_zip
 from gtfs_zone_timetable_sites import cli
 from gtfs_zone_timetable_sites.catalog import shard_of
 from gtfs_zone_timetable_sites.cli import main
-from gtfs_zone_timetable_sites.config import SEARCH_URL, SOURCE_STATS_URL
+from gtfs_zone_timetable_sites.config import (
+    FEEDS_URL,
+    SEARCH_URL,
+    SOURCE_STATS_URL,
+    SOURCES_URL,
+)
 
 # What `build` downloads for the root pages when the cache lacks it.
 ROOT_DOCS = {
     SEARCH_URL: {"feeds": []},
+    FEEDS_URL: {"feeds": []},
+    SOURCES_URL: {"sources": []},
     SOURCE_STATS_URL: {
         "generated_at": "2026-11-23T13:10:29+00:00",
         "catalogs": {"ntd": {"feeds": 1}},

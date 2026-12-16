@@ -5,6 +5,7 @@ import json
 import posixpath
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 from conftest import fixture_files, fixture_zip, make_zip
@@ -30,6 +31,7 @@ from gtfs_zone_timetable_sites.config import (
     OverlapLink,
     SharedAgency,
     Site,
+    with_rows,
 )
 from gtfs_zone_timetable_sites.gtfs.reader import read_feed
 from gtfs_zone_timetable_sites.pages import date_range
@@ -1381,6 +1383,50 @@ def test_root_search_index():
         " shapes</li>" in page
     )
     assert '<li data-count="root.no_place">1 feed without a country</li>' in page
+
+
+# Catalog artifacts in tests/catalog/, a few feeds and rows of each catalog.
+CATALOG = Path(__file__).parent / "catalog"
+
+
+def catalog_fixture(name: str) -> dict:
+    return json.loads((CATALOG / f"{name}.json").read_text())
+
+
+def test_root_search_has_every_catalog_feed_with_its_rows_names_and_ids():
+    feeds = with_rows(catalog_fixture("feeds"), catalog_fixture("sources"), None)
+    slugs = {"f-1": "metro-transit", "f-2": "andorra-bus"}
+    files = build_root(
+        [], MONDAY, catalog=catalog_fixture("search"), slugs=slugs, feeds=feeds
+    )
+    search = json.loads(files["search.json"])["feeds"]
+    assert [f["i"] for f in search] == [
+        slugs.get(f["feedId"], "") for f in feeds["feeds"]
+    ]
+    assert [f.get("a") for f in search] == [
+        [
+            "50000-1a2b3c",
+            "Met Council",
+            "Metropolitan Council (Metro Transit)",
+            "f-9zv-metrotransit",
+            "mdb-123",
+            "metro-transit/179",
+            "o-9zv-metrotransit",
+        ],
+        ["74-2026", "ad/Andorra-Bus"],
+        None,
+    ]
+
+
+def test_root_search_alt_names_without_feeds_json():
+    catalog = catalog_fixture("search")
+    files = build_root([], MONDAY, catalog=catalog, slugs={})
+    search = json.loads(files["search.json"])["feeds"]
+    assert [f.get("a") for f in search] == [
+        ["Metropolitan Council (Metro Transit)"],
+        None,
+        None,
+    ]
 
 
 SOURCE_STATS = {
