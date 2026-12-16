@@ -16,9 +16,9 @@ the root redirects an old slug's pages to the current ones.
 A catalog feed with no site, and a site that has never built, gets its feed
 page published the same way, under its own slug in the shard of that slug.
 
-A built site's route lines for the root globe go to `_lines/<slug>.geojsonl.gz`,
-kept while the site's last build stands and deleted with its pages; the
-daily `routes.pmtiles` is tiled from all of them (`routes.py`).
+Each site's route lines for the root globe, `_lines/<slug>.geojsonl.gz`, are
+written by `site_data` (`data.py`); the daily `routes.pmtiles` is tiled from
+all of them (`routes.py`).
 
 Each shard also keeps `_content/<nn>.json`, per site the outcome of its last
 download (ok or why the feed is unusable) and, when ok, what the zip contains.
@@ -35,7 +35,7 @@ import logging
 import re
 import tempfile
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import date
@@ -344,11 +344,7 @@ def build_and_publish(
         }
     with body:
         files = checked_build(body, site, today, localities)
-    lines = files.pop(LINES_FILE, None)
-    if lines:
-        store.put(lines_key(site.slug), lines)
-    else:
-        store.delete({lines_key(site.slug)})
+    files.pop(LINES_FILE, None)
     counts, changed, pages = publish_site(
         store, site.slug, files, source, today, version
     )
@@ -369,7 +365,6 @@ def publish_feed_page(
     the pages changed today and its shard entry."""
     files = build_feed_page(site, today, listed)
     counts, changed, pages = publish_site(store, site.slug, files, {}, today, version)
-    store.delete({lines_key(site.slug)})
     summary = json.loads(files["site.json"])
     return {
         "counts": counts,
@@ -381,14 +376,19 @@ def publish_feed_page(
 def checked_build(
     body: BinaryIO, site: Site, today: date, localities: "Localities | None" = None
 ) -> dict[str, bytes]:
-    """build_site over a seekable zip file, with a body that is not a usable
-    GTFS zip raised as a FeedProblem."""
+    """build_site over a seekable zip file."""
+    return checked(build_site, body, site, today, localities)
+
+
+def checked[T](build: Callable[..., T], body: BinaryIO, *args: object) -> T:
+    """`build(body, *args)` over a seekable zip file, with a body that is not
+    a usable GTFS zip raised as a FeedProblem."""
     if not zipfile.is_zipfile(body):
         body.seek(0)
         raise FeedProblem("not_zip", sniff(body.read(512)))
     body.seek(0)
     try:
-        return build_site(body, site, today, localities)
+        return build(body, *args)
     except zipfile.BadZipFile as exc:
         raise FeedProblem("not_zip", str(exc)) from None
     except MissingFiles as exc:
@@ -592,9 +592,28 @@ def run_shard(
             results[site.slug] = page
     put_json(store, shard_key(shard), {k: v for k, v in entries.items() if v})
 
+    put_json(
+        store,
+        content_key(shard),
+        shard_content(sites, results, failures, skipped, old_content, today, version),
+    )
+    return results, failures, skipped
+
+
+def shard_content(
+    sites: Iterable[Site],
+    results: dict[str, dict],
+    failures: dict[str, str],
+    skipped: list[str],
+    old: dict[str, dict],
+    today: date,
+    version: str,
+) -> dict[str, dict]:
+    """A shard's content report: a skipped site keeps its `old` entry, a
+    result is ok with its `content` facts, a failure has its outcome."""
     content = {}
     for site in sites:
-        previous = old_content.get(site.slug)
+        previous = old.get(site.slug)
         if site.slug in skipped:
             content[site.slug] = previous
         elif site.slug in results:
@@ -607,8 +626,7 @@ def run_shard(
             content[site.slug] = content_entry(
                 site, today, version, outcome, detail, previous
             )
-    put_json(store, content_key(shard), content)
-    return results, failures, skipped
+    return content
 
 
 FAILED_FIELDS = ("outcome", "detail", "since", "checked", "feedId", "url")
@@ -632,15 +650,16 @@ def read_entries(store: Store) -> dict[str, dict]:
     return entries
 
 
-def content_reports(store: Store) -> list[str]:
-    """The keys of the shards' content reports."""
-    return sorted(store.list_keys(CONTENT_PREFIX) - {CONTENT_INDEX, CONTENT_FAILED})
+def content_reports(store: Store, prefix: str = CONTENT_PREFIX) -> list[str]:
+    """The keys of the shards' content reports under `prefix`."""
+    not_reports = {f"{prefix}index.json", f"{prefix}failed.json"}
+    return sorted(store.list_keys(prefix) - not_reports)
 
 
-def read_contents(store: Store) -> dict[str, dict]:
-    """Every content report's entries by slug."""
+def read_contents(store: Store, prefix: str = CONTENT_PREFIX) -> dict[str, dict]:
+    """Every content report's entries by slug, of the reports under `prefix`."""
     contents: dict[str, dict] = {}
-    for key in content_reports(store):
+    for key in content_reports(store, prefix):
         contents |= read_json(store, key) or {}
     return contents
 
@@ -724,12 +743,6 @@ def publish_root(
             if key not in files
             and not key.startswith(STATE)
             and key.split("/", 1)[0] not in live
-        }
-        kept_lines = {lines_key(slug) for slug in live}
-        dropped |= {
-            key
-            for key in keys
-            if key.startswith(LINES_PREFIX) and key not in kept_lines
         }
         if dropped:
             log.info("deleting %d objects no longer built", len(dropped))

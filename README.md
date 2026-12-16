@@ -167,8 +167,9 @@ index, a page per country, a sitemap index over one sitemap per shard,
 count fell by more than 20%. A Gatus heartbeat is pushed once 95% of sites have
 been built that day, not counting feeds known to be unusable.
 
-Each built site's route lines are kept at `_lines/<slug>.geojsonl.gz`. Once
-every shard has been materialized since the last tiles, the `after_shards`
+Each site's route lines are kept at `_lines/<slug>.geojsonl.gz`, written by
+`site_data`. Once every `site_data` shard has been materialized since the last
+tiles, the `after_shards`
 sensor runs `routes_tiles`: it pipes every site's lines, with `f` set to the
 site's slug, through tippecanoe (z0-z10) and uploads `routes.pmtiles` to the
 bucket root for the root page's globe. The image builds tippecanoe from source.
@@ -201,9 +202,15 @@ build. A site is parsed again only when its skip key changes: the zip's
 sha256 (from the schedule index, else a conditional download), `DATA_SCHEMA`
 and the route filter. Otherwise only `catalog.json` is made again. Files go
 up only when their sha256 differs from the stored `index.json`'s, which goes
-last. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each site's skip key, source headers
-and last error; a site that failed on a stored zip is skipped until the zip
-changes. Its sensor `after_catalog_data` runs by default. The root step also
+last. The site's route lines go to `_lines/<slug>.geojsonl.gz` with its data,
+uploaded when their sha256 changed; a route is expired (`e`) when its service
+ended before the day its data was made. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each
+site's skip key, source headers, lines sha256, content facts and last error.
+`_data/v<DATA_SCHEMA>/_content/<nn>.json` is the shard's content report in the shape of
+`_content/<nn>.json`, and `_data/v<DATA_SCHEMA>/_content/failed.json` lists every site
+whose last try failed as `_content/failed.json` does. A failed site is tried
+again after 7 days, or sooner when its stored zip's skip key (else its URL or
+catalog HEAD facts) or the timetable-sites version changes. Its sensor `after_catalog_data` runs by default. The root step also
 writes `_data/v<DATA_SCHEMA>/root.json`, what the root and country pages list,
 `sources.json` for the sources page and `redirects.json` for
 the old slugs' redirect pages. Pages from this data are rendered on request

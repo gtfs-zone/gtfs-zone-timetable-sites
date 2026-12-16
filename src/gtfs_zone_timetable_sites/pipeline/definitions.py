@@ -10,12 +10,13 @@ file, so the root is current after every run. The Gatus heartbeat is pushed
 once nearly every site has been built today, not counting feeds known to be
 unusable.
 
-Once every shard has run since the last `routes_tiles`, that asset tiles every
-site's route lines into the root globe's routes.pmtiles.
+`site_data` writes each shard's site data, route lines and content report,
+beside the page build, after every `published_artifacts` materialization.
+Pages from that data are rendered on request by a separate page server, not
+here.
 
-`site_data` writes each shard's site data, beside the page build, after
-every `published_artifacts` materialization. Pages from that data are
-rendered on request by a separate page server, not here.
+Once every shard's `site_data` has run since the last `routes_tiles`, that
+asset tiles every site's route lines into the root globe's routes.pmtiles.
 """
 
 import functools
@@ -68,7 +69,12 @@ from gtfs_zone_timetable_sites.config import (
 )
 from gtfs_zone_timetable_sites.pipeline import indexnow
 from gtfs_zone_timetable_sites.pipeline.bucket import Bucket, BucketSettings
-from gtfs_zone_timetable_sites.pipeline.data import data_state_key, run_data_shard
+from gtfs_zone_timetable_sites.pipeline.data import (
+    DATA_FAILED,
+    data_state_key,
+    publish_failed,
+    run_data_shard,
+)
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
@@ -258,9 +264,12 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
     automation_condition=AutomationCondition.eager(),
 )
 def site_data(context: AssetExecutionContext) -> MaterializeResult:
-    """Write the shard's site data to `_data/v<DATA_SCHEMA>/<slug>/`, rebuilding
-    only sites whose zip, DATA_SCHEMA or route filter changed (`pipeline/data.py`)."""
+    """Write the shard's site data to `_data/v<DATA_SCHEMA>/<slug>/` and route
+    lines to `_lines/`, rebuilding only sites whose zip, DATA_SCHEMA or route
+    filter changed, then its content report and the failed list
+    (`pipeline/data.py`)."""
     shard = int(context.partition_key)
+    today = date.today()
     bucket = Bucket(BucketSettings.from_env())
     with http_client() as http:
         _, sites, _, _ = current_sites(bucket, http)
@@ -274,10 +283,21 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
         publish_data_one,
         state=read_json(bucket, data_state_key(shard)) or {},
         stored=stored,
+        today=today,
     )
     results, failures, skipped = run_data_shard(
-        bucket, shard, mine, publish, stored, WORKERS, WORKER_MEMORY, WORKER_TIMEOUT
+        bucket,
+        shard,
+        mine,
+        publish,
+        today,
+        VERSION,
+        stored,
+        WORKERS,
+        WORKER_MEMORY,
+        WORKER_TIMEOUT,
     )
+    failed = publish_failed(bucket, {site.slug for site in sites})
     return MaterializeResult(
         metadata={
             "sites": len(mine),
@@ -287,11 +307,15 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
             "failed": len(failures),
             "skipped": len(skipped),
             "failures": MetadataValue.json(failures),
+            "failing": MetadataValue.json(
+                {slug: f for slug, f in failed.items() if shard_of(slug) == shard}
+            ),
+            "failed_list": MetadataValue.url(f"{BASE_URL}/{DATA_FAILED}"),
         }
     )
 
 
-@asset(deps=[site_pages])
+@asset(deps=[site_data])
 def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
     """Tile every built site's route lines into the root's routes.pmtiles."""
     bucket = Bucket(BucketSettings.from_env())
@@ -364,7 +388,7 @@ def new_version(context: SensorEvaluationContext) -> list[RunRequest]:
 )
 def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
     shards = context.instance.get_latest_storage_id_by_partition(
-        site_pages.key, DagsterEventType.ASSET_MATERIALIZATION
+        site_data.key, DagsterEventType.ASSET_MATERIALIZATION
     )
     # Only the current shard keys count; retired partition keys keep their
     # materializations in the instance.
