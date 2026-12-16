@@ -3,10 +3,9 @@ labels and slugs. No I/O."""
 
 import re
 from collections.abc import Iterable
-from dataclasses import replace
 from typing import NamedTuple
 
-from gtfs_zone_timetable_sites.gtfs.reader import Agency, Feed, Route
+from gtfs_zone_timetable_sites.gtfs.reader import Feed, Route
 
 
 def tidy(text: str) -> str:
@@ -79,41 +78,6 @@ def merge_map(routes: dict[str, Route]) -> dict[str, str]:
         )
         into[route.route_id] = keep.setdefault(key, route.route_id)
     return into
-
-
-def merged_services(feed: Feed, into: dict[str, str]) -> dict[str, frozenset[str]]:
-    """Each merged route's service_ids, from every route merged into it."""
-    services: dict[str, set[str]] = {}
-    for route_id, target in into.items():
-        services.setdefault(target, set()).update(feed.route_services.get(route_id, ()))
-    return {route_id: frozenset(ids) for route_id, ids in services.items()}
-
-
-def merge_routes(feed: Feed) -> Feed:
-    """The feed with routes merged by `merge_map`, their trips and services
-    moved onto the route kept; e.g. a feed with a route per train per date."""
-    into = merge_map(feed.routes)
-    if all(into[rid] == rid for rid in into):
-        return feed
-    return replace(
-        feed,
-        routes={rid: r for rid, r in feed.routes.items() if into[rid] == rid},
-        trips={
-            tid: trip
-            if into[trip.route_id] == trip.route_id
-            else replace(trip, route_id=into[trip.route_id])
-            for tid, trip in feed.trips.items()
-        },
-        route_services=merged_services(feed, into),
-    )
-
-
-def agencies_by_routes(feed: Feed) -> list[Agency]:
-    """The feed's agencies, those running the most routes first."""
-    counts: dict[str, int] = {}
-    for route in feed.routes.values():
-        counts[route.agency_id] = counts.get(route.agency_id, 0) + 1
-    return sorted(feed.agencies.values(), key=lambda a: -counts.get(a.agency_id, 0))
 
 
 class EmptyFeed(ValueError):

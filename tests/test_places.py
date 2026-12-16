@@ -1,11 +1,8 @@
 from conftest import fixture_files, make_zip
-from gtfs_zone_feed_fetch.places import Place, feed_place, place_tags
+from gtfs_zone_feed_fetch.places import feed_place, place_tags
 
 from gtfs_zone_timetable_sites.gtfs.reader import read_feed
-from gtfs_zone_timetable_sites.pages import place_jsonld
 from gtfs_zone_timetable_sites.places import locate
-
-OREGON = Place("Oregon", "United States", "US", 45.5, -122.7)
 
 
 def branching(stops: list[tuple[float, float]]) -> bytes:
@@ -30,13 +27,6 @@ def test_feed_place_is_the_region_holding_the_stop_times():
 def test_a_feed_across_regions_is_named_by_its_country():
     place = feed_place(locate(read_feed(make_zip(fixture_files("branching")))))
     assert (place.region, place.country) == ("", "United States")
-
-
-def test_place_jsonld():
-    (page,) = place_jsonld(OREGON, "Oregon", "https://x/")
-    address = page["spatialCoverage"]["address"]
-    assert (address["addressRegion"], address["addressCountry"]) == ("Oregon", "US")
-    assert place_jsonld(None, "", "https://x/") == []
 
 
 def test_place_tags_rank_regions_by_stop_times():

@@ -96,8 +96,3 @@ def test_route_filter():
     assert not rail.accepts("Red", 1)
     assert not rail.accepts("CR-Foxboro", 2)
     assert RouteFilter().accepts("anything", 3)
-
-
-def test_dev_feeds_must_be_feed_ids():
-    with pytest.raises(ValidationError):
-        load_config("dev: [mbta]")

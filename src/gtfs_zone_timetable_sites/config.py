@@ -12,6 +12,7 @@ Language = Annotated[str, AfterValidator(normalize)]
 TimeFormat = Literal["12h", "24h"]
 
 DATA_URL = "https://data.gtfs.zone"
+BASE_URL = "https://sites.gtfs.zone"
 FEEDS_URL = f"{DATA_URL}/feeds.json"
 # Every catalog row, and each row's last endpoint check.
 SOURCES_URL = f"{DATA_URL}/sources.json"
@@ -344,8 +345,6 @@ class Config(Strict):
     defaults: Options = Options()
     catalog: CatalogFilter | None = None
     sites: tuple[SiteEntry, ...] = ()
-    # Feed ids `timetable-sites dev` builds by default.
-    dev: tuple[Annotated[str, Field(pattern=FEED_PATTERN)], ...] = ()
 
     @model_validator(mode="before")
     @classmethod
