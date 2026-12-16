@@ -8,7 +8,6 @@ from collections import Counter
 from datetime import date, timedelta
 from importlib.metadata import version
 from typing import NamedTuple
-from urllib.parse import urlsplit
 
 from babel import Locale as BabelLocale
 from babel.core import UnknownLocaleError
@@ -27,9 +26,11 @@ from gtfs_zone_timetable_sites.data.lines import feed_lines, lines_kind, shape_p
 from gtfs_zone_timetable_sites.data.root import (
     OTHER,
     country_key,
-    redirects_data,
-    root_data,
+    source_label,
     subdivision_groups,
+    unbuilt_summary,
+    with_counts,
+    with_locality,
 )
 from gtfs_zone_timetable_sites.data.routes import (
     EmptyFeed,
@@ -42,8 +43,7 @@ from gtfs_zone_timetable_sites.data.routes import (
     route_slugs,
     tidy,
 )
-from gtfs_zone_timetable_sites.data.schema import data_path
-from gtfs_zone_timetable_sites.data.sources import sources_data
+from gtfs_zone_timetable_sites.data.search import result_counts, search_feeds
 from gtfs_zone_timetable_sites.facts import feed_facts
 from gtfs_zone_timetable_sites.fares import (
     NoFares,
@@ -242,25 +242,6 @@ def site_title(feed: Feed, site: Site, locale: Locale = "en") -> str:
     if names:
         return join_and(names, locale)
     return (site.catalog and tidy(site.catalog.name)) or site.slug
-
-
-def with_locality(title: str, locality: str | None) -> str:
-    """'BCTransit, Quesnel' for a site told apart by its town, else the title."""
-    if locality and locality.casefold() not in title.casefold():
-        return f"{title}, {locality}"
-    return title
-
-
-def source_label(url: str) -> str:
-    """'host: file' for a download URL, e.g. 'github.com: gtfs.zip'."""
-    parts = urlsplit(url)
-    host = parts.hostname or ""
-    name = parts.path.rstrip("/").rsplit("/", 1)[-1]
-    if parts.query:
-        name = f"{name}?{parts.query}"
-    if not host:
-        return name
-    return f"{host}: {name}" if name else host
 
 
 class PageSet(NamedTuple):
@@ -697,11 +678,16 @@ def build_site(
     other_titles = {
         lang: title for lang, title in titles.items() if title != titles[sets[0].lang]
     }
+    services = Services(feed)
     lines = (
         feed_lines(
             feed,
             [
-                (rt.route.route_id, view.colors[0], view.state == "expired")
+                (
+                    rt.route.route_id,
+                    view.colors[0],
+                    services.last(feed.route_services.get(rt.route.route_id, ())),
+                )
                 for rt, view in zip(timetables, routes, strict=True)
             ],
             site.feed,
@@ -899,25 +885,6 @@ def summary_json(**fields: object) -> bytes:
     return json.dumps(fields, indent=2).encode() + b"\n"
 
 
-def unbuilt_summary(site: Site) -> dict:
-    """The summary of a site with no build, from its config and catalog entry."""
-    catalog = site.catalog
-    try:
-        source = source_label(site.download_url())
-    except LookupError:
-        source = ""
-    return {
-        "slug": site.slug,
-        "title": with_locality(
-            site.title or (catalog and tidy(catalog.name)) or site.slug, site.locality
-        ),
-        "source": source,
-        "country_code": catalog and catalog.country_code,
-        "country": catalog and catalog.country,
-        "subdivision": catalog and catalog.subdivision,
-    }
-
-
 # A feed down this long keeps its page but out of the index.
 NOINDEX_DOWN_DAYS = 90
 
@@ -1087,154 +1054,6 @@ def country_groups(sites: list[dict], locale: Locale = "en") -> list[dict]:
     return sorted(groups, key=lambda g: (g["key"] == OTHER, g["name"].casefold()))
 
 
-def with_counts(doc: dict, key: str, counts: dict[str, int]) -> bytes:
-    """GeoJSON `doc` with each feature's `count` of sites, by its `key`
-    property, keeping the doc's other fields (its name, license, source)."""
-    features = [
-        f | {"properties": props | {"count": counts.get(props[key], 0)}}
-        for f in doc["features"]
-        for props in (f["properties"],)
-    ]
-    return json.dumps(
-        doc | {"features": features},
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode()
-
-
-# search.json's `ln` for site.json's `lines`.
-LINE_KINDS = {"shapes": 2, "stops": 1}
-
-# search.json fields root.js reads.
-SEARCH_FIELDS = ("n", "s", "a", "p", "pt", "cc", "st", "m")
-
-
-# A sources.json row's `fields` keys whose string values name or identify
-# the feed: Transitland, Mobility Database, NTD and Transitous fields.
-FIELD_NAMES = (
-    "name",
-    "feed_name",
-    "provider",
-    "agency_name",
-    "x-mvo-id",
-    "x-data-gov-fr-dataset-id",
-)
-# The same in `fields.operator` (Transitland).
-OPERATOR_NAMES = ("name", "short_name", "onestop_id")
-
-
-def row_names(row: dict) -> list[str]:
-    """A row's names and ids in its catalog: its `feedId` and the FIELD_NAMES,
-    OPERATOR_NAMES and `external_ids` of its `fields`."""
-    fields = row.get("fields") or {}
-    operator = fields.get("operator") or {}
-    values = [
-        row.get("feedId"),
-        *(fields.get(key) for key in FIELD_NAMES),
-        *(operator.get(key) for key in OPERATOR_NAMES),
-        *(e.get("external_id") for e in fields.get("external_ids") or []),
-    ]
-    return [v.strip() for v in values if isinstance(v, str) and v.strip()]
-
-
-def alt_names(entry: dict, rows: list[dict]) -> list[str]:
-    """search.json's `a` with the names and ids of the feed's rows, leaving
-    out any that the name, subtitle or another of them contains."""
-    folded: dict[str, str] = {}
-    for name in sorted({*entry.get("a", []), *(n for r in rows for n in row_names(r))}):
-        folded.setdefault(name.casefold(), name)
-    shown = [entry.get(k, "").casefold() for k in ("n", "s")]
-    return sorted(
-        name
-        for low, name in folded.items()
-        if not any(low in text for text in shown)
-        and not any(low != other and low in other for other in folded)
-    )
-
-
-def search_feeds(
-    catalog: dict | None,
-    slugs: dict[str, str],
-    countries: list[dict],
-    feeds: dict | None = None,
-) -> list[dict]:
-    """search.json's feeds for root.js: data.gtfs.zone's search.json entries with `i`
-    the feed's slug ("" with none), each URL cut to its host, `rs` without
-    the schedule, the fields root.js does not read dropped, `a` with the
-    names and ids of the feed's rows in `feeds` (feeds.json with `rows`),
-    `lg` the other page-set languages of a site with several and `ln` the
-    site's globe lines (2 with a line from shapes.txt, 1 with only
-    stop-to-stop lines, absent with none)."""
-    rows = {f["feedId"]: f.get("rows", []) for f in (feeds or {}).get("feeds", [])}
-    langs = {
-        site["slug"]: codes[1:]
-        for place in countries
-        for group in place["subdivisions"]
-        for site in group["sites"]
-        if len(codes := site.get("languages") or []) > 1
-    }
-    kinds = {
-        site["slug"]: LINE_KINDS[site["lines"]]
-        for place in countries
-        for group in place["subdivisions"]
-        for site in group["sites"]
-        if site.get("lines")
-    }
-    feeds = []
-    for entry in (catalog or {}).get("feeds", []):
-        slug = slugs.get(entry["i"], "")
-        feed = {"i": slug} | {k: entry[k] for k in SEARCH_FIELDS if entry.get(k)}
-        if names := alt_names(entry, rows.get(entry["i"], [])):
-            feed["a"] = names
-        else:
-            feed.pop("a", None)
-        feed["rs"] = {
-            role: state
-            for role, state in entry.get("rs", {}).items()
-            if role != "scheduled"
-        }
-        feed["u"] = {
-            role: sorted({f"https://{host}" for url in urls if (host := url_host(url))})
-            for role, urls in entry.get("u", {}).items()
-        }
-        if slug in langs:
-            feed["lg"] = langs[slug]
-        if slug in kinds:
-            feed["ln"] = kinds[slug]
-        feeds.append(feed)
-    return feeds
-
-
-def result_counts(feeds: list[dict]) -> list[tuple[str, int]]:
-    """The counts in the root's results header over search.json's `feeds`,
-    by i18n key: feeds with no line, with only stop-to-stop lines and with
-    no country."""
-    return [
-        ("root.no_line", sum(1 for f in feeds if "ln" not in f)),
-        (
-            "root.stop_lines_only",
-            sum(1 for f in feeds if f.get("ln") == LINE_KINDS["stops"]),
-        ),
-        ("root.no_place", sum(1 for f in feeds if not f.get("cc"))),
-    ]
-
-
-# root.json's `counts` field for each result count key.
-COUNT_FIELDS = {
-    "root.no_line": "noLine",
-    "root.stop_lines_only": "stopLinesOnly",
-    "root.no_place": "noPlace",
-}
-
-
-def url_host(url: str) -> str:
-    """A URL's host, without credentials or port; "" when it has none."""
-    try:
-        return urlsplit(url).hostname or ""
-    except ValueError:
-        return ""
-
-
 # The root's languages, the default first: every UI catalog.
 ROOT_LOCALES = (FALLBACK, *sorted(UI_LOCALES - {FALLBACK}))
 
@@ -1318,7 +1137,6 @@ def build_root(
     slugs: dict[str, str] | None = None,
     sources: dict | None = None,
     feeds: dict | None = None,
-    redirects: dict[str, str] | None = None,
 ) -> dict[str, bytes]:
     """The bucket root: an index of countries in each UI language (English at
     `/`, others at `/lang/<lang>/`), a page per country listing its sites in
@@ -1332,11 +1150,9 @@ def build_root(
     for the root search with alt names from `feeds` (feeds.json with each
     feed's `rows`), and `sources` feed-catalog's source-stats.json for
     the sources page in each UI language (`sources/`, others at
-    `lang/<lang>/sources/`, noindex), linked from the root, and as
-    `_data/v<DATA_SCHEMA>/sources.json`. `redirects` ({old slug: current
-    slug}) goes in `_data/v<DATA_SCHEMA>/redirects.json` with each current
-    site's feed and fares pages. A summary's `noindex` paths stay out of the
-    sitemap, and a feed page's summary (`feed_only`) is not listed. No I/O."""
+    `lang/<lang>/sources/`, noindex), linked from the root. A summary's
+    `noindex` paths stay out of the sitemap, and a feed page's summary
+    (`feed_only`) is not listed. No I/O."""
     outcomes = outcomes or {}
     by_locale: dict[str, list[dict]] = {}
     for locale in ROOT_LOCALES:
@@ -1362,9 +1178,15 @@ def build_root(
         "name": ROOT_TITLE,
         "url": f"{BASE_URL}/",
     }
-    search = search_feeds(catalog, slugs or {}, countries, feeds)
+    rows = [site for c in countries for g in c["subdivisions"] for site in g["sites"]]
+    search = search_feeds(
+        catalog,
+        slugs or {},
+        {site["slug"]: site.get("languages") or [] for site in rows},
+        {site["slug"]: site.get("lines") or "" for site in rows},
+        feeds,
+    )
     counts = result_counts(search)
-    data_counts = {COUNT_FIELDS[key]: n for key, n in counts}
     files = {
         "error.html": render(
             "error.html",
@@ -1382,16 +1204,10 @@ def build_root(
         "search.json": json.dumps(
             {"feeds": search}, separators=(",", ":"), ensure_ascii=False
         ).encode(),
-        data_path("root.json"): root_data(summaries, outcomes, data_counts),
-        data_path("redirects.json"): redirects_data(
-            redirects or {}, summaries, pages or {}
-        ),
         "world.json": with_counts(
             world(), "key", {c["key"]: len(c["sites"]) for c in countries}
         ),
     }
-    if sources is not None:
-        files[data_path("sources.json")] = sources_data(sources)
     for locale, groups in by_locale.items():
         path = root_paths[locale]
         root = "../" * path.count("/")

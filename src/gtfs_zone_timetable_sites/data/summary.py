@@ -1,11 +1,9 @@
-"""summary.json, map.json and catalog.json of a site's data. No I/O beyond
-`localities`."""
+"""summary.json, map.json and catalog.json of a site's data. No I/O."""
 
 from collections import Counter
 from typing import Any, NamedTuple
 
-from gtfs_zone_feed_fetch.localities import Localities
-from gtfs_zone_feed_fetch.places import feed_place
+from gtfs_zone_feed_fetch.places import Located, feed_place
 
 from gtfs_zone_timetable_sites.config import CatalogFeed, OverlapLink, RouteFilter, Site
 from gtfs_zone_timetable_sites.data.fares import route_network
@@ -31,7 +29,6 @@ from gtfs_zone_timetable_sites.gtfs.service import (
     last_service_date,
 )
 from gtfs_zone_timetable_sites.languages import feed_languages
-from gtfs_zone_timetable_sites.places import locate
 
 # Fields of feeds.json `content` that move on every run without a change of
 # state.
@@ -82,8 +79,8 @@ def lines_kind(feed: Feed, facts: list[GroupFacts]) -> str:
     return ""
 
 
-def place_doc(feed: Feed, localities: Localities | None) -> dict | None:
-    place = feed_place(locate(feed, localities))
+def place_doc(stations: list[Located]) -> dict | None:
+    place = feed_place(stations)
     if place is None:
         return None
     regional = bool(place.region)
@@ -103,8 +100,9 @@ def feed_summary(
     slug: str,
     sha256: str,
     facts: list[GroupFacts],
-    localities: Localities | None = None,
+    stations: list[Located],
 ) -> bytes:
+    """`stations` are the feed's located stations (`places.locate`)."""
     services = Services(feed)
     languages = feed_languages(feed)
     runs = Counter(feed.routes[f.group.route_ids[0]].agency_id for f in facts)
@@ -173,7 +171,7 @@ def feed_summary(
             "trips": feed.trip_count,
             "stops": len(feed.stops),
         },
-        "place": place_doc(feed, localities),
+        "place": place_doc(stations),
         "fares": {
             "v1": bool(feed.fares.attributes),
             "v2": bool(feed.fares.leg_rules),
@@ -342,14 +340,14 @@ def overlap_link(link: OverlapLink) -> dict[str, Any]:
     }
 
 
-def catalog_view(site: Site) -> dict[str, Any]:
+def catalog_view(site: Site, no_site: dict[str, str] | None = None) -> dict[str, Any]:
     """catalog.json's fields: the site's options, its catalog entry and its
-    overlaps."""
+    overlaps; `no_site` says why a stub has no timetables."""
     try:
         download_url = site.download_url()
     except LookupError:
         download_url = ""
-    return {
+    view = {
         "site": {
             "slug": site.slug,
             "title": site.title,
@@ -368,3 +366,6 @@ def catalog_view(site: Site) -> dict[str, Any]:
         "feed": catalog_feed(site.catalog) if site.catalog else None,
         "overlaps": [overlap_link(link) for link in site.overlaps],
     }
+    if no_site is not None:
+        view["site"]["noSite"] = no_site
+    return view

@@ -25,6 +25,7 @@ from gtfs_zone_timetable_sites.data.writer import (
     index_file,
     sha256_of,
     site_data,
+    stub_files,
 )
 
 ROOT = Path(__file__).parent.parent
@@ -232,3 +233,33 @@ def test_a_parent_index_of_zero_is_kept():
     route = json.loads(site_data(make_zip(files), site())["routes/1.json"])
     assert route["stops"]["id"] == ["P", "A", "B"]
     assert route["stops"]["parent"] == [None, 0, 0]
+
+
+@pytest.mark.parametrize(
+    "no_site", [{"reason": "filtered"}, {"reason": "failed", "outcome": "memory"}]
+)
+def test_a_stub_is_a_catalog_and_an_index(no_site):
+    files = stub_files(site(overlaps=(OVERLAP,)), no_site)
+    assert set(files) == {INDEX, CATALOG}
+    assert [e for path, body in files.items() for e in errors(path, body)] == []
+    catalog = json.loads(files[CATALOG])
+    assert catalog["site"]["noSite"] == no_site and catalog["site"]["index"]
+    index = json.loads(files[INDEX])
+    assert index["sha256"] is None
+    assert index["files"] == {CATALOG: sha256_of(files[CATALOG])}
+
+
+def test_a_built_site_has_no_no_site():
+    files = site_data(fixture_zip("blocks"), site())
+    assert "noSite" not in json.loads(files[CATALOG])["site"]
+
+
+def test_a_stub_is_the_same_whatever_the_date_and_keeps_when_its_feed_went_down():
+    down = CATALOG_FEED.model_copy(update={"state": "down", "since": "2026-01-01"})
+    stub = Site(slug="s", feed=down.feed_id, catalog=down)
+    catalog = json.loads(stub_files(stub, {"reason": "filtered"})[CATALOG])
+    assert catalog["site"]["index"]
+    assert (catalog["feed"]["state"], catalog["feed"]["since"]) == (
+        "down",
+        "2026-01-01",
+    )

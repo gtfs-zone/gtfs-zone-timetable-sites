@@ -166,7 +166,12 @@ def test_globe_lines_are_shapes_then_stop_sequences_of_unshaped_trips():
     assert len(lines) > 2 and len(set(stop_lines)) == len(lines)
     assert {json.dumps(line["properties"], sort_keys=True) for line in lines} >= {
         json.dumps(
-            {"c": f"#{route_color('R', None)}", "e": 0, "f": "f-0000000001", "s": 0}
+            {
+                "c": f"#{route_color('R', None)}",
+                "f": "f-0000000001",
+                "s": 0,
+                "z": 20261231,
+            }
         )
     }
     assert all(line["geometry"]["type"] == "LineString" for line in lines)
@@ -181,11 +186,11 @@ def test_globe_lines_take_the_route_color():
     assert {line["properties"]["c"] for line in globe_lines(files)} == {"#AA0000"}
 
 
-def test_globe_lines_mark_expired_routes():
+def test_globe_lines_carry_the_last_service_date():
     files = fixture_files("branching")
     files["calendar.txt"] = files["calendar.txt"].replace("20261231", "20260201")
     lines = globe_lines(files)
-    assert lines and {line["properties"]["e"] for line in lines} == {1}
+    assert lines and {line["properties"]["z"] for line in lines} == {20260201}
 
 
 def test_globe_lines_need_a_feed_id():

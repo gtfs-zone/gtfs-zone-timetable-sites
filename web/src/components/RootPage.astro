@@ -2,7 +2,7 @@
 // The root page in one UI language: search, globe and results (islands),
 // and the country pages in its footer.
 import logo from '../assets/logo.svg';
-import { countrySites, rootData } from '../data';
+import { countrySites, dataUrl, rootData } from '../data';
 import { countryName, Html, text, type UiLocale } from '../i18n';
 import { BASE_URL, countryLanguages, countryPath, picker, ROOT_PATHS, ROOT_TITLE, upToRoot } from '../paths';
 import Base from '../layouts/Base.astro';
@@ -59,12 +59,12 @@ const naturalEarth = '<a class="link" href="https://www.naturalearthdata.com" ta
 <span class="text-xl font-bold"><span class="text-primary">sites</span>.gtfs.zone<sup class="ml-1 text-xs font-normal opacity-50">v{VERSION}</sup></span>
 </a>
 <h1 class="sr-only">{t('root.title')}</h1>
-<div class="flex flex-col gap-4" id="catalog-search" data-src={`${root}search.json`} data-root={root}>
+<div class="flex flex-col gap-4" id="catalog-search" data-src={dataUrl('search.json')} data-root={root}>
 <label class="input input-lg w-full">
 <svg class="size-5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 <input type="search" aria-controls="search-results" placeholder={t('root.search')} autocomplete="off" aria-describedby="search-status">
 </label>
-<section class="globe relative" data-src={`${root}routes.pmtiles`} data-search={`${root}search.json`} data-root={root}>
+<section class="globe relative" data-src={dataUrl('routes.pmtiles')} data-search={dataUrl('search.json')} data-root={root}>
 <div class="area-map globe-map shadow-sm" role="region" aria-label={t('root.map')}></div>
 <p class="map-cap" hidden></p>
 <div class="globe-toggles">

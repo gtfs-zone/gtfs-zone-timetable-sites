@@ -52,7 +52,8 @@ export type DataKind =
   | 'fares'
   | 'root'
   | 'sources'
-  | 'redirects';
+  | 'redirects'
+  | 'pages';
 
 interface DataFile<K extends DataKind> {
   schema: typeof DATA_SCHEMA;
@@ -64,8 +65,8 @@ interface DataFile<K extends DataKind> {
 /** What the site's data is: every other file and its sha256, and their hash. */
 export interface DataIndex extends DataFile<'index'> {
   slug: string;
-  /** sha256 of the GTFS zip the data was built from. */
-  sha256: string;
+  /** sha256 of the GTFS zip the data was built from; null for a stub. */
+  sha256: string | null;
   /** Path under `<slug>/` to the sha256 of its bytes. */
   files: Record<string, string>;
   /** sha256 of `files` as sorted `path sha256` lines: the site's data hash. */
@@ -187,7 +188,16 @@ export interface SiteOptions {
   licenses: string[];
   vehiclesUrl: string | null;
   tripUpdatesUrl: string | null;
+  /** Only in a stub: why the catalog feed has no timetables. */
+  noSite?: NoSite;
 }
+
+/**
+ * A stub is a catalog feed's data with no timetables: index.json and
+ * catalog.json, no summary.json. `filtered`: the catalog filter makes no site
+ * of it; `failed`: its site has never built, with the content report's outcome.
+ */
+export type NoSite = { reason: 'filtered' } | { reason: 'failed'; outcome: string };
 
 export interface Check {
   state: string;
@@ -565,6 +575,34 @@ export interface RedirectsData extends DataFile<'redirects'> {
   aliases: Record<string, { to: string; paths: string[] }>;
 }
 
+// pages.json
+
+/** A page in each of its languages, as [language, path from the bucket root] pairs. */
+export type PagePaths = [lang: string, path: string][];
+
+/** One indexable page, for sitemap.xml and IndexNow. */
+export interface PageEntry {
+  /** The page in each language, the default (`x-default`) first; one pair for one language. */
+  paths: PagePaths;
+  /** The date the data the page renders last changed, the same for every language. */
+  lastmod: IsoDate;
+  /**
+   * A stub's feed has been down since this date: the page leaves the index
+   * once that is more than 90 days before the request, as `stubIndexable`.
+   */
+  downSince?: IsoDate;
+}
+
+/**
+ * Every page search engines may index: the root and country pages, each
+ * site's feed and fares pages and each stub's page, by their default path.
+ * Pages that are never indexed (sources, redirects, `index: false`, a stub of
+ * an unnamed feed, a fares page with only the error) are left out.
+ */
+export interface PagesData extends DataFile<'pages'> {
+  pages: PageEntry[];
+}
+
 export type SiteDataFile =
   | DataIndex
   | FeedSummary
@@ -574,4 +612,5 @@ export type SiteDataFile =
   | FeedFares
   | RootData
   | SourcesData
-  | RedirectsData;
+  | RedirectsData
+  | PagesData;

@@ -3,7 +3,7 @@
 // with the regions' map (an island) and their sources.
 import type { RootCountry } from '../../../schema/site-data';
 import logo from '../assets/logo.svg';
-import { countrySites } from '../data';
+import { countrySites, dataUrl } from '../data';
 import { countryName, escapeHtml, Html, text, type UiLocale } from '../i18n';
 import { BASE_URL, countryLanguages, countryPath, picker, ROOT_PATHS, ROOT_TITLE, sitePath, upToRoot } from '../paths';
 import Base from '../layouts/Base.astro';
@@ -62,7 +62,7 @@ const statusText = JSON.stringify({
 </Fragment>
 )}
 {boundaries && (
-<section class="card area bg-base-100 shadow-sm" data-src={`${root}countries/${country.key}/regions.json`} data-key="id" data-href="#{}">
+<section class="card area bg-base-100 shadow-sm" data-src={dataUrl(`countries/${country.key}/regions.json`)} data-key="id" data-href="#{}">
 <div class="card-body p-2">
 <div class="relative">
 <div class="area-map" role="region" aria-label={t('country.map', { country: name })}></div>

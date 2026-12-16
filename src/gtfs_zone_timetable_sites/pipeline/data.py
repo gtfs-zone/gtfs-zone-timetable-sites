@@ -8,42 +8,68 @@ only catalog.json is made again, from the catalog entry, and written when its
 bytes changed. Every upload is of a file whose sha256 differs from the one in
 the stored index.json, and index.json goes last.
 
+The site's route lines for the root globe go to `_lines/<slug>.geojsonl.gz`
+(`lines_key`), made with its data and uploaded when their sha256 changed.
+
 Each shard keeps `_data/v<DATA_SCHEMA>/_shards/<nn>.json`: per site its skip
-key and source headers, or the error of its last try. A site that failed on
-the same key is not tried again until the key changes.
+key, source headers, lines sha256, content facts, what the root needs of
+its summary (`root_facts`) and its data hash (`data_hash`, for pages.json),
+or the error of its last try, and
+`_data/v<DATA_SCHEMA>/_content/<nn>.json`, per site the outcome of its last
+try in `content_entry`'s shape. Every site whose last try failed is
+listed in `_data/v<DATA_SCHEMA>/_content/failed.json` as `failed_sites` does.
+A failed site is not tried again until its skip key (or, for a feed not in the
+schedule store, its URL or catalog HEAD facts) or the version changes, or
+RETRY_DAYS pass.
+
+A catalog feed with no timetables gets stub data under its slug
+(`stub_files`): one the catalog filter makes no site of, from `pages`, and a
+site whose data has never built. Its shard state entry keeps the stub's
+index.json sha256 under `stub`, so an unchanged stub costs no request; a site
+whose data builds replaces its stub.
 """
 
 import hashlib
 import json
 import logging
-import zipfile
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from typing import TYPE_CHECKING, BinaryIO
 
 from gtfs_zone_timetable_sites.config import UPLOAD_WORKERS, Site
-from gtfs_zone_timetable_sites.data.routes import EmptyFeed
+from gtfs_zone_timetable_sites.data.root import root_facts
 from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA, data_path
 from gtfs_zone_timetable_sites.data.writer import (
     CATALOG,
+    FAILED,
+    FARES,
+    FILTERED,
     INDEX,
+    SUMMARY,
+    SiteOutput,
     catalog_file,
+    data_hash,
     index_file,
     sha256_of,
-    site_data,
+    site_output,
+    stub_files,
 )
-from gtfs_zone_timetable_sites.facts import sniff
-from gtfs_zone_timetable_sites.gtfs.reader import MissingFiles
 from gtfs_zone_timetable_sites.pipeline.publish import (
     PRUNE_RATIO,
-    FeedProblem,
     Store,
     ZipSource,
+    checked,
     classify,
     download,
+    failed_sites,
     from_store,
+    known_bad,
+    lines_key,
     put_json,
+    read_contents,
     read_json,
+    shard_content,
 )
 from gtfs_zone_timetable_sites.pool import isolated, run_all
 
@@ -55,10 +81,16 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 DATA_SHARDS = data_path("_shards/")
+DATA_CONTENT = data_path("_content/")
+DATA_FAILED = f"{DATA_CONTENT}failed.json"
 
 
 def data_state_key(shard: int) -> str:
     return f"{DATA_SHARDS}{shard:02d}.json"
+
+
+def data_content_key(shard: int) -> str:
+    return f"{DATA_CONTENT}{shard:02d}.json"
 
 
 def data_prefix(slug: str) -> str:
@@ -83,23 +115,9 @@ def file_sha256(body: BinaryIO) -> str:
 
 def checked_data(
     body: BinaryIO, site: Site, localities: "Localities | None" = None
-) -> dict[str, bytes]:
-    """site_data over a seekable zip file, a body that is not a usable GTFS
-    zip raised as a FeedProblem."""
-    if not zipfile.is_zipfile(body):
-        body.seek(0)
-        raise FeedProblem("not_zip", sniff(body.read(512)))
-    body.seek(0)
-    try:
-        return site_data(body, site, localities)
-    except zipfile.BadZipFile as exc:
-        raise FeedProblem("not_zip", str(exc)) from None
-    except MissingFiles as exc:
-        raise FeedProblem("missing_files", str(exc)) from None
-    except EmptyFeed as exc:
-        raise FeedProblem("empty", str(exc)) from None
-    except (ValueError, KeyError, IndexError, UnicodeDecodeError) as exc:
-        raise FeedProblem("parse_error", f"{type(exc).__name__}: {exc}") from None
+) -> SiteOutput:
+    """site_output over a seekable zip file."""
+    return checked(site_output, body, site, localities)
 
 
 def publish_data(
@@ -111,9 +129,10 @@ def publish_data(
     zips: ZipSource | None = None,
     stored: "Stored | None" = None,
 ) -> dict:
-    """Publish one site's data. `previous` is its entry in the shard's state.
-    Returns its new state entry, its upload counts and whether the zip was
-    parsed."""
+    """Publish one site's data and lines. `previous` is its entry in the
+    shard's state. Returns its new state entry, its upload counts, its content
+    facts and whether the zip was parsed."""
+    previous = previous or {}
     old_index = store.get(data_prefix(site.slug) + INDEX)
     prior = (previous or {}).get("source") if old_index else None
 
@@ -130,14 +149,18 @@ def publish_data(
     key = skip_key(site, sha256)
     same = (
         old_index is not None
-        and not (previous or {}).get("error")
-        and (previous or {}).get("key") == key
+        and not previous.get("error")
+        and previous.get("key") == key
+        and "content" in previous
+        and "root" in previous
     )
     if same:
         if body is not None:
             body.close()
         files = {CATALOG: catalog_file(site)}
         hashes = json.loads(old_index)["files"] | {CATALOG: sha256_of(files[CATALOG])}
+        lines_sha, content = previous.get("lines"), previous["content"]
+        root = previous["root"]
     else:
         if body is None:
             # Same zip, new DATA_SCHEMA or route filter.
@@ -145,13 +168,28 @@ def publish_data(
             sha256 = source["sha256"]
             key = skip_key(site, sha256)
         with body:
-            files = checked_data(body, site, localities)
+            files, lines, content = checked_data(body, site, localities)
         files.pop(INDEX)
+        root = root_facts(json.loads(files[SUMMARY]), FARES in files)
         hashes = {path: sha256_of(data) for path, data in files.items()}
+        lines_sha = sha256_of(lines) if lines else None
+        if "lines" not in previous or previous["lines"] != lines_sha:
+            if lines:
+                store.put(lines_key(site.slug), lines)
+            else:
+                store.delete({lines_key(site.slug)})
     counts = put_data(store, site.slug, sha256, files, hashes, old_index)
     return {
-        "entry": {"key": key, "source": source},
+        "entry": {
+            "key": key,
+            "source": source,
+            "lines": lines_sha,
+            "content": content,
+            "root": root,
+            "hash": data_hash(hashes),
+        },
         "counts": counts,
+        "content": content,
         "parsed": not same,
     }
 
@@ -159,7 +197,7 @@ def publish_data(
 def put_data(
     store: Store,
     slug: str,
-    sha256: str,
+    sha256: str | None,
     files: dict[str, bytes],
     hashes: dict[str, str],
     old_index: bytes | None,
@@ -185,15 +223,21 @@ def put_data(
     }
 
 
-def known_failure(previous: dict | None, site: Site, stored: "Stored | None") -> bool:
-    """Whether the site failed on the key its stored zip gives now."""
-    return bool(
-        previous
-        and previous.get("error")
-        and stored is not None
-        and stored.sha256
-        and previous.get("key") == skip_key(site, stored.sha256)
-    )
+def known_failure(
+    site: Site,
+    previous: dict | None,
+    content: dict | None,
+    stored: "Stored | None",
+    today: date,
+    version: str,
+) -> bool:
+    """Whether the site's last try failed (`known_bad` of its content report
+    entry) on the skip key its stored zip gives now, when it has one."""
+    if not known_bad(site, content, today, version):
+        return False
+    if stored is None or not stored.sha256:
+        return True
+    return (previous or {}).get("key") == skip_key(site, stored.sha256)
 
 
 def run_data_shard(
@@ -201,24 +245,38 @@ def run_data_shard(
     shard: int,
     sites: list[Site],
     publish: Callable[[Site], dict],
+    today: date,
+    version: str,
     stored: "dict[str, Stored] | None" = None,
     workers: int = 1,
     max_bytes: int | None = None,
     timeout: float | None = None,
+    pages: list[Site] | None = None,
 ) -> tuple[dict[str, dict], dict[str, str], list[str]]:
     """Publish the data of the shard's sites, largest feed first, in workers
     capped at `max_bytes` and `timeout` seconds; a site that ran out of
     memory is tried again alone with every worker's share and the same time
     cap.
-    Sites that failed on the same stored zip are
-    skipped. Writes the shard's state and deletes the data of sites that left
-    the shard. Returns the results, the failures and the skipped slugs."""
+    Sites known to fail (`known_failure`) are skipped. Writes stubs for
+    `pages` (catalog feeds with no site) and sites that have never built, the
+    shard's state and content report, and deletes the data and lines of sites
+    that left the shard. Returns the results, the failures and the skipped
+    slugs."""
+    pages = pages or []
     stored = stored or {}
     old = read_json(store, data_state_key(shard)) or {}
+    old_content = read_json(store, data_content_key(shard)) or {}
     skipped = sorted(
         site.slug
         for site in sites
-        if known_failure(old.get(site.slug), site, stored.get(site.slug))
+        if known_failure(
+            site,
+            old.get(site.slug),
+            old_content.get(site.slug),
+            stored.get(site.slug),
+            today,
+            version,
+        )
     )
     todo = sorted(
         (site for site in sites if site.slug not in skipped),
@@ -257,11 +315,60 @@ def run_data_shard(
             state[site.slug] = previous | {"key": key, "error": failures[site.slug]}
         elif previous:
             state[site.slug] = previous
-    gone = set(old) - {site.slug for site in sites}
-    if gone and len(sites) >= PRUNE_RATIO * len(old):
+    content = shard_content(
+        sites, results, failures, skipped, old_content, today, version
+    )
+    failed = [
+        (site, {"reason": FAILED, "outcome": content[site.slug]["outcome"]})
+        for site in sites
+        if site.slug not in results
+        and "content" not in state.get(site.slug, {})
+        and content.get(site.slug)
+    ]
+    for site, no_site in failed + [(page, {"reason": FILTERED}) for page in pages]:
+        previous = state.get(site.slug) or old.get(site.slug) or {}
+        try:
+            stub = put_stub(store, site, no_site, previous.get("stub"))
+        except Exception as exc:
+            log.warning("%s stub failed: %s", site.slug, exc)
+            continue
+        if no_site["reason"] == FAILED:
+            state[site.slug] = previous | {"stub": stub}
+        else:
+            # A site the filter dropped keeps none of its build's state, so
+            # that if it is a site again its data is built anew.
+            if previous.get("lines"):
+                store.delete({lines_key(site.slug)})
+            state[site.slug] = {"stub": stub}
+    gone = set(old) - {site.slug for site in sites + pages}
+    if gone and len(sites) + len(pages) >= PRUNE_RATIO * len(old):
         for slug in sorted(gone):
-            store.delete(store.list_keys(data_prefix(slug)))
+            store.delete(store.list_keys(data_prefix(slug)) | {lines_key(slug)})
     elif gone:
         state |= {slug: old[slug] for slug in gone}
     put_json(store, data_state_key(shard), state)
+    put_json(store, data_content_key(shard), content)
     return results, failures, skipped
+
+
+def put_stub(
+    store: Store, site: Site, no_site: dict[str, str], previous: str | None
+) -> str:
+    """Write the site's stub data unless its index.json sha256 is `previous`.
+    Returns that sha256."""
+    files = stub_files(site, no_site)
+    index = sha256_of(files[INDEX])
+    if index != previous:
+        files.pop(INDEX)
+        hashes = {path: sha256_of(body) for path, body in files.items()}
+        old_index = store.get(data_prefix(site.slug) + INDEX)
+        put_data(store, site.slug, None, files, hashes, old_index)
+    return index
+
+
+def publish_failed(store: Store, live: set[str]) -> dict[str, dict]:
+    """Write DATA_FAILED from every shard's data content report, for the
+    `live` sites. Returns it."""
+    failed = failed_sites(read_contents(store, DATA_CONTENT), live)
+    put_json(store, DATA_FAILED, failed)
+    return failed

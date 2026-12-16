@@ -6,16 +6,20 @@ Each run resolves every site from sites.yaml and feeds.json, with each feed's
 catalog rows and checks from sources.json and status.json, builds its shard's
 sites in worker processes, publishes the feed pages of its shard's catalog
 feeds that have no site, and then rewrites the bucket root from every shard's
-file, so the root is current after every run. The Gatus heartbeat is pushed
-once nearly every site has been built today, not counting feeds known to be
-unusable.
+file, so the root is current after every run.
 
-Once every shard has run since the last `routes_tiles`, that asset tiles every
-site's route lines into the root globe's routes.pmtiles.
+`site_data` writes each shard's site data, route lines and content report,
+beside the page build, after every `published_artifacts` materialization.
+Pages from that data are rendered on request by a separate page server, not
+here.
 
-`site_data` writes each shard's site data, beside the page build, after
-every `published_artifacts` materialization. Pages from that data are
-rendered on request by a separate page server, not here.
+Once every shard's `site_data` has run since the last `site_index`, one run
+writes the site-wide data (`site_index`: root.json, redirects.json,
+sources.json, search.json, regions, the content report index and pages.json,
+`pipeline/index.py`), pings IndexNow with the pages whose lastmod moved, pushes
+the Gatus heartbeat once nearly every site's data was made in the last day
+(not counting feeds known to be unusable), and tiles every site's route lines
+into the root globe's routes.pmtiles (`routes_tiles`).
 """
 
 import functools
@@ -68,8 +72,20 @@ from gtfs_zone_timetable_sites.config import (
 )
 from gtfs_zone_timetable_sites.pipeline import indexnow
 from gtfs_zone_timetable_sites.pipeline.bucket import Bucket, BucketSettings
-from gtfs_zone_timetable_sites.pipeline.data import data_state_key, run_data_shard
+from gtfs_zone_timetable_sites.pipeline.data import (
+    DATA_CONTENT,
+    DATA_FAILED,
+    data_state_key,
+    publish_failed,
+    run_data_shard,
+)
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
+from gtfs_zone_timetable_sites.pipeline.index import (
+    DATA_CONTENT_INDEX,
+    PAGES,
+    behind_sites,
+    publish_index,
+)
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
     BAD,
@@ -99,7 +115,7 @@ WORKER_MEMORY = int(os.environ.get("TIMETABLE_SITES_WORKER_MEMORY", "2500000000"
 # Seconds per site, in the shared workers or alone; a feed that takes longer
 # is killed and fails alone.
 WORKER_TIMEOUT = float(os.environ.get("TIMETABLE_SITES_WORKER_TIMEOUT", "900"))
-# The share of sites that may be behind today while still pushing the heartbeat.
+# The share of sites whose data may be behind while still pushing the heartbeat.
 BEHIND_RATIO = 0.05
 
 KEYS = [f"{shard:02d}" for shard in range(SHARDS)]
@@ -189,9 +205,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
         if skipped:
             context.log.info("skipped %d known bad feeds", len(skipped))
 
-        # After the root, which serves the IndexNow key file.
-        site_slugs = {site.slug for site in sites}
-        live = site_slugs | {page.slug for page in all_pages}
+        live = {site.slug for site in sites} | {page.slug for page in all_pages}
         root_start = time.monotonic()
         contents = read_contents(bucket)
         behind = publish_root(
@@ -209,24 +223,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             feeds_doc,
         )
         context.log.info("root rewritten in %.0f s", time.monotonic() - root_start)
-        indexnow.ping(
-            http,
-            [
-                f"{BASE_URL}/{slug}/{path.removesuffix('index.html')}"
-                for slug, result in sorted(results.items())
-                if slug in site_slugs
-                for path in result["changed"]
-            ],
-        )
     bad = {slug for slug in behind if contents.get(slug, {}).get("outcome") in BAD}
-    context.log.info(
-        "%d of %d sites not built today, %d of them known bad",
-        len(behind),
-        len(live),
-        len(bad),
-    )
-    if len(behind) - len(bad) <= BEHIND_RATIO * len(live):
-        push_heartbeat()
 
     uploaded = sum(result["counts"]["uploaded"] for result in results.values())
     report = read_json(bucket, content_key(shard)) or {}
@@ -258,17 +255,29 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
     automation_condition=AutomationCondition.eager(),
 )
 def site_data(context: AssetExecutionContext) -> MaterializeResult:
-    """Write the shard's site data to `_data/v<DATA_SCHEMA>/<slug>/`, rebuilding
-    only sites whose zip, DATA_SCHEMA or route filter changed (`pipeline/data.py`)."""
+    """Write the shard's site data to `_data/v<DATA_SCHEMA>/<slug>/` and route
+    lines to `_lines/`, rebuilding only sites whose zip, DATA_SCHEMA or route
+    filter changed, stub data for its catalog feeds without timetables, then
+    its content report and the failed list (`pipeline/data.py`)."""
     shard = int(context.partition_key)
+    today = date.today()
     bucket = Bucket(BucketSettings.from_env())
     with http_client() as http:
-        _, sites, _, _ = current_sites(bucket, http)
+        feeds_doc, sites, slugs, _ = current_sites(bucket, http)
     mine = [site for site in sites if shard_of(site.slug) == shard]
+    pages = [
+        page
+        for page in feed_sites(CONFIG, feeds_doc, slugs, sites)
+        if shard_of(page.slug) == shard
+    ]
     zips_settings = BucketSettings.zips_from_env()
     stored = stored_entries(Bucket(zips_settings), mine) if zips_settings else {}
     context.log.info(
-        "shard %02d: %d sites, %d in the schedule store", shard, len(mine), len(stored)
+        "shard %02d: %d sites, %d in the schedule store, %d stubs",
+        shard,
+        len(mine),
+        len(stored),
+        len(pages),
     )
     publish = functools.partial(
         publish_data_one,
@@ -276,22 +285,82 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
         stored=stored,
     )
     results, failures, skipped = run_data_shard(
-        bucket, shard, mine, publish, stored, WORKERS, WORKER_MEMORY, WORKER_TIMEOUT
+        bucket,
+        shard,
+        mine,
+        publish,
+        today,
+        VERSION,
+        stored,
+        WORKERS,
+        WORKER_MEMORY,
+        WORKER_TIMEOUT,
+        pages,
     )
+    failed = publish_failed(bucket, {site.slug for site in sites})
     return MaterializeResult(
         metadata={
             "sites": len(mine),
+            "filtered": len(pages),
             "parsed": sum(bool(r["parsed"]) for r in results.values()),
             "uploaded": sum(r["counts"]["uploaded"] for r in results.values()),
             "deleted": sum(r["counts"]["deleted"] for r in results.values()),
             "failed": len(failures),
             "skipped": len(skipped),
             "failures": MetadataValue.json(failures),
+            "failing": MetadataValue.json(
+                {slug: f for slug, f in failed.items() if shard_of(slug) == shard}
+            ),
+            "failed_list": MetadataValue.url(f"{BASE_URL}/{DATA_FAILED}"),
         }
     )
 
 
-@asset(deps=[site_pages])
+@asset(deps=[site_data])
+def site_index(context: AssetExecutionContext) -> MaterializeResult:
+    """Write the site-wide data under `_data/v<DATA_SCHEMA>/` from every
+    shard's site data and the catalog (`pipeline/index.py`), ping IndexNow
+    with the pages whose lastmod moved, then push the heartbeat."""
+    today = date.today()
+    bucket = Bucket(BucketSettings.from_env())
+    with http_client() as http:
+        feeds_doc, sites, slugs, aliases = current_sites(bucket, http)
+        stubs = feed_sites(CONFIG, feeds_doc, slugs, sites)
+        live = {site.slug for site in sites} | {page.slug for page in stubs}
+        stats, moved = publish_index(
+            bucket,
+            sites,
+            redirects(slugs, aliases, live),
+            http.get(SEARCH_URL).raise_for_status().json(),
+            slugs,
+            http.get(SOURCE_STATS_URL).raise_for_status().json(),
+            feeds_doc,
+            stubs,
+            today,
+        )
+        indexnow.ping(http, [f"{BASE_URL}/{path}" for path in moved])
+    site_slugs = {site.slug for site in sites}
+    behind, bad = behind_sites(read_contents(bucket, DATA_CONTENT), site_slugs, today)
+    context.log.info(
+        "%d of %d sites behind, %d of them known bad",
+        len(behind),
+        len(sites),
+        len(bad),
+    )
+    if len(behind) - len(bad) <= BEHIND_RATIO * len(sites):
+        push_heartbeat()
+    return MaterializeResult(
+        metadata=stats
+        | {
+            "behind": len(behind),
+            "behind_bad": len(bad),
+            "pages": MetadataValue.url(f"{BASE_URL}/{PAGES}"),
+            "content_index": MetadataValue.url(f"{BASE_URL}/{DATA_CONTENT_INDEX}"),
+        }
+    )
+
+
+@asset(deps=[site_data])
 def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
     """Tile every built site's route lines into the root's routes.pmtiles."""
     bucket = Bucket(BucketSettings.from_env())
@@ -323,7 +392,9 @@ data_job = define_asset_job(
 
 
 # Heavy: tippecanoe peaks at about 1.3 GB beside the code server.
-routes_job = define_asset_job("routes", selection=[routes_tiles], tags=HEAVY)
+index_job = define_asset_job(
+    "site_index", selection=[site_index, routes_tiles], tags=HEAVY
+)
 
 
 # Requests every shard after each new published_artifacts materialization, one
@@ -355,31 +426,32 @@ def new_version(context: SensorEvaluationContext) -> list[RunRequest]:
     ]
 
 
-# Tiles the routes once every shard has been materialized since the last
-# tiles: about once a day, after the shards that follow the catalog run.
+# Writes the site-wide data and tiles the routes once every shard has been
+# materialized since the last site_index: about once a day, after the shards
+# that follow the catalog run.
 @sensor(
-    job=routes_job,
+    job=index_job,
     minimum_interval_seconds=600,
     default_status=DefaultSensorStatus.RUNNING,
 )
 def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
     shards = context.instance.get_latest_storage_id_by_partition(
-        site_pages.key, DagsterEventType.ASSET_MATERIALIZATION
+        site_data.key, DagsterEventType.ASSET_MATERIALIZATION
     )
     # Only the current shard keys count; retired partition keys keep their
     # materializations in the instance.
     if not set(KEYS) <= set(shards):
         return SkipReason("not every shard has been built")
     built = min(shards[key] for key in KEYS)
-    last = context.instance.fetch_materializations(routes_tiles.key, limit=1)
+    last = context.instance.fetch_materializations(site_index.key, limit=1)
     if last.records and last.records[0].storage_id > built:
-        return SkipReason("tiles are newer than a shard")
-    return RunRequest(run_key=f"routes-{built}")
+        return SkipReason("the site index is newer than a shard")
+    return RunRequest(run_key=f"index-{built}")
 
 
 defs = Definitions(
-    assets=[site_pages, site_data, routes_tiles],
-    jobs=[sites_job, data_job, routes_job],
+    assets=[site_pages, site_data, site_index, routes_tiles],
+    jobs=[sites_job, data_job, index_job],
     sensors=[
         after_catalog,
         after_catalog_data,
