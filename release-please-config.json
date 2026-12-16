@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "e6aeed8342122e5ebfb008b83e5c78b9211db166",
+  "bump-minor-pre-major": true,
+  "include-component-in-tag": true,
+  "packages": {
+    "web": {
+      "release-type": "node",
+      "component": "web",
+      "package-name": "gtfs-zone-timetable-sites-web",
+      "initial-version": "0.1.0"
+    }
+  },
+  "changelog-sections": [
+    { "type": "feat", "section": "New Features", "hidden": false },
+    { "type": "fix", "section": "Bug Fixes", "hidden": false },
+    { "type": "perf", "section": "Performance Improvements", "hidden": false },
+    { "type": "revert", "section": "Reverts", "hidden": true },
+    { "type": "docs", "section": "Documentation", "hidden": false },
+    { "type": "refactor", "section": "Code Refactoring", "hidden": false },
+    { "type": "test", "section": "Automated Testing", "hidden": false },
+    { "type": "build", "section": "Build System", "hidden": false },
+    { "type": "ci", "section": "CI Improvements", "hidden": false },
+    { "type": "chore", "section": "Chores", "hidden": false }
+  ]
+}

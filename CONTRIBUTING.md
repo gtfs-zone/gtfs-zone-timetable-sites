@@ -85,6 +85,8 @@ refactor: simplify the config loader
 ## Versioning
 
 This project uses [Commitizen](https://commitizen-tools.github.io/commitizen/) (`cz`) for versioning and changelog generation.
+The frontend (`web/`) is released separately by release-please, with
+`web-v*` tags; see [docs/deploy.md](docs/deploy.md).
 
 ### Creating Releases
 
