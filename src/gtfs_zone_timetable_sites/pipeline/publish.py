@@ -93,6 +93,9 @@ STATE = (
     ROOT_MANIFEST,
     ROUTES,
     DATA_PREFIX,
+    # The Astro pages' state and assets (frontend.py).
+    "_pages/",
+    "_app/",
 )
 # Outcomes that are the feed's fault, or that a retry alone with the whole
 # memory cap could not fix; such a feed is skipped until it changes.

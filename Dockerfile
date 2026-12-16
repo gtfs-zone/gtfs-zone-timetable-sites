@@ -34,6 +34,24 @@ RUN curl -fsSL "https://github.com/felt/tippecanoe/archive/refs/tags/${TIPPECANO
 
 # ---
 
+# The Astro frontend and its dependencies, which site_pages_astro builds over
+# each shard's site data at run time.
+FROM node:24-bookworm-slim AS web
+
+# git fetches the gtfs-zone-web-common git dependency.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY web/package.json web/
+RUN corepack enable \
+    && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 pnpm install --frozen-lockfile --filter ./web
+COPY schema/ ./schema/
+COPY web/ ./web/
+
+# ---
+
 # Debian rather than alpine: Dagster's dependencies ship manylinux wheels only.
 FROM python:3.13-slim-bookworm
 
@@ -44,13 +62,19 @@ RUN groupadd -r flier && useradd -r -g flier flier
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/src /app/src
 COPY --from=tippecanoe /usr/local/bin/tippecanoe /usr/local/bin/tippecanoe
-COPY sites.yaml ./
+COPY sites.yaml pyproject.toml ./
+COPY --from=web /usr/local/bin/node /usr/local/bin/node
+COPY --from=web /app/node_modules /app/node_modules
+COPY --from=web /app/schema /app/schema
+# astro writes .astro/ and its Vite cache under web/ as it builds.
+COPY --from=web --chown=flier:flier /app/web /app/web
 
 # One OpenBLAS thread: per-core buffers would take about 1.2 GB of each
 # worker's address-space cap on a 16-core node.
 ENV PATH="/app/.venv/bin:$PATH" \
     DAGSTER_HOME=/app/dagster_home \
     TIMETABLE_SITES_CONFIG=/app/sites.yaml \
+    TIMETABLE_SITES_WEB=/app/web \
     OPENBLAS_NUM_THREADS=1
 
 # DAGSTER_HOME must exist and be writable by the runtime user.
