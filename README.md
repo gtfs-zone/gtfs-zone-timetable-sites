@@ -35,21 +35,49 @@ kept there too.
 
 ### The page server (`web/`)
 
-An Astro project that renders every page from site data
-(`docs/frontend-rewrite.md`). It needs Node 22.23.4 or later. It reads
-`_data/v<DATA_SCHEMA>/` from `web/.data/` (or `DATA_DIR`): `root.json` for the
-root and country pages, `sources.json` for the sources page, `redirects.json`
-for old slugs' redirect pages, and `<slug>/` per site (its fares pages from
-`fares.json`).
+An Astro page server (`@astrojs/node`, standalone) that renders every page on
+request from site data (`docs/frontend-rewrite.md`), deployed to
+globe.gtfs.zone as in [docs/deploy.md](docs/deploy.md). It
+needs Node 22.23.4 or later. Pages read `_data/v<DATA_SCHEMA>/` through
+`web/src/data.ts`: from the bucket over HTTP when `DATA_ORIGIN` is set, else
+from `web/.data/` (or `DATA_DIR`), which holds what is under that prefix:
+`root.json` for the root and country pages, `sources.json` for the sources
+page, `redirects.json` for old slugs, and `<slug>/` per site (its fares pages
+from `fares.json`). The server also answers `/_data/` (the bucket's files with
+their ETag, Cache-Control and Content-Type, 304s passed on; the bucket's origin
+never appears in a page) and `/_health` (200 when `root.json` can be read,
+else 503).
+
+| Variable | Default | |
+|---|---|---|
+| `DATA_ORIGIN` | unset | the bucket's origin, e.g. `https://bucket.example`; unset reads `DATA_DIR` |
+| `DATA_DIR` | `web/.data` | site data on disk, without `DATA_ORIGIN` |
+| `DATA_MAX_AGE` | `60` | seconds a data file is used before a conditional GET asks the bucket again |
+| `DATA_CACHE_MB` | `256` | bound on cached data files (their response bytes) |
+| `PAGE_CACHE_MB` | `128` | bound on cached rendered pages, each kept while the ETags of the data it read are unchanged |
+| `HOST`, `PORT` | `localhost`, `4321` | where the built server listens |
+| `PAGES_OUTPUT` | unset | `static` at build time writes every page into `web/dist/` instead (pages from `DATA_DIR` or `DATA_ORIGIN`) |
 
 ```bash
 pnpm install
-pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<DATA_SCHEMA>/
-pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload
-pnpm --filter gtfs-zone-timetable-sites-web build            # the server into web/dist/
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<N>/
+pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload (no page cache)
+pnpm --filter gtfs-zone-timetable-sites-web build            # the server into web/dist/, assets in _app/
+DATA_ORIGIN=https://bucket.example HOST=0.0.0.0 PORT=4321 node web/dist/server/entry.mjs
+PAGES_OUTPUT=static pnpm --filter gtfs-zone-timetable-sites-web build   # static pages into web/dist/
 pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
 pnpm run check:js                                            # typecheck schema/site-data.ts
 ```
+
+Built in server mode (the default), the page server also answers
+`robots.txt`, `sitemap.xml` (from `pages.json`; an index over
+`sitemaps/<n>.xml` past 50,000 URLs), the IndexNow key file `/<key>.txt` and
+old slugs' pages with a 301 from `redirects.json`. `INDEXNOW_KEY` is the
+pipeline's IndexNow key (default the one in `pipeline/indexnow.py`); set it
+the same on both.
+
+The server build warns that `getStaticPaths()` is ignored in each dynamic
+page: those are for `PAGES_OUTPUT=static`.
 
 ### Page text
 
@@ -190,7 +218,7 @@ S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... uv run dagster dev -m gtfs_z
 
 Environment: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`
 (default `sites.gtfs.zone`), `S3_REGION` (default `garage`), `GATUS_URL`,
-`GATUS_TOKEN`, `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
+`GATUS_TOKEN`, `INDEXNOW_KEY` (as the page server's), `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
 (default 4), `TIMETABLE_SITES_WORKER_MEMORY` (address space per worker in bytes,
 default 2500000000), `TIMETABLE_SITES_WORKER_TIMEOUT` (seconds per site, in the
 shared workers or alone, before its worker is killed and the site fails as `timeout`,

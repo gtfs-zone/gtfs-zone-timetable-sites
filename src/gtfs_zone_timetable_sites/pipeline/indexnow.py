@@ -1,6 +1,7 @@
 """Tell IndexNow search engines (Bing, Yandex, Seznam, ...) which pages changed."""
 
 import logging
+import os
 
 import httpx
 
@@ -9,8 +10,9 @@ from gtfs_zone_timetable_sites.config import BASE_URL
 log = logging.getLogger(__name__)
 
 ENDPOINT = "https://api.indexnow.org/indexnow"
-# IndexNow keys are public: the bucket root serves it as <key>.txt.
-KEY = "23c63a4f9e2ddd584a4e284b82473960"
+# IndexNow keys are public: the page server serves it as /<key>.txt, from
+# the same INDEXNOW_KEY and default (web/src/server/config.ts).
+KEY = os.environ.get("INDEXNOW_KEY") or "23c63a4f9e2ddd584a4e284b82473960"
 # The most URLs one request may carry.
 BATCH = 10_000
 

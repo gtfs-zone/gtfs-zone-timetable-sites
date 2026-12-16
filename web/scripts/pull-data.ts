@@ -1,5 +1,6 @@
 // Copies site data from the public bucket into DATA_DIR (default web/.data):
-// root.json, and for each slug given its index.json and every file it lists.
+// root.json, sources.json and redirects.json when there are any, and for each
+// slug given its index.json and every file it lists.
 //
 //   pnpm pull-data [slug...]
 //
@@ -14,21 +15,27 @@ const DATA_SCHEMA = /DATA_SCHEMA = (\d+)/.exec(
   readFileSync(new URL('../../schema/site-data.ts', import.meta.url), 'utf8'),
 )![1];
 
-const ORIGIN = (process.env.DATA_ORIGIN ?? 'https://sites.gtfs.zone').replace(/\/+$/, '');
-const BASE = process.env.DATA_BASE_URL ?? `${ORIGIN}/_data/v${DATA_SCHEMA}/`;
+const ORIGIN = (process.env.DATA_ORIGIN || 'https://sites.gtfs.zone').replace(/\/+$/, '');
+const BASE = process.env.DATA_BASE_URL || `${ORIGIN}/_data/v${DATA_SCHEMA}/`;
 const OUT = process.env.DATA_DIR ?? join(process.cwd(), '.data');
 const USER_AGENT = 'gtfs-zone-timetable-sites pull-data (+https://github.com/gtfs-zone/gtfs-zone-timetable-sites)';
 
-async function fetchBytes(path: string): Promise<Uint8Array> {
+async function fetchBytes(path: string, optional = false): Promise<Uint8Array | undefined> {
   const response = await fetch(new URL(path, BASE), { headers: { 'User-Agent': USER_AGENT } });
+  if (optional && response.status === 404) {
+    return undefined;
+  }
   if (!response.ok) {
     throw new Error(`${path}: HTTP ${response.status}`);
   }
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function pull(path: string): Promise<Uint8Array> {
-  const body = await fetchBytes(path);
+async function pull(path: string): Promise<Uint8Array>;
+async function pull(path: string, optional: true): Promise<Uint8Array | undefined>;
+async function pull(path: string, optional = false): Promise<Uint8Array | undefined> {
+  const body = await fetchBytes(path, optional);
+  if (!body) return undefined;
   const target = join(OUT, path);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, body);
@@ -37,6 +44,8 @@ async function pull(path: string): Promise<Uint8Array> {
 
 async function main(slugs: string[]): Promise<void> {
   await pull('root.json');
+  await pull('sources.json', true);
+  await pull('redirects.json', true);
   for (const slug of slugs) {
     const index = JSON.parse(new TextDecoder().decode(await pull(`${slug}/index.json`))) as {
       files: Record<string, string>;

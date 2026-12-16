@@ -88,6 +88,7 @@ per_rule_ignores.DEP002 = [
 [tool.commitizen]
 name = "cz_conventional_commits"
 tag_format = "v$version"
+ignored_tag_formats = ["web-v$version"]
 version_provider = "uv"
 update_changelog_on_bump = true
 major_version_zero = true

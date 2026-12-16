@@ -1,4 +1,4 @@
-// The sites release, from pyproject.toml beside web/, fixed at build time.
-import pyproject from '../../pyproject.toml?raw';
+// The frontend's release, from web/package.json (`cz bump` in web/), fixed at build time.
+import pkg from '../package.json';
 
-export const VERSION = /^version = "([^"]+)"/m.exec(pyproject)?.[1] ?? '';
+export const VERSION: string = pkg.version;
