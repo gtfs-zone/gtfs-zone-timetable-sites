@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CatalogFeed, CatalogView, NoSite } from '../../schema/site-data';
+import type { CatalogFeed, CatalogView, NoSite, RootData } from '../../schema/site-data';
 import { feedPage, stubIndexable } from '../src/views/feed';
 import type { PageSet } from '../src/views/site';
 
@@ -43,9 +43,15 @@ function stub(noSite: NoSite, index = true): CatalogView {
 }
 
 const SET: PageSet = { lang: 'en', locale: 'en', prefix: '' };
+const ROOT: RootData = {
+  schema: 1,
+  kind: 'root',
+  countries: [],
+  counts: { noLine: 0, stopLinesOnly: 0, noPlace: 0 },
+};
 
 function page(catalog: CatalogView) {
-  return feedPage({ slug: 'test-transit', catalog, summary: null, routes: new Map() }, [SET], SET);
+  return feedPage({ slug: 'test-transit', catalog, summary: null, routes: new Map() }, ROOT, [SET], SET);
 }
 
 describe('a stub feed page', () => {

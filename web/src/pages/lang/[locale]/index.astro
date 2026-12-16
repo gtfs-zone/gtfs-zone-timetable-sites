@@ -6,6 +6,7 @@ export function getStaticPaths() {
   return UI_LOCALES.filter((locale) => locale !== FALLBACK).map((locale) => ({ params: { locale } }));
 }
 
-const locale = Astro.params.locale as UiLocale;
+const locale = UI_LOCALES.find((code) => code !== FALLBACK && code === Astro.params.locale) as UiLocale | undefined;
+if (!locale) return new Response(null, { status: 404 });
 ---
 <RootPage locale={locale} />

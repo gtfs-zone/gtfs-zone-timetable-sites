@@ -1,8 +1,8 @@
 // A feed page per page set: head, facts paragraph, route sections by mode,
 // about card, feed card, overlaps and footer, from one site's data. Only a
 // stub's robots tag reads the date.
-import type { CatalogView, FeedSummary, Place } from '../../../schema/site-data';
-import { rootData, type SiteData } from '../data';
+import type { CatalogView, FeedSummary, Place, RootData } from '../../../schema/site-data';
+import type { SiteData } from '../data';
 import { countryName, FALLBACK, joinAnd, joinSentences, longDate, text as pageText, type Key, type Text } from '../i18n';
 import type { Crumb } from '../jsonld';
 import { BASE_URL, countryLanguages, countryPath, ROOT_PATHS, ROOT_TITLE, upToRoot, type Alternate } from '../paths';
@@ -227,7 +227,7 @@ export function stubIndexable(catalog: CatalogView, today: Date): boolean {
   return !(feed.state === 'down' && since && (today.getTime() - since) / DAY_MS > NOINDEX_DOWN_DAYS);
 }
 
-export function feedPage(site: SiteData, sets: PageSet[], set: PageSet): FeedPageView {
+export function feedPage(site: SiteData, rootDoc: RootData, sets: PageSet[], set: PageSet): FeedPageView {
   const text = pageText(set.locale);
   const { t, locale } = text;
   const { catalog, summary, slug } = site;
@@ -274,7 +274,7 @@ export function feedPage(site: SiteData, sets: PageSet[], set: PageSet): FeedPag
   const trail: Crumb[] = [{ name: ROOT_TITLE, path: home }];
   const code = (feed?.countryCode ?? summary?.place?.countryCode ?? '').toLowerCase();
   if (code) {
-    const country = rootData().countries.find((c) => c.key === code);
+    const country = rootDoc.countries.find((c) => c.key === code);
     const codes = country ? countryLanguages(country) : [FALLBACK];
     trail.push({ name: countryName(code, locale, country?.name ?? feed?.country ?? undefined), path: countryPath(code, locale, codes) });
   }
