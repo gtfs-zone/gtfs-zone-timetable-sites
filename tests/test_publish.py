@@ -248,7 +248,11 @@ def test_publish_root_uploads_only_changed_root_files():
     assert "metro/route-1/index.html" in store.puts
     store.puts.clear()
     publish_root(store, entries, {"metro-lyon"}, TODAY, redirects=redirects)
-    assert set(store.puts) == {"_root.json", "_content/index.json"}
+    assert set(store.puts) == {
+        "_root.json",
+        "_content/index.json",
+        "_content/failed.json",
+    }
     # A root file missing from the bucket is uploaded again.
     del store.objects["index.html"]
     store.puts.clear()
@@ -420,7 +424,7 @@ def test_run_shard_retries_known_bad_feed_after_a_week():
     assert calls == ["a", "a"]
 
 
-def test_run_shard_does_not_skip_transient_failures():
+def test_run_shard_retries_any_failure_only_after_a_week():
     site = Site(slug="a", url="https://x/g.zip")
     store = FakeStore()
     calls = []
@@ -429,11 +433,43 @@ def test_run_shard_does_not_skip_transient_failures():
         calls.append(site.slug)
         raise httpx.ConnectTimeout("slow")
 
-    run_shard(store, 0, [site], publish, TODAY, "1")
-    run_shard(store, 0, [site], publish, TODAY, "1")
-    assert calls == ["a", "a"]
+    run_shard(store, 0, [site], publish, date(2026, 9, 28), "1")
     report = json.loads(store.objects["_content/00.json"])["a"]
     assert report["outcome"] == "timeout"
+    _, _, skipped = run_shard(store, 0, [site], publish, date(2026, 10, 4), "1")
+    assert skipped == ["a"] and calls == ["a"]
+    run_shard(store, 0, [site], publish, TODAY, "1")
+    assert calls == ["a", "a"]
+
+
+def test_publish_root_lists_every_failed_live_site():
+    store = FakeStore()
+    entries = {"metro-lyon": entry("metro-lyon", "2026-10-05")}
+    contents = {
+        "metro-lyon": {"outcome": "ok", "checked": "2026-10-05"},
+        "down": {
+            "outcome": "http_error",
+            "detail": "HTTP 404",
+            "since": "2026-10-01",
+            "checked": "2026-10-05",
+            "feedId": "f-1",
+            "url": "https://x/g.zip",
+            "head": {},
+        },
+        "gone": {"outcome": "not_zip", "checked": "2026-10-05"},
+    }
+    publish_root(store, entries, {"metro-lyon", "down"}, TODAY, contents=contents)
+    assert json.loads(store.objects["_content/failed.json"]) == {
+        "down": {
+            "outcome": "http_error",
+            "detail": "HTTP 404",
+            "since": "2026-10-01",
+            "checked": "2026-10-05",
+            "feedId": "f-1",
+            "url": "https://x/g.zip",
+        }
+    }
+    assert json.loads(store.objects["_content/index.json"]) == {"shards": []}
 
 
 @pytest.mark.parametrize(
@@ -673,6 +709,36 @@ def test_run_shard_keeps_memory_failure_when_the_retry_fails_too():
     assert failures == {"a": "MemoryError: "}
     report = json.loads(store.objects["_content/00.json"])["a"]
     assert report["outcome"] == "memory"
+
+
+def hangs_alone(site):
+    """Out of memory in a shared worker, then never finishing alone."""
+    import resource
+    import time
+
+    soft, _ = resource.getrlimit(resource.RLIMIT_AS)
+    if soft != resource.RLIM_INFINITY and soft < 3 * GiB:
+        raise MemoryError()
+    time.sleep(60)
+
+
+def test_run_shard_caps_time_alone_too():
+    store = FakeStore({})
+    sites = [Site(slug="a", url="u")]
+    _, failures, _ = run_shard(
+        store,
+        0,
+        sites,
+        hangs_alone,
+        TODAY,
+        "1",
+        workers=2,
+        max_bytes=2 * GiB,
+        timeout=2,
+    )
+    assert failures == {"a": "Timeout: no result after 2 s"}
+    report = json.loads(store.objects["_content/00.json"])["a"]
+    assert report["outcome"] == "timeout"
 
 
 def test_run_shard_skips_memory_failure_until_it_changes():

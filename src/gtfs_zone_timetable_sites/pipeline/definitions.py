@@ -77,9 +77,11 @@ from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
     BAD,
+    CONTENT_FAILED,
     SLUGS,
     content_key,
     duplicates,
+    failed_sites,
     publish_root,
     put_json,
     read_contents,
@@ -98,8 +100,8 @@ VERSION = version("gtfs-zone-timetable-sites")
 WORKERS = int(os.environ.get("TIMETABLE_SITES_WORKERS", "4"))
 # Address space per worker; a feed that needs more fails alone.
 WORKER_MEMORY = int(os.environ.get("TIMETABLE_SITES_WORKER_MEMORY", "2500000000"))
-# Seconds per site in the shared workers; a feed that takes longer is killed
-# and fails alone.
+# Seconds per site, in the shared workers or alone; a feed that takes longer
+# is killed and fails alone.
 WORKER_TIMEOUT = float(os.environ.get("TIMETABLE_SITES_WORKER_TIMEOUT", "900"))
 # Which page build the sensors run: python (site_pages) or astro
 # (site_data and site_pages_astro).
@@ -255,6 +257,10 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             "behind": len(behind),
             "behind_bad": len(bad),
             "failures": MetadataValue.json(failures),
+            "failing": MetadataValue.json(
+                failed_sites(report, {site.slug for site in mine})
+            ),
+            "failed_list": MetadataValue.url(f"{BASE_URL}/{CONTENT_FAILED}"),
             "root": MetadataValue.url(f"{BASE_URL}/"),
         }
     )

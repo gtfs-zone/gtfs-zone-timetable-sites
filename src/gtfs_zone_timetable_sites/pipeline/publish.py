@@ -22,9 +22,11 @@ daily `routes.pmtiles` is tiled from all of them (`routes.py`).
 
 Each shard also keeps `_content/<nn>.json`, per site the outcome of its last
 download (ok or why the feed is unusable) and, when ok, what the zip contains.
-feed-catalog reads these, listed in `_content/index.json`. A feed that was
-unusable, or ran out of memory even alone, is not downloaded again until its
-catalog HEAD facts or the timetable-sites version change, or RETRY_DAYS pass.
+feed-catalog reads these, listed in `_content/index.json`. Every live site
+whose last download or build failed is listed with its outcome, detail and
+dates in `_content/failed.json`. A feed that failed for any reason is not
+downloaded again until its catalog HEAD facts or the timetable-sites version
+change, or RETRY_DAYS pass.
 """
 
 import hashlib
@@ -75,6 +77,8 @@ ALIASES = "aliases.json"
 SHARD_PREFIX = "_shards/"
 CONTENT_PREFIX = "_content/"
 CONTENT_INDEX = f"{CONTENT_PREFIX}index.json"
+# Every live site whose last attempt failed, with why and when.
+CONTENT_FAILED = f"{CONTENT_PREFIX}failed.json"
 # Each built site's route lines, `_lines/<slug>.geojsonl.gz`.
 LINES_PREFIX = "_lines/"
 # The root globe's tiles, rewritten daily from every site's lines.
@@ -98,7 +102,8 @@ STATE = (
     "_app/",
 )
 # Outcomes that are the feed's fault, or that a retry alone with the whole
-# memory cap could not fix; such a feed is skipped until it changes.
+# memory cap could not fix; behind sites with these do not hold back the
+# heartbeat.
 BAD = UNUSABLE | {"memory"}
 RETRY_DAYS = 7
 DETAIL_LENGTH = 200
@@ -474,11 +479,11 @@ def duplicates(sites: list[Site], contents: dict[str, dict]) -> set[str]:
 
 
 def known_bad(site: Site, previous: dict | None, today: date, version: str) -> bool:
-    """Whether the feed was unusable at its last download and nothing that
+    """Whether the feed's last download or build failed and nothing that
     could change that has changed since."""
     return bool(
         previous
-        and previous.get("outcome") in BAD
+        and previous.get("outcome") not in (None, "ok")
         and previous.get("version") == version
         and previous.get("url") == site_url(site)
         and previous.get("head") == head_facts(site)
@@ -515,8 +520,8 @@ def run_shard(
     site), then write its shard file and content report. A site that fails
     or is skipped keeps its previous entry and output, or gets its feed page
     when it has none. A site in the shared workers that has not finished
-    after `timeout` seconds is killed and fails as `timeout`; sites run alone
-    have no time cap. Returns each site's and page's result, each failure's
+    after `timeout` seconds, in the shared workers or alone, is killed and
+    fails as `timeout`. Returns each site's and page's result, each failure's
     error and the skipped slugs."""
     old = read_json(store, shard_key(shard)) or {}
     old_content = read_json(store, content_key(shard)) or {}
@@ -545,8 +550,9 @@ def run_shard(
         else:
             results[site.slug] = result
     # Heavy sites, and sites that ran out of address space, run one at a time
-    # with every worker's share of the cap. A site built this way is marked
-    # `alone` in its shard entry so the next run at this version starts there.
+    # with every worker's share of the memory cap and the same time cap. A
+    # site built this way is marked `alone` in its shard entry so the next run
+    # at this version starts there.
     retry = [
         site
         for site in by_size
@@ -559,7 +565,7 @@ def run_shard(
     ]
     alone = max_bytes * workers if max_bytes else None
     for site in retry:
-        result = isolated(publish, site, alone)
+        result = isolated(publish, site, alone, timeout)
         if isinstance(result, BaseException):
             failures[site.slug] = str(result)
             log.warning("%s failed alone: %s", site.slug, failures[site.slug])
@@ -608,6 +614,19 @@ def run_shard(
     return results, failures, skipped
 
 
+FAILED_FIELDS = ("outcome", "detail", "since", "checked", "feedId", "url")
+
+
+def failed_sites(contents: dict[str, dict], live: set[str]) -> dict[str, dict]:
+    """The content report entries of the live sites whose last attempt
+    failed: outcome, detail, failing since, last tried, feed id and URL."""
+    return {
+        slug: {field: entry[field] for field in FAILED_FIELDS if field in entry}
+        for slug, entry in sorted(contents.items())
+        if slug in live and entry and entry.get("outcome") not in (None, "ok")
+    }
+
+
 def read_entries(store: Store) -> dict[str, dict]:
     """Every shard file's entries by slug."""
     entries: dict[str, dict] = {}
@@ -616,10 +635,15 @@ def read_entries(store: Store) -> dict[str, dict]:
     return entries
 
 
+def content_reports(store: Store) -> list[str]:
+    """The keys of the shards' content reports."""
+    return sorted(store.list_keys(CONTENT_PREFIX) - {CONTENT_INDEX, CONTENT_FAILED})
+
+
 def read_contents(store: Store) -> dict[str, dict]:
     """Every content report's entries by slug."""
     contents: dict[str, dict] = {}
-    for key in sorted(store.list_keys(CONTENT_PREFIX) - {CONTENT_INDEX}):
+    for key in content_reports(store):
         contents |= read_json(store, key) or {}
     return contents
 
@@ -690,8 +714,8 @@ def publish_root(
     with ThreadPoolExecutor(max_workers=ROOT_UPLOAD_WORKERS) as pool:
         list(pool.map(lambda path: store.put(path, files[path]), changed))
     put_json(store, ROOT_MANIFEST, hashes)
-    reports = sorted(store.list_keys(CONTENT_PREFIX) - {CONTENT_INDEX})
-    put_json(store, CONTENT_INDEX, {"shards": reports})
+    put_json(store, CONTENT_INDEX, {"shards": content_reports(store)})
+    put_json(store, CONTENT_FAILED, failed_sites(contents or {}, live))
     if len(live) < PRUNE_RATIO * len(entries):
         log.warning(
             "only %d sites of %d listed; not deleting any", len(live), len(entries)

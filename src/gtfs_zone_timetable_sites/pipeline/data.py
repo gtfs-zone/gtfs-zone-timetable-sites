@@ -209,7 +209,8 @@ def run_data_shard(
 ) -> tuple[dict[str, dict], dict[str, str], list[str]]:
     """Publish the data of the shard's sites, largest feed first, in workers
     capped at `max_bytes` and `timeout` seconds; a site that ran out of
-    memory is tried again alone with every worker's share and no time cap.
+    memory is tried again alone with every worker's share and the same time
+    cap.
     Sites that failed on the same stored zip are
     skipped. Writes the shard's state and deletes the data of sites that left
     the shard. Returns the results, the failures and the skipped slugs."""
@@ -238,7 +239,7 @@ def run_data_shard(
             and site.slug in failures
             and classify(failures[site.slug])[0] == "memory"
         ):
-            result = isolated(publish, site, alone)
+            result = isolated(publish, site, alone, timeout)
             if isinstance(result, BaseException):
                 failures[site.slug] = str(result)
             else:

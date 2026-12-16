@@ -182,6 +182,12 @@ stations with stop times are: `location` (bbox, stop-time weighted center,
 station count), `place` (the region or country gtfs-zone-feed-fetch's
 `places` names the feed by) and `placeTags` (every country and region, most
 stop times first).
+`_content/failed.json` lists every live site whose last attempt failed, with
+its outcome, detail, the day it began failing (`since`) and the day it was
+last tried (`checked`); each shard's asset metadata has the same list as
+`failing`. A site that failed for any reason is tried again after 7 days,
+or sooner when its catalog HEAD facts, URL or the timetable-sites version
+change.
 feed-catalog merges
 it into feeds.json. A feed that was `not_zip`, `missing_files` or
 `parse_error` is not downloaded again until its catalog size or Last-Modified,
@@ -227,8 +233,8 @@ Environment: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`
 (default `sites.gtfs.zone`), `S3_REGION` (default `garage`), `GATUS_URL`,
 `GATUS_TOKEN`, `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
 (default 4), `TIMETABLE_SITES_WORKER_MEMORY` (address space per worker in bytes,
-default 2500000000), `TIMETABLE_SITES_WORKER_TIMEOUT` (seconds per site in the
-shared workers before its worker is killed and the site fails as `timeout`,
+default 2500000000), `TIMETABLE_SITES_WORKER_TIMEOUT` (seconds per site, in the
+shared workers or alone, before its worker is killed and the site fails as `timeout`,
 default 900), `TIMETABLE_SITES_LOCALITIES` (`<bucket>/<key>` of the
 locality file for municipality place tags, unset for none) read with
 `ZIPS_S3_ENDPOINT`, `ZIPS_S3_ACCESS_KEY`, `ZIPS_S3_SECRET_KEY` and
