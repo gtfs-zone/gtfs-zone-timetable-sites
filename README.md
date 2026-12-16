@@ -2,84 +2,70 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/gtfs-zone/gtfs-zone-timetable-sites/check.yml?branch=main&label=CI)](https://github.com/gtfs-zone/gtfs-zone-timetable-sites/actions/workflows/check.yml?query=branch%3Amain) [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE.txt) [![sites.gtfs.zone](https://img.shields.io/website?url=https%3A%2F%2Fsites.gtfs.zone&label=sites.gtfs.zone)](https://sites.gtfs.zone) [![Container image](https://img.shields.io/badge/image-ghcr.io-blue?logo=docker&logoColor=white)](https://github.com/gtfs-zone/gtfs-zone-timetable-sites/pkgs/container/gtfs-zone-timetable-sites)
 
-Static timetable websites generated from GTFS, served at
+Timetable websites generated from GTFS, served at
 [sites.gtfs.zone](https://sites.gtfs.zone). One site per agency, listed in
-`sites.yaml` or taken from the gtfs.zone feed catalog: an index of routes, printed-style timetables per route, direction
-and service day, with numbered stops matching an interactive route map. The
-index has a map of every route and opens each route's timetables in place.
+`sites.yaml` or taken from the gtfs.zone feed catalog: a feed page with every
+route's printed-style timetables per direction and service day, and a system
+map. A Dagster pipeline turns each feed into site data in a bucket; the page
+server in `web/` (Astro) renders every page from that data on request.
 Maps use MapLibre GL JS and OpenFreeMap tiles, loaded from their CDNs when a
 map scrolls into view, and show live vehicles when the catalog feed has a
 working vehicle positions URL. With a working trip updates URL, timetables
 show predicted times for running trips, from each route's `live.json`
 (fetched once the timetable is on screen). Realtime feeds are fetched through
-the cors.gtfs.zone proxy, as rt-viewer does, except rt.gtfs.zone. No
-JavaScript is needed to read a timetable.
+the cors.gtfs.zone proxy, as rt-viewer does, except rt.gtfs.zone.
 
-The home page and each country page have an agency search (uFuzzy) and a
-map of countries or regions colored by agency count. A country page groups
-its agencies by the region holding each feed's stops.
+The home page has an agency search (uFuzzy) and a globe of every site's
+routes; each country page has a map of its regions colored by agency count
+and groups its agencies by the region holding each feed's stops.
 
 ## Running Locally
 
 ```bash
 uv sync
-uv run timetable-sites dev                                   # build the dev: feeds in sites.yaml and the home page, serve, rebuild on changes
-uv run timetable-sites dev --site columbia-county            # the same, one site only (faster rebuilds)
-uv run timetable-sites dev --refresh                         # download the feeds again instead of using .cache/feeds/
-uv run timetable-sites build                                 # clear dist/, build every site and the home page
-uv run timetable-sites build --listed                        # only the sites listed in sites.yaml, not the catalog's
-uv run timetable-sites build --dev                           # only the dev: feeds in sites.yaml
-uv run timetable-sites build --country US --limit 50 --workers 4 --cache .cache/feeds   # a sample of catalog sites
-uv run timetable-sites build --site columbia-county         # rebuild dist/columbia-county/ and the home page
-uv run timetable-sites build --site columbia-county --zip feed.zip   # use a local zip
-uv run timetable-sites serve                                 # serve dist/ on the LAN, port 8000
-uv run timetable-sites sizes                                 # largest built pages, gzip and raw
-uv run timetable-sites routes                                # tile dist/'s site lines into dist/routes.pmtiles (needs tippecanoe)
 uv run timetable-sites data --zip feed.zip                   # a zip's site data into dist/_data/v<DATA_SCHEMA>/<slug>/
-uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data with its catalog entry
+uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data and lines with its catalog entry
+uv run timetable-sites routes                                # tile dist/_lines/ into dist/_data/v<DATA_SCHEMA>/routes.pmtiles (needs tippecanoe)
 ```
 
-### The new frontend (`web/`)
+`data --site` resolves a site's `feed:` id to its download URL through
+`data.gtfs.zone/feeds.json`, or uses the site's `url:` directly. With
+`--cache`, feeds.json and the slugs and aliases assigned to catalog feeds are
+kept there too.
 
-An Astro project that renders pages from site data (`docs/frontend-rewrite.md`),
-not yet published. It needs Node 22.23.4 or later. It reads `_data/v<DATA_SCHEMA>/` from
-`web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages,
-`sources.json` for the sources page, `redirects.json` for old slugs' redirect
-pages, and `<slug>/` per site (its fares pages from `fares.json`).
+### The page server (`web/`)
+
+An Astro project that renders every page from site data
+(`docs/frontend-rewrite.md`). It needs Node 22.23.4 or later. It reads
+`_data/v<DATA_SCHEMA>/` from `web/.data/` (or `DATA_DIR`): `root.json` for the
+root and country pages, `sources.json` for the sources page, `redirects.json`
+for old slugs' redirect pages, and `<slug>/` per site (its fares pages from
+`fares.json`).
 
 ```bash
 pnpm install
 pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<DATA_SCHEMA>/
 pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload
-pnpm --filter gtfs-zone-timetable-sites-web build            # static pages into web/dist/, assets in _app/
+pnpm --filter gtfs-zone-timetable-sites-web build            # the server into web/dist/
 pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
+pnpm run check:js                                            # typecheck schema/site-data.ts
 ```
-
-`web/src/i18n/catalog.<lang>.ts` are made from the `.po` catalogs by
-`uv run python scripts/po_to_ts.py`; rerun it after a `.po` change.
 
 ### Page text
 
 UI strings are gettext catalogs, one per language, in
-`src/gtfs_zone_timetable_sites/locales/<lang>/LC_MESSAGES/messages.po`. Msgids
-are the keys passed to `t()`; msgstrs use `{var}` placeholders, and a string
-that depends on a count is a plural message picked by `n`. The `.mo` files are
-not committed: the CLI and the tests compile stale ones, the Docker image
-compiles them at build.
+`src/gtfs_zone_timetable_sites/locales/<lang>/LC_MESSAGES/messages.po`, the
+source of `web/src/i18n/catalog.<lang>.ts` (`uv run python
+scripts/po_to_ts.py`; rerun it after a `.po` change). Msgids are keys;
+msgstrs use `{var}` placeholders, and a string that depends on a count is a
+plural message. The pipeline's own text (site titles in `root.json`) comes
+from them through `t()`. The `.mo` files are not committed: the CLI and the
+tests compile stale ones, the Docker image compiles them at build.
 
 ```bash
 pnpm run build:mo                                            # compile every messages.po to messages.mo
-uv run pybabel extract -F babel.cfg -k t:2 --no-default-keywords -o messages.pot .   # every key t() is called with
 uv run pytest tests/test_i18n.py                             # fails on a key missing from a catalog, or untranslated
 ```
-
-Keys built at runtime (`mode.{mode}`, `legend.{key}`, ...) are not extracted;
-add them to every `.po` by hand.
-
-`build` resolves a site's `feed:` id to its download URL through
-`data.gtfs.zone/feeds.json` at build time, or uses the site's `url:` directly.
-With `--cache`, feeds.json and the slugs and aliases assigned to catalog feeds
-are kept there too.
 
 ## Configuration
 
@@ -103,13 +89,9 @@ in the US, Canada outside Quebec, Australia and a few others, 24h elsewhere).
 A site has a set of pages per language its feed is in: `feed_lang`, every
 `agency_lang` and every `translations.txt` language (kana readings such as
 `ja-Hrkt` excluded). The default is `feed_lang`, else the first `agency_lang`,
-else `en`, at `/<slug>/`; each other language is at `/<slug>/<lang>/`, with a
-language picker and `hreflang` links on every page and alternates in the
-sitemaps. Page text comes from the language's catalog under `locales/`, else
-English. Feed text (stop, route, trip headsign, agency and feed_info names) is
-replaced by its `translations.txt` row in that language, by `record_id` or by
-`field_value`, else kept; slugs and the shared system map `map.json` keep the
-default language's. Kana readings show beside stop names they read.
+else `en`, at `/<slug>/`; each other language is at `/<slug>/<lang>/`. Site
+data carries the feed's `translations.txt` text per language; slugs and the
+shared system map `map.json` keep the default language's.
 
 The root is in every UI language: English at `/`, the others at `/lang/<lang>/`
 (`lang` is reserved as a slug). A country page is in each UI language its sites
@@ -127,99 +109,79 @@ built whatever the catalog filter says:
 | Option | Values | Default |
 |---|---|---|
 | `map` | `maplibre`, `none` | `maplibre` |
-| `horizon_days` | days used to derive day types, from the Monday of the build's week | `28` |
+| `horizon_days` | days used to derive day types | `28` |
 | `time_format` | `12h`, `24h` | `12h` |
 | `locale` | a language code (`fr`, `nl`): the site's default language, in place of the feed's (the root and country pages stay English) | the feed's |
-| `index` | `true`, `false`: whether search engines may index the site's pages; `false` adds a robots `noindex` to every page and leaves them out of the sitemap, as for expired routes | `true` |
+| `index` | `true`, `false`: whether search engines may index the site's pages; `false` leaves them out of `pages.json`, so out of the sitemap | `true` |
 
 `title` names the site, and `routes` filters routes by `route_types`,
 `route_ids`, `exclude_route_types` and `exclude_route_ids`. Unknown keys are an
 error.
 
-Every site's footer credits the publisher (from `feed_info.txt`, else the first
-agency), links the GTFS download and the license, and links the feed's
-Transitland and Mobility Database pages. The license comes from `feeds.json`'s
-`licenses`; `license_url` on a site sets or overrides it, and is the only
-source for a `url:` site.
+The license comes from `feeds.json`'s `licenses`; `license_url` on a site sets
+or overrides it, and is the only source for a `url:` site.
 
 Routes without a valid `route_color` get a color hashed from their `route_id`,
 the same one gtfs-zone-web-common and gtfs-zone-editor use.
 
 ## Library
 
-`gtfs_zone_timetable_sites.build.build_site(zip_bytes, site)` returns `{path: bytes}` for one
-site and does no I/O, so it can run anywhere Python does.
+`gtfs_zone_timetable_sites.data.writer.site_data(zip_bytes, site)` returns
+`{path: bytes}`, one site's data, and does no I/O, so it can run anywhere
+Python does.
 
 ## Pipeline
 
 `gtfs_zone_timetable_sites.pipeline.definitions` is a Dagster code location with 16
-partitions, each a shard of the sites by slug. `site_pages` depends on
+partitions, each a shard of the sites by slug. `site_data` depends on
 feed-catalog's `published_artifacts` (another code location in the same
 Dagster instance) and every shard runs once after each of its
-materializations. A run resolves the sites from `sites.yaml` and feeds.json,
-then for each of its shard's sites, in worker processes: download the feed,
-build it, upload the files whose hash changed to the `sites.gtfs.zone` bucket,
-delete ones no longer built and write `<slug>/manifest.json`. A site that fails
-keeps its previous pages. The run then writes `_shards/<nn>.json` and
-`_content/<nn>.json`, and rewrites the bucket root from every shard file (country
-index, a page per country, a sitemap index over one sitemap per shard,
-`robots.txt`, `error.html`), deleting sites no longer resolved unless the site
-count fell by more than 20%. A Gatus heartbeat is pushed once 95% of sites have
-been built that day, not counting feeds known to be unusable.
+materializations (sensor `after_catalog_data`). A run resolves the sites from
+`sites.yaml` and feeds.json and writes each of its shard's sites' data
+(`docs/frontend-rewrite.md`, `schema/`) to `_data/v<DATA_SCHEMA>/<slug>/`, in
+worker processes. A site is parsed again only when its skip key changes: the
+zip's sha256 (from the schedule index, else a conditional download),
+`DATA_SCHEMA` and the route filter. Otherwise only `catalog.json` is made
+again. Files go up only when their sha256 differs from the stored
+`index.json`'s, which goes last. A site that fails keeps its previous data; a
+catalog feed with no timetables (filtered out, or never built) gets stub data.
+The site's route lines go to `_lines/<slug>.geojsonl.gz` with its data,
+uploaded when their sha256 changed; each line carries its route's last service
+date (`z`, YYYYMMDD), and the globe hides it once that is before the browser's
+date. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each site's skip key,
+source headers, lines sha256, content facts and last error. The data of sites
+no longer resolved is deleted unless the site count fell by more than 20%.
 
-Each site's route lines are kept at `_lines/<slug>.geojsonl.gz`, written by
-`site_data`. Once every `site_data` shard has been materialized since the last
+The content report `_data/v<DATA_SCHEMA>/_content/<nn>.json`, listed in
+`_data/v<DATA_SCHEMA>/_content/index.json`, holds per site the outcome of its
+last try (`ok`, `not_zip`, `missing_files`, `parse_error`, `empty`,
+`http_error`, `timeout`, `memory` or `error`) and the day that outcome began.
+For an `ok` feed it also holds the zip's size and hash, feed_info, service
+range, agencies, counts and route types, and where its stations with stop
+times are: `location` (bbox, stop-time weighted center, station count),
+`place` (the region or country gtfs-zone-feed-fetch's `places` names the feed
+by) and `placeTags` (every country and region, most stop times first).
+`_data/v<DATA_SCHEMA>/_content/failed.json` lists every live site whose last
+try failed, with its outcome, detail, the day it began failing (`since`) and
+the day it was last tried (`checked`); each shard's asset metadata has the
+same list as `failing`. A failed site is tried again after 7 days, or sooner
+when its stored zip's skip key (else its URL or catalog HEAD facts) or the
+timetable-sites version changes. A site whose last zip hash and route filter
+match a site with a shorter slug gets `index: false`, so search engines see
+one copy of a feed.
+
+Once every `site_data` shard has been materialized since the last
 `site_index`, the `after_shards` sensor runs `site_index` and `routes_tiles`.
 `site_index` writes the site-wide data under `_data/v<DATA_SCHEMA>/`:
 `root.json`, `redirects.json`, `sources.json`, `search.json`,
-`countries/<cc>/regions.json` and `_content/index.json`, uploading only files
-whose bytes changed. `routes_tiles` pipes every site's lines, with `f` set to
-the site's slug, through tippecanoe (z0-z10) and uploads
-`_data/v<DATA_SCHEMA>/routes.pmtiles` for the root page's globe. The image
-builds tippecanoe from source.
-
-The content report `_content/<nn>.json`, listed in `_content/index.json`, holds
-per site the outcome of its last download (`ok`, `not_zip`, `missing_files`,
-`parse_error`, `http_error`, `timeout`, `memory` or `error`) and the day that
-outcome began. For an `ok` feed it also holds the zip's size and hash,
-feed_info, service range, agencies, counts and route types, and where its
-stations with stop times are: `location` (bbox, stop-time weighted center,
-station count), `place` (the region or country gtfs-zone-feed-fetch's
-`places` names the feed by) and `placeTags` (every country and region, most
-stop times first).
-`_content/failed.json` lists every live site whose last attempt failed, with
-its outcome, detail, the day it began failing (`since`) and the day it was
-last tried (`checked`); each shard's asset metadata has the same list as
-`failing`. A site that failed for any reason is tried again after 7 days,
-or sooner when its catalog HEAD facts, URL or the timetable-sites version
-change.
-feed-catalog merges
-it into feeds.json. A feed that was `not_zip`, `missing_files` or
-`parse_error` is not downloaded again until its catalog size or Last-Modified,
-its URL or the timetable-sites version changes, or a week passes. A site
-whose last zip hash and route filter match a site with a shorter slug is built
-with `index: false`, so search engines see one copy of a feed.
-
-`site_data` writes each shard's site data for the new frontend
-(`docs/frontend-rewrite.md`, `schema/`) to `_data/v<DATA_SCHEMA>/<slug>/`, beside the page
-build. A site is parsed again only when its skip key changes: the zip's
-sha256 (from the schedule index, else a conditional download), `DATA_SCHEMA`
-and the route filter. Otherwise only `catalog.json` is made again. Files go
-up only when their sha256 differs from the stored `index.json`'s, which goes
-last. The site's route lines go to `_lines/<slug>.geojsonl.gz` with its data,
-uploaded when their sha256 changed; each line carries its route's last service
-date (`z`, YYYYMMDD), and the globe hides it once that is before the browser's
-date. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each
-site's skip key, source headers, lines sha256, content facts and last error.
-`_data/v<DATA_SCHEMA>/_content/<nn>.json` is the shard's content report in the shape of
-`_content/<nn>.json`, and `_data/v<DATA_SCHEMA>/_content/failed.json` lists every site
-whose last try failed as `_content/failed.json` does. A failed site is tried
-again after 7 days, or sooner when its stored zip's skip key (else its URL or
-catalog HEAD facts) or the timetable-sites version changes. Its sensor `after_catalog_data` runs by default. The root step also
-writes `_data/v<DATA_SCHEMA>/root.json`, what the root and country pages list,
-`sources.json` for the sources page and `redirects.json` for
-the old slugs' redirect pages. Pages from this data are rendered on request
-by a separate page server, not by the pipeline.
+`countries/<cc>/regions.json`, `_content/index.json` and `pages.json` (every
+indexable page with the date its data last changed), uploading only files
+whose bytes changed. It pings IndexNow with the pages whose date moved and
+pushes a Gatus heartbeat once 95% of sites' data was made in the last day,
+not counting feeds known to be unusable. `routes_tiles` pipes every site's
+lines, with `f` set to the site's slug, through tippecanoe (z0-z10) and
+uploads `_data/v<DATA_SCHEMA>/routes.pmtiles` for the root page's globe. The
+image builds tippecanoe from source.
 
 ```bash
 uv sync --extra pipeline
@@ -239,10 +201,9 @@ locality file for municipality place tags, unset for none) read with
 
 ## Boundary data
 
-Country and region borders are bundled in
-`src/gtfs_zone_timetable_sites/boundaries/`, simplified from
-[Natural Earth](https://www.naturalearthdata.com) (public domain) and
-[geoBoundaries](https://www.geoboundaries.org) (CC BY 4.0). Each country's
+Region borders are bundled in `src/gtfs_zone_timetable_sites/boundaries/`,
+simplified from [geoBoundaries](https://www.geoboundaries.org) (CC BY 4.0),
+for the countries [Natural Earth](https://www.naturalearthdata.com) lists. Each country's
 regions keep the license of their original source, many of them ODbL or
 CC BY-SA; [SOURCES.md](src/gtfs_zone_timetable_sites/boundaries/SOURCES.md)
 lists the source and license of every file, each published `regions.json`

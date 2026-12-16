@@ -91,13 +91,11 @@ This project uses [Commitizen](https://commitizen-tools.github.io/commitizen/) (
 Release cadence:
 
 - Merge to `main` whenever a change is ready; `main` does not deploy.
-- Release once a week, on Monday before the daily build (09:00 UTC). The
-  timetable horizon moves on Mondays, so every page is re-uploaded then anyway
-  and a release adds no extra uploads.
-- Release outside that only for a fix that cannot wait; each extra release
-  re-uploads every page whose content it changes.
-- Preview template changes locally first: `timetable-sites dev` or
-  `timetable-sites build --site <slug>` on a few feeds (see [README.md](README.md)).
+- Release when a change is ready. Site data does not depend on the build date
+  or version, so a release uploads only the data files whose bytes it changes
+  (and tries failed feeds again).
+- Preview page changes locally first with the page server in `web/` over a
+  few feeds' data (see [README.md](README.md)).
 
 When you're ready to release, run on `main`:
 

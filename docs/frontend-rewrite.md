@@ -1,5 +1,7 @@
 # Frontend rewrite: site data, feed pages and the split from Python
 
+History: the split is done. The Python page build is deleted; the pipeline writes only site data and `web/` renders every page.
+
 The design later steps implement (plan item 20, steps 20c to 20e). The
 decision is org-root ADR 0013: Python makes site data, TypeScript (Astro
 static output, islands, gtfs-zone-web-common) makes pages, they release

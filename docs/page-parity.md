@@ -1,5 +1,7 @@
 # Page parity (20d step 10)
 
+History: the Python page build and `scripts/page_parity.py` are gone; `web/` renders every page.
+
 The Python build's pages (index plus route pages) against the Astro feed
 page, on the zips of the example feeds downloaded 2026-12-16, made by:
 
