@@ -38,6 +38,24 @@ def test_put_sets_content_type_and_cache_control():
     assert attributes["Cache-Control"] == "public, max-age=600"
 
 
+def test_app_files_are_immutable():
+    store = MemoryStore()
+    Bucket(SETTINGS, store=store).put("_app/x.a1b2.js", b"x")
+    attributes = obstore.get(store, "_app/x.a1b2.js").attributes
+    assert attributes["Cache-Control"] == "public, max-age=31536000, immutable"
+
+
+def test_pages_bucket_defaults_to_the_site_bucket(monkeypatch):
+    monkeypatch.setenv("S3_ENDPOINT", "http://garage:3900")
+    monkeypatch.setenv("S3_ACCESS_KEY", "key")
+    monkeypatch.setenv("S3_SECRET_KEY", "secret")
+    monkeypatch.delenv("S3_BUCKET", raising=False)
+    monkeypatch.delenv("PAGES_S3_BUCKET", raising=False)
+    assert BucketSettings.pages_from_env().bucket == "sites.gtfs.zone"
+    monkeypatch.setenv("PAGES_S3_BUCKET", "trial")
+    assert BucketSettings.pages_from_env().bucket == "trial"
+
+
 def test_s3_store_builds_from_settings():
     assert Bucket(SETTINGS).name == "sites.gtfs.zone"
 

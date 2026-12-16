@@ -1,5 +1,5 @@
 """routes.pmtiles for the root globe: every built site's route lines with `f`
-set to the site's slug, tiled by tippecanoe at z0-z10.
+set to the site's slug and no vertex at 0,0, tiled by tippecanoe at z0-z10.
 
 The slug, not the feed id or a search.json index, keys a line to its feed:
 slugs are pinned and are root.js's search.json `i`, so the tiles agree with
@@ -9,6 +9,7 @@ any search.json written after them.
 import gzip
 import json
 import logging
+import re
 import subprocess
 import tempfile
 import time
@@ -39,23 +40,52 @@ TIPPECANOE = (
 )
 
 
+# A vertex at 0,0 in feed_lines' compact JSON.
+NULL_ISLAND = re.compile(rb"\[-?0(?:\.0)?,-?0(?:\.0)?\]")
+
+
 class Store(Protocol):
     def list_keys(self, prefix: str = "") -> set[str]: ...
     def get(self, key: str) -> bytes | None: ...
     def put_file(self, key: str, path: Path) -> None: ...
 
 
+def split_null_island(row: bytes) -> bytes:
+    """A GeoJSONSeq line feature without its vertices at exactly 0,0, split
+    there into one feature per part of two or more vertices."""
+    feature = json.loads(row)
+    parts: list[list[list[float]]] = [[]]
+    for lon, lat in feature["geometry"]["coordinates"]:
+        if lon == 0 and lat == 0:
+            parts.append([])
+        else:
+            parts[-1].append([lon, lat])
+    out = b""
+    for part in parts:
+        if len(part) >= 2:
+            feature["geometry"]["coordinates"] = part
+            out += json.dumps(feature, separators=(",", ":")).encode() + b"\n"
+    return out
+
+
 def relabel(lines: bytes, slug: str) -> bytes:
     """A site's gzipped GeoJSONSeq lines, uncompressed, with each feature's
-    `f` the site's slug in place of its feed id."""
+    `f` the site's slug in place of its feed id, and split at vertices at
+    0,0 (`split_null_island`)."""
     raw = gzip.decompress(lines)
     if not raw:
         return b""
     feed_id = json.loads(raw[: raw.index(b"\n")])["properties"]["f"]
     # feed_lines writes `f` first in `properties`, so the anchor is exact.
-    return raw.replace(
+    raw = raw.replace(
         b'"properties":{"f":' + json.dumps(feed_id).encode(),
         b'"properties":{"f":' + json.dumps(slug).encode(),
+    )
+    if not NULL_ISLAND.search(raw):
+        return raw
+    return b"".join(
+        split_null_island(row) if NULL_ISLAND.search(row) else row + b"\n"
+        for row in raw.splitlines()
     )
 
 

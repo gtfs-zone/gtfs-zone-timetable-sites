@@ -48,3 +48,28 @@ def test_site_data_follows_the_catalog_once_its_sensor_is_started() -> None:
     sensor = definitions.after_catalog_data
     assert sensor.default_status == dg.DefaultSensorStatus.STOPPED
     assert sensor.run_tags == {"gtfs.zone/memory": "heavy"}
+
+
+def test_python_pages_run_by_default_and_astro_pages_by_hand() -> None:
+    running = dg.DefaultSensorStatus.RUNNING
+    stopped = dg.DefaultSensorStatus.STOPPED
+    assert definitions.PAGES == "python"
+    assert definitions.after_catalog.default_status == running
+    assert definitions.new_version.default_status == running
+    assert definitions.after_site_data.default_status == stopped
+    assert definitions.new_frontend.default_status == stopped
+
+
+def test_astro_pages_follow_site_data() -> None:
+    instance = dg.DagsterInstance.ephemeral()
+    result = dg.evaluate_automation_conditions(definitions.defs, instance)
+    for key in definitions.KEYS:
+        instance.report_runless_asset_event(
+            dg.AssetMaterialization(dg.AssetKey("site_data"), partition=key)
+        )
+    result = dg.evaluate_automation_conditions(
+        definitions.defs, instance, cursor=result.cursor
+    )
+    assert result.get_requested_partitions(dg.AssetKey("site_pages_astro")) == set(
+        definitions.KEYS
+    )

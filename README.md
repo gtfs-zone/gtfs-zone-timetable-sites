@@ -208,6 +208,22 @@ writes `_data/root.json`, what the root and country pages list,
 `_data/sources.json` for the sources page and `_data/redirects.json` for
 the old slugs' redirect pages.
 
+`site_pages_astro` renders a shard's pages from that data with the Astro
+frontend in `web/` (`astro build` under Node, `pipeline/frontend.py`), after
+each `site_data` run of the shard and once per version. A site is rendered
+again only when its skip key changes: its data hash, its country's entry in
+`root.json` and the frontend version. The root, country, sources, error and
+redirect pages come out of every render, and a render runs for them alone
+when `root.json`, `sources.json` or `redirects.json` changes. Files go up
+only when their sha256 changed; `_app/` files, named by content hash, go up
+once with an immutable `Cache-Control`. Each page's `lastmod` moves only when
+its content digest (title, description, canonical, hreflang, JSON-LD and the
+text of `<main>`) does; the sitemaps, `robots.txt` and IndexNow follow from
+it. State is in `_pages/`. `TIMETABLE_SITES_PAGES=astro` starts its sensors
+(`after_site_data`, `new_frontend`, `after_catalog_data`) and stops the
+Python build's (`after_catalog`, `new_version`); the default, `python`,
+leaves it to run by hand.
+
 ```bash
 uv sync --extra pipeline
 S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... uv run dagster dev -m gtfs_zone_timetable_sites.pipeline.definitions
@@ -222,7 +238,12 @@ shared workers or alone, before its worker is killed and the site fails as `time
 default 900), `TIMETABLE_SITES_LOCALITIES` (`<bucket>/<key>` of the
 locality file for municipality place tags, unset for none) read with
 `ZIPS_S3_ENDPOINT`, `ZIPS_S3_ACCESS_KEY`, `ZIPS_S3_SECRET_KEY` and
-`ZIPS_S3_REGION` (default `garage`).
+`ZIPS_S3_REGION` (default `garage`), `TIMETABLE_SITES_PAGES` (`python`
+or `astro`, default `python`), `PAGES_S3_BUCKET` (where `site_pages_astro`
+writes pages, default `S3_BUCKET`; IndexNow is pinged only for `S3_BUCKET`),
+`TIMETABLE_SITES_WEB` (the frontend's directory, default `web/` beside
+`src/`) and `TIMETABLE_SITES_RENDER_TIMEOUT` (seconds per render, default
+3600).
 
 ## Boundary data
 
