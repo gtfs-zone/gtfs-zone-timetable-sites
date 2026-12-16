@@ -20,4 +20,3 @@ node_modules/
 # Compiled from locales/*/LC_MESSAGES/*.po
 *.mo
 messages.pot
-/site/

@@ -3,7 +3,8 @@
 Generates a static timetable website per agency from GTFS, for the feeds in
 `sites.yaml` plus the feed-catalog feeds its `catalog:` filter takes, served
 from a Garage bucket at `sites.gtfs.zone/<slug>/`. A `v*` tag builds the image
-and commits its digest into `gtfs-zone-infra/gtfs`; pushes to `main` do not deploy.
+and commits its digest into `gtfs-zone-infra/gtfs`, as a `web-v*` tag does for
+the page server (`web/`, globe.gtfs.zone); pushes to `main` do not deploy.
 
 ## Commands
 

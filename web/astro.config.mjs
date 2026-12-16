@@ -1,7 +1,6 @@
 // A page server (@astrojs/node, standalone) rendering every page on request
 // from site data; PAGES_OUTPUT=static builds every page into dist/ instead.
-// Assets by content hash under _app/. BASE_PATH (a preview's /sites-pr-<n>/)
-// serves the pages under a subpath.
+// Assets by content hash under _app/.
 import { rename, rmdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -55,7 +54,6 @@ const WEB_COMMON_MESSAGES = /gtfs-zone-web-common\/src\/i18n\/messages\.ts$/;
 
 export default defineConfig({
   site: 'https://sites.gtfs.zone',
-  base: process.env.BASE_PATH || '/',
   output: STATIC ? 'static' : 'server',
   ...(STATIC ? {} : { adapter: node({ mode: 'standalone' }) }),
   trailingSlash: 'always',
