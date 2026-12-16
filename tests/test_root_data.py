@@ -92,8 +92,8 @@ def test_root_data_is_the_same_bytes_for_the_same_input():
 def test_build_root_writes_root_data_whatever_the_date():
     first = build_root(SUMMARIES, date(2026, 3, 2), outcomes=OUTCOMES)
     later = build_root(SUMMARIES, date(2027, 3, 1), outcomes=OUTCOMES)
-    assert first["_data/root.json"] == later["_data/root.json"]
-    doc = json.loads(first["_data/root.json"])
+    assert first["_data/v1/root.json"] == later["_data/v1/root.json"]
+    doc = json.loads(first["_data/v1/root.json"])
     assert doc["counts"] == {"noLine": 0, "stopLinesOnly": 0, "noPlace": 0}
 
 
@@ -163,9 +163,9 @@ def test_build_root_writes_sources_and_redirects_data():
         sources=SOURCE_STATS,
         redirects={"old-a": "a"},
     )
-    assert files["_data/sources.json"] == sources_data(SOURCE_STATS)
-    redirects = json.loads(files["_data/redirects.json"])
+    assert files["_data/v1/sources.json"] == sources_data(SOURCE_STATS)
+    redirects = json.loads(files["_data/v1/redirects.json"])
     assert redirects["aliases"] == {"old-a": {"to": "a", "paths": [""]}}
     bare = build_root(SUMMARIES, date(2026, 3, 2))
-    assert "_data/sources.json" not in bare
-    assert json.loads(bare["_data/redirects.json"])["aliases"] == {}
+    assert "_data/v1/sources.json" not in bare
+    assert json.loads(bare["_data/v1/redirects.json"])["aliases"] == {}

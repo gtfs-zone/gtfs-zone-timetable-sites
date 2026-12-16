@@ -1,4 +1,4 @@
-"""Publish each site's data to `_data/<slug>/` in the bucket.
+"""Publish each site's data to `_data/v<DATA_SCHEMA>/<slug>/` in the bucket.
 
 A site's data is rebuilt only when its skip key changes: the zip's sha256,
 DATA_SCHEMA and the route filter. The sha256 comes from feed-catalog's
@@ -8,9 +8,9 @@ only catalog.json is made again, from the catalog entry, and written when its
 bytes changed. Every upload is of a file whose sha256 differs from the one in
 the stored index.json, and index.json goes last.
 
-Each shard keeps `_data/_shards/<nn>.json`: per site its skip key and source
-headers, or the error of its last try. A site that failed on the same key is
-not tried again until the key changes.
+Each shard keeps `_data/v<DATA_SCHEMA>/_shards/<nn>.json`: per site its skip
+key and source headers, or the error of its last try. A site that failed on
+the same key is not tried again until the key changes.
 """
 
 import hashlib
@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, BinaryIO
 
 from gtfs_zone_timetable_sites.config import UPLOAD_WORKERS, Site
 from gtfs_zone_timetable_sites.data.routes import EmptyFeed
-from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA
+from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA, data_path
 from gtfs_zone_timetable_sites.data.writer import (
     CATALOG,
     INDEX,
@@ -35,7 +35,6 @@ from gtfs_zone_timetable_sites.data.writer import (
 from gtfs_zone_timetable_sites.facts import sniff
 from gtfs_zone_timetable_sites.gtfs.reader import MissingFiles
 from gtfs_zone_timetable_sites.pipeline.publish import (
-    DATA_PREFIX,
     PRUNE_RATIO,
     FeedProblem,
     Store,
@@ -55,7 +54,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-DATA_SHARDS = f"{DATA_PREFIX}_shards/"
+DATA_SHARDS = data_path("_shards/")
 
 
 def data_state_key(shard: int) -> str:
@@ -63,7 +62,7 @@ def data_state_key(shard: int) -> str:
 
 
 def data_prefix(slug: str) -> str:
-    return f"{DATA_PREFIX}{slug}/"
+    return data_path(f"{slug}/")
 
 
 def skip_key(site: Site, sha256: str) -> dict:

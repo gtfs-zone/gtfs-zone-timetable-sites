@@ -60,6 +60,7 @@ from gtfs_zone_timetable_sites.build import (
 )
 from gtfs_zone_timetable_sites.config import ROOT_UPLOAD_WORKERS, UPLOAD_WORKERS, Site
 from gtfs_zone_timetable_sites.data.routes import EmptyFeed
+from gtfs_zone_timetable_sites.data.schema import DATA_ROOT
 from gtfs_zone_timetable_sites.facts import sniff
 from gtfs_zone_timetable_sites.gtfs.reader import MissingFiles
 from gtfs_zone_timetable_sites.pool import isolated, run_all
@@ -83,9 +84,8 @@ CONTENT_FAILED = f"{CONTENT_PREFIX}failed.json"
 LINES_PREFIX = "_lines/"
 # The root globe's tiles, rewritten daily from every site's lines.
 ROUTES = "routes.pmtiles"
-# Each site's data, `_data/<slug>/`, written by the site_data asset (data.py).
-DATA_PREFIX = "_data/"
-# Keys at the root that are state, not pages, and never pruned.
+# Keys at the root that are state, not pages, and never pruned. DATA_ROOT
+# keeps every DATA_SCHEMA's tree, so a bump does not drop the one still read.
 # The sha256 of every root file as last uploaded, by path.
 ROOT_MANIFEST = "_root.json"
 STATE = (
@@ -96,7 +96,7 @@ STATE = (
     LINES_PREFIX,
     ROOT_MANIFEST,
     ROUTES,
-    DATA_PREFIX,
+    DATA_ROOT,
 )
 # Outcomes that are the feed's fault, or that a retry alone with the whole
 # memory cap could not fix; behind sites with these do not hold back the

@@ -35,21 +35,21 @@ uv run timetable-sites build --site columbia-county --zip feed.zip   # use a loc
 uv run timetable-sites serve                                 # serve dist/ on the LAN, port 8000
 uv run timetable-sites sizes                                 # largest built pages, gzip and raw
 uv run timetable-sites routes                                # tile dist/'s site lines into dist/routes.pmtiles (needs tippecanoe)
-uv run timetable-sites data --zip feed.zip                   # a zip's site data into dist/_data/<slug>/
+uv run timetable-sites data --zip feed.zip                   # a zip's site data into dist/_data/v<DATA_SCHEMA>/<slug>/
 uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data with its catalog entry
 ```
 
 ### The new frontend (`web/`)
 
 An Astro project that renders pages from site data (`docs/frontend-rewrite.md`),
-not yet published. It needs Node 22.23.4 or later. It reads `_data/` from
+not yet published. It needs Node 22.23.4 or later. It reads `_data/v<DATA_SCHEMA>/` from
 `web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages,
 `sources.json` for the sources page, `redirects.json` for old slugs' redirect
 pages, and `<slug>/` per site (its fares pages from `fares.json`).
 
 ```bash
 pnpm install
-pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<DATA_SCHEMA>/
 pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload
 pnpm --filter gtfs-zone-timetable-sites-web build            # static pages into web/dist/, assets in _app/
 pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
@@ -196,16 +196,16 @@ whose last zip hash and route filter match a site with a shorter slug is built
 with `index: false`, so search engines see one copy of a feed.
 
 `site_data` writes each shard's site data for the new frontend
-(`docs/frontend-rewrite.md`, `schema/`) to `_data/<slug>/`, beside the page
+(`docs/frontend-rewrite.md`, `schema/`) to `_data/v<DATA_SCHEMA>/<slug>/`, beside the page
 build. A site is parsed again only when its skip key changes: the zip's
 sha256 (from the schedule index, else a conditional download), `DATA_SCHEMA`
 and the route filter. Otherwise only `catalog.json` is made again. Files go
 up only when their sha256 differs from the stored `index.json`'s, which goes
-last. `_data/_shards/<nn>.json` keeps each site's skip key, source headers
+last. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each site's skip key, source headers
 and last error; a site that failed on a stored zip is skipped until the zip
 changes. Its sensor `after_catalog_data` runs by default. The root step also
-writes `_data/root.json`, what the root and country pages list,
-`_data/sources.json` for the sources page and `_data/redirects.json` for
+writes `_data/v<DATA_SCHEMA>/root.json`, what the root and country pages list,
+`sources.json` for the sources page and `redirects.json` for
 the old slugs' redirect pages. Pages from this data are rendered on request
 by a separate page server, not by the pipeline.
 

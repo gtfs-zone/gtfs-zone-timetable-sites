@@ -258,8 +258,8 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
     automation_condition=AutomationCondition.eager(),
 )
 def site_data(context: AssetExecutionContext) -> MaterializeResult:
-    """Write the shard's site data to `_data/<slug>/`, rebuilding only sites
-    whose zip, DATA_SCHEMA or route filter changed (`pipeline/data.py`)."""
+    """Write the shard's site data to `_data/v<DATA_SCHEMA>/<slug>/`, rebuilding
+    only sites whose zip, DATA_SCHEMA or route filter changed (`pipeline/data.py`)."""
     shard = int(context.partition_key)
     bucket = Bucket(BucketSettings.from_env())
     with http_client() as http:
