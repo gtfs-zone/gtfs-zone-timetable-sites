@@ -1,9 +1,14 @@
-// Static output: one directory per page, assets by content hash under _app/.
+// A page server (@astrojs/node, standalone) rendering every page on request
+// from site data; PAGES_OUTPUT=static builds every page into dist/ instead.
+// Assets by content hash under _app/.
 import { rename, rmdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+import node from '@astrojs/node';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+
+const STATIC = process.env.PAGES_OUTPUT === 'static';
 
 // The bucket's error document is /error.html, not a directory page.
 const errorPage = {
@@ -49,10 +54,11 @@ const WEB_COMMON_MESSAGES = /gtfs-zone-web-common\/src\/i18n\/messages\.ts$/;
 
 export default defineConfig({
   site: 'https://sites.gtfs.zone',
-  output: 'static',
+  output: STATIC ? 'static' : 'server',
+  ...(STATIC ? {} : { adapter: node({ mode: 'standalone' }) }),
   trailingSlash: 'always',
   build: { format: 'directory', assets: '_app' },
-  integrations: [errorPage, routeSequenceWarnings],
+  integrations: [...(STATIC ? [errorPage] : []), routeSequenceWarnings],
   vite: {
     plugins: [tailwindcss()],
     build: {

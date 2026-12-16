@@ -1,19 +1,24 @@
 ---
 import FeedPage from '../../../components/FeedPage.astro';
-import { siteData, siteFiles, siteSlugs } from '../../../data';
+import { rootData, siteData, siteFiles, siteSlugs } from '../../../data';
 import { pageSets } from '../../../views/site';
 
-export function getStaticPaths() {
-  return siteSlugs().flatMap((slug) => {
-    const { summary, catalog } = siteFiles(slug);
-    return pageSets(summary, catalog)
-      .slice(1)
-      .map((set) => ({ params: { slug, lang: set.prefix.slice(0, -1) } }));
-  });
+export async function getStaticPaths() {
+  const paths = [];
+  for (const slug of await siteSlugs()) {
+    const files = await siteFiles(slug);
+    if (!files) continue;
+    for (const set of pageSets(files.summary, files.catalog).slice(1)) {
+      paths.push({ params: { slug, lang: set.prefix.slice(0, -1) } });
+    }
+  }
+  return paths;
 }
 
-const site = siteData(Astro.params.slug!);
-const sets = pageSets(site.summary, site.catalog);
-const set = sets.find((s) => s.prefix === `${Astro.params.lang}/`)!;
+const prefix = `${Astro.params.lang}/`;
+const [site, rootDoc] = await Promise.all([siteData(Astro.params.slug!), rootData()]);
+const sets = site ? pageSets(site.summary, site.catalog) : [];
+const set = sets.slice(1).find((s) => s.prefix === prefix);
+if (!site || !set) return new Response(null, { status: 404 });
 ---
-<FeedPage site={site} sets={sets} set={set} />
+<FeedPage site={site} rootDoc={rootDoc} sets={sets} set={set} />
