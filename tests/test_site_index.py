@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from pathlib import Path
 
 from conftest import fixture_zip
@@ -16,10 +17,12 @@ from gtfs_zone_timetable_sites.pipeline.data import (
 from gtfs_zone_timetable_sites.pipeline.index import (
     DATA_CONTENT_INDEX,
     INDEX_MANIFEST,
+    PAGES,
     REDIRECTS,
     ROOT,
     SEARCH,
     SOURCES,
+    behind_sites,
     publish_index,
     regions_key,
 )
@@ -80,7 +83,7 @@ def bucket_with_shard():
     return store
 
 
-def run(store, stats=None):
+def run(store, stats=None, today=date(2026, 12, 1), stubs=()):
     return publish_index(
         store,
         [BUILT, STUB, NEW],
@@ -89,7 +92,9 @@ def run(store, stats=None):
         {"f-0000000001": "s", "f-0000000002": "t", "f-0000000003": "u"},
         stats,
         None,
-    )
+        list(stubs),
+        today,
+    )[0]
 
 
 def test_publish_index_writes_the_site_wide_data():
@@ -147,3 +152,98 @@ def data_files_of(name):
     site = Site(slug="l")
     feed, (_, sha) = read_site(fixture_zip(name), site)
     return data_files(feed, site, sha, [])
+
+
+def run_pages(store, today, stubs=()):
+    return publish_index(
+        store,
+        [BUILT, STUB, NEW],
+        {},
+        CATALOG,
+        {},
+        None,
+        None,
+        list(stubs),
+        today,
+    )[1]
+
+
+def pages_of(store):
+    doc = json.loads(store.get(PAGES))
+    VALIDATOR.validate(doc)
+    return {page["paths"][0][1]: page for page in doc["pages"]}
+
+
+def test_pages_lists_every_indexable_page_with_its_languages():
+    store = bucket_with_shard()
+    down = Site(
+        slug="v",
+        feed="f-0000000004",
+        catalog=FEED.model_copy(
+            update={
+                "feed_id": "f-0000000004",
+                "state": "down",
+                "since": "2026-01-02T03:04:05Z",
+            }
+        ),
+    )
+    hidden = Site(slug="w", catalog=FEED, index=False)
+    state = json.loads(store.get(data_state_key(0)))
+    state |= {"v": {"stub": "y"}, "w": {"stub": "z"}}
+    store.put(data_state_key(0), json.dumps(state).encode())
+    run_pages(store, date(2026, 12, 1), [down, hidden])
+    pages = pages_of(store)
+    # u has no data yet, w is not indexed, sources and redirects never are.
+    assert sorted(pages) == ["", "countries/us/", "s/", "t/", "v/"]
+    assert pages[""]["paths"][0] == ["en", ""]
+    assert ["de", "lang/de/"] in pages[""]["paths"]
+    assert pages["s/"] == {"paths": [["en", "s/"]], "lastmod": "2026-12-01"}
+    assert pages["v/"]["downSince"] == "2026-01-02"
+    assert "downSince" not in pages["t/"]
+
+
+def test_pages_keep_their_lastmod_until_their_data_changes():
+    store = bucket_with_shard()
+    assert run_pages(store, date(2026, 12, 1)) == []
+    assert run_pages(store, date(2026, 12, 2)) == []
+    assert {p["lastmod"] for p in pages_of(store).values()} == {"2026-12-01"}
+    state = json.loads(store.get(data_state_key(0)))
+    store.put(
+        data_state_key(0),
+        json.dumps(state | {"t": {"stub": "changed"}}).encode(),
+    )
+    assert run_pages(store, date(2026, 12, 3)) == ["t/"]
+    pages = pages_of(store)
+    assert pages["t/"]["lastmod"] == "2026-12-03"
+    assert pages["s/"]["lastmod"] == "2026-12-01"
+
+
+def test_pages_list_fares_pages_in_every_language_without_a_fares_error():
+    store = FakeStore()
+    site = Site(slug="l", feed="f-0000000001", catalog=FEED, url="https://x/g.zip")
+    files = data_files_of("languages")
+    facts = root_facts(json.loads(files["summary.json"]), True)
+    entry = {"root": facts, "hash": "h", "content": {}}
+    store.put(data_state_key(0), json.dumps({"l": entry}).encode())
+    publish_index(store, [site], {}, None, {}, None, None, [], date(2026, 12, 1))
+    pages = pages_of(store)
+    assert pages["l/"]["paths"][0] == ["fr", "l/"]
+    assert ["en", "l/en/"] in pages["l/"]["paths"]
+    assert ["en", "l/en/fares/"] in pages["l/fares/"]["paths"]
+    entry["content"] = {"faresError": "bad"}
+    store.put(data_state_key(0), json.dumps({"l": entry}).encode())
+    publish_index(store, [site], {}, None, {}, None, None, [], date(2026, 12, 1))
+    assert "l/fares/" not in pages_of(store)
+
+
+def test_behind_sites_are_those_not_made_in_the_last_day():
+    today = date(2026, 12, 2)
+    contents = {
+        "a": {"outcome": "ok", "checked": "2026-12-01"},
+        "b": {"outcome": "ok", "checked": "2026-11-20"},
+        "c": {"outcome": "http_error", "checked": "2026-12-02"},
+        "d": {"outcome": "not_zip", "checked": "2026-12-02"},
+    }
+    behind, bad = behind_sites(contents, {"a", "b", "c", "d", "e"}, today)
+    assert behind == {"b", "c", "d", "e"}
+    assert bad == {"d"}
