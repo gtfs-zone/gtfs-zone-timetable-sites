@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@astrojs/node": "11.1.15",
     "@leeoniya/ufuzzy": "1.0.19",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "22.20.8",

@@ -1,13 +1,14 @@
 ---
 import FeedPage from '../../components/FeedPage.astro';
-import { siteData, siteSlugs } from '../../data';
+import { rootData, siteData, siteSlugs } from '../../data';
 import { pageSets } from '../../views/site';
 
-export function getStaticPaths() {
-  return siteSlugs().map((slug) => ({ params: { slug } }));
+export async function getStaticPaths() {
+  return (await siteSlugs()).map((slug) => ({ params: { slug } }));
 }
 
-const site = siteData(Astro.params.slug!);
+const [site, rootDoc] = await Promise.all([siteData(Astro.params.slug!), rootData()]);
+if (!site) return new Response(null, { status: 404 });
 const sets = pageSets(site.summary, site.catalog);
 ---
-<FeedPage site={site} sets={sets} set={sets[0]} />
+<FeedPage site={site} rootDoc={rootDoc} sets={sets} set={sets[0]} />

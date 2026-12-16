@@ -18,7 +18,7 @@ interface Props {
 const { locale } = Astro.props;
 const page = text(locale);
 const { t } = page;
-const data = rootData();
+const data = await rootData();
 const path = ROOT_PATHS[locale];
 const root = upToRoot(path);
 const countries = data.countries
