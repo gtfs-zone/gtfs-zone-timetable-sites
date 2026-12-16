@@ -1,0 +1,15 @@
+---
+// The islands' strings in the page's language, as JSON islands/text.ts reads;
+// a page may hold several.
+import { islandText, type UiLocale } from '../i18n';
+
+interface Props {
+  locale: UiLocale;
+  keys: readonly string[];
+  plurals?: readonly string[];
+}
+
+const { locale, keys, plurals = [] } = Astro.props;
+const json = JSON.stringify(islandText(locale, keys, plurals)).replace(/</g, '\\u003c');
+---
+<script type="application/json" data-island-text set:html={json} />

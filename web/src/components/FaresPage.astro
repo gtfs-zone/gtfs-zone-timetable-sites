@@ -1,0 +1,73 @@
+---
+// A site's fares page in one page set: a section per network or agency, the
+// transfer rules, or why the feed's fares could not be read.
+import { text } from '../i18n';
+import Base from '../layouts/Base.astro';
+import { BASE_URL, ROOT_TITLE, upToRoot } from '../paths';
+import type { SiteFiles } from '../data';
+import { dataSource, type PageSet, placeLabel, siteAlternates, siteTitle, withLocality } from '../views/site';
+import { faresPage } from '../views/fares';
+import SiteFooter from './SiteFooter.astro';
+
+interface Props {
+  slug: string;
+  files: SiteFiles;
+  sets: PageSet[];
+  set: PageSet;
+}
+
+const { slug, files, sets, set } = Astro.props;
+const { summary, catalog } = files;
+const page = text(set.locale);
+const { t } = page;
+const content = faresPage(page, files, set.lang)!;
+const title = siteTitle(page, summary, catalog, set.lang);
+const place = placeLabel(summary, title, catalog.site.locality);
+const sitePlace = place ? `${title}, ${place}` : title;
+const path = `${slug}/${set.prefix}fares/`;
+const root = upToRoot(path);
+const siteRoot = `${root}${slug}/`;
+const url = `${BASE_URL}/${path}`;
+---
+<Base
+  text={page}
+  title={t('fares.title', { site: sitePlace })}
+  description={t('fares.description', { site: sitePlace })}
+  canonical={url}
+  languages={siteAlternates(slug, sets, 'fares/', siteRoot, set.lang)}
+  trail={[
+    { name: ROOT_TITLE, path: '' },
+    { name: withLocality(title, catalog.site.locality), path: `${slug}/${set.prefix}` },
+    { name: t('fares.heading'), path },
+  ]}
+  noindex={content.noindex}
+  siteTitle={title}
+  home="../"
+  lang={set.lang}
+>
+<h1 class="text-3xl font-bold">{t('fares.heading')}</h1>
+{content.error && <p>{t('fares.unreadable', { error: content.error })}</p>}
+{content.sections.map((section) => (
+<section class="card bg-base-100 shadow-sm">
+<div class="card-body gap-2 p-4">
+{section.heading && <h2 class="card-title">{section.heading}</h2>}
+<ul class="list-inside list-disc">
+{section.lines.map((line) => <li>{line}</li>)}
+</ul>
+</div>
+</section>
+))}
+{content.transfers.length > 0 && (
+<section class="card bg-base-100 shadow-sm">
+<div class="card-body gap-2 p-4">
+<h2 class="card-title">{t('fares.transfers')}</h2>
+<ul class="list-inside list-disc">
+{content.transfers.map((line) => <li>{line}</li>)}
+</ul>
+</div>
+</section>
+)}
+<Fragment slot="footer">
+<SiteFooter text={page} source={dataSource(summary, catalog, set.lang)} root={root} />
+</Fragment>
+</Base>

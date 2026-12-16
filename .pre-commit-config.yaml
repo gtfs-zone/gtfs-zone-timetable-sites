@@ -24,6 +24,13 @@ repos:
         files: ^(src/js/.*\.ts|package\.json|tsconfig\.json)$
         pass_filenames: false
         stages: [pre-commit]
+      - id: web
+        name: check web
+        entry: pnpm --filter gtfs-zone-timetable-sites-web run check
+        language: system
+        files: ^(web/|schema/site-data\.ts$|pnpm-lock\.yaml$)
+        pass_filenames: false
+        stages: [pre-commit]
       - id: check
         name: check
         entry: scripts/check.sh

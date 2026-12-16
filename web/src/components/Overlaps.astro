@@ -1,0 +1,59 @@
+---
+// Other catalog feeds listing this feed's agencies: the hatnote at the top
+// (`part="hatnote"`) or the section per agency. A row's expired, expiring or
+// stale status is set in the browser by status.ts.
+import { escapeHtml, Html, type Text } from '../i18n';
+import type { OverlapLink } from '../../../schema/site-data';
+import type { OverlapsView } from '../views/catalog';
+import FeedRow from './FeedRow.astro';
+
+interface Props {
+  text: Text;
+  overlaps: OverlapsView;
+  part: 'hatnote' | 'section';
+  /** `../` up to the bucket root. */
+  root: string;
+}
+
+const { text, overlaps, part, root } = Astro.props;
+const { t } = text;
+const links = (list: OverlapLink[]) =>
+  new Html(
+    list
+      .map((link) => {
+        const name = link.slug ? `<a class="link" href="${escapeHtml(`${root}${link.slug}/`)}">${escapeHtml(link.name)}</a>` : escapeHtml(link.name);
+        return link.place ? `${name} (${escapeHtml(link.place)})` : name;
+      })
+      .join(', '),
+  );
+---
+{part === 'hatnote' ? (
+<div class="space-y-1 border-l-4 border-base-300 pl-3 text-base-content/80">
+{overlaps.partOf.length > 0 && <p set:html={text.tHtml('overlap.part_of', { feeds: links(overlaps.partOf) })} />}
+{overlaps.holds.length > 0 && <p set:html={text.tHtml('overlap.holds', { feeds: links(overlaps.holds) })} />}
+{overlaps.sharesText && <p><a class="link" href="#overlaps">{overlaps.sharesText}</a></p>}
+</div>
+) : (
+<section class="card bg-base-100 shadow-sm" id="overlaps">
+<div class="card-body space-y-3 p-4">
+<h2 class="card-title">{t('overlap.heading')}</h2>
+<p class="text-sm text-base-content/70">{t('overlap.intro')}</p>
+{overlaps.groups.map((group) => (
+<div class="scroll-mt-4 space-y-2" id={group.anchor}>
+<p><span class="font-semibold">{group.agency.name}</span>
+{group.agency.url && <Fragment><br><a class="link" href={group.agency.url} target="_blank" rel="noopener">{t('index.website')}</a></Fragment>}
+{group.agency.phone && <Fragment><br><a class="link" href={`tel:${group.agency.phone.replace(/ /g, '')}`}>{group.agency.phone}</a></Fragment>}
+</p>
+<ul class="list rounded-box bg-base-200/40">
+{group.rows.map((row) => (
+<li>
+<FeedRow text={text} site={row.site} title={row.site.title} href={`${root}${row.site.slug}/`} />
+<ul class="px-4 pb-2 text-sm">{row.lines.map((line) => <li>{line}</li>)}</ul>
+</li>
+))}
+</ul>
+</div>
+))}
+</div>
+</section>
+)}

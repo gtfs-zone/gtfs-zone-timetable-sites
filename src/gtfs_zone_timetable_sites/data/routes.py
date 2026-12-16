@@ -125,7 +125,7 @@ class RouteGroup(NamedTuple):
 
     key: str
     route_ids: list[str]
-    # Every trip of the group, sorted.
+    # Every trip of the group, in trips.txt order.
     trip_ids: list[str]
     # Agency name added to the name when another agency's route shares it.
     label: str
@@ -150,7 +150,7 @@ def route_groups(feed: Feed, reserved: Iterable[str] = ()) -> list[RouteGroup]:
         RouteGroup(
             key=slugs[head.route_id],
             route_ids=members[head.route_id],
-            trip_ids=sorted(trips[head.route_id]),
+            trip_ids=trips[head.route_id],
             label=labels.get(head.route_id, ""),
         )
         for head in heads

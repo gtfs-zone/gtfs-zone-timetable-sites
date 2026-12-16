@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "paths": {
+      "gtfs-zone-web-common/*": ["./node_modules/gtfs-zone-web-common/src/*"]
+    }
+  },
+  "include": [".astro/types.d.ts", "src", "scripts", "tests", "../schema"],
+  "exclude": ["dist"]
+}

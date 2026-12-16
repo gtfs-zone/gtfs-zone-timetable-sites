@@ -217,7 +217,7 @@ def resolve_sites(
     """Every configured site plus every catalog feed the filter takes, the
     updated {feed id: slug} map and the updated {old slug: feed id} aliases. A
     catalog feed's options are the defaults with its country's options over
-    them, and not indexed outside `index_countries`; a `sites:` entry for it
+    them; a `sites:` entry for it
     sets its options instead and, when given, its slug, which renames a pinned
     feed and keeps its old slug as an alias. A pinned feed feeds.json lists as
     `moved` into a listed feed with no slug hands that feed its slug (the
@@ -285,12 +285,9 @@ def resolve_sites(
         slug = entry.slug or slugs[entry.feed]
         sites.append(entry.resolve(slug, feeds.get(entry.feed)))
     defaults = config.defaults.model_dump()
-    index_countries = config.catalog.index_countries if config.catalog else ()
     for feed in auto:
         slug = slugs[feed.feed_id]
         options = defaults | country_options(feed)
-        if index_countries and feed.country_code not in index_countries:
-            options["index"] = False
         sites.append(Site(**options, slug=slug, feed=feed.feed_id, catalog=feed))
     # A site whose feed name another site shares is told apart by its town.
     shared = shared_names([site.catalog for site in sites if site.catalog])
@@ -314,21 +311,17 @@ def feed_sites(
     config: Config, feeds_doc: dict[str, Any], slugs: dict[str, str], sites: list[Site]
 ) -> list[Site]:
     """A site for each catalog feed with a slug and no site in `sites`, to
-    publish its feed page only: the defaults with its country's options, not
-    indexed outside `index_countries`."""
+    publish its feed page only: the defaults with its country's options."""
     feeds = parse_feeds(feeds_doc)
     built = {site.feed for site in sites if site.feed}
     taken = {site.slug for site in sites}
     defaults = config.defaults.model_dump()
-    index_countries = config.catalog.index_countries if config.catalog else ()
     pages = []
     for feed_id, slug in sorted(slugs.items(), key=lambda item: item[1]):
         feed = feeds.get(feed_id)
         if feed is None or feed_id in built or slug in taken:
             continue
         options = defaults | country_options(feed)
-        if index_countries and feed.country_code not in index_countries:
-            options["index"] = False
         pages.append(Site(**options, slug=slug, feed=feed_id, catalog=feed))
     return with_overlaps(pages, feeds, slugs)
 

@@ -1,0 +1,11 @@
+---
+import FaresPage from '../../../components/FaresPage.astro';
+import { faresPages } from '../../../views/fares-paths';
+
+export function getStaticPaths() {
+  return faresPages()
+    .filter(({ set }) => !set.prefix)
+    .map((props) => ({ params: { slug: props.slug }, props }));
+}
+---
+<FaresPage {...Astro.props} />

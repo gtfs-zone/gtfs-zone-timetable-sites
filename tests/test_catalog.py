@@ -297,44 +297,26 @@ sites: [{feed: f-0000000003, time_format: 12h, locale: fr-FR}]
     }
 
 
-def test_resolve_sites_indexes_only_index_countries():
-    config = load_config(
-        "catalog: {index_countries: [US]}\nsites: [{feed: f-0000000003}]"
-    )
+def test_catalog_sites_and_feed_pages_of_every_country_are_indexed():
+    config = load_config("catalog: {}\nsites: [{feed: f-0000000003, index: false}]")
     doc = {
         "feeds": [
             feed("f-0000000001", "Here", country_code="US"),
             feed("f-0000000002", "Paris", country_code="FR"),
             feed("f-0000000003", "Lyon", country_code="FR"),
+            feed("f-0000000004", "Tokyo", country_code="JP"),
         ]
     }
-    sites, _, _ = resolve_sites(config, doc, {})
+    doc["feeds"][3]["roleState"] = {"scheduled": "down"}
+    sites, slugs, _ = resolve_sites(config, doc, {})
     # A listed feed keeps its own option.
     assert {site.slug: site.index for site in sites} == {
-        "lyon": True,
+        "lyon": False,
         "here": True,
-        "paris": False,
+        "paris": True,
     }
-
-
-def test_feed_sites_index_only_index_countries():
-    config = load_config("catalog: {index_countries: [US]}")
-    doc = {
-        "feeds": [
-            feed("f-0000000001", "Here", roleState={"scheduled": "down"}),
-            feed("f-0000000002", "Paris", country_code="FR", staticBytes=None),
-            feed("f-0000000003", "Lyon", roleState={}),
-        ]
-    }
-    doc["feeds"][1]["roleState"] = {"scheduled": "down"}
-    sites, slugs, _ = resolve_sites(config, doc, {})
-    assert sites == []
     pages = feed_sites(config, doc, slugs, sites)
-    assert {page.slug: page.index for page in pages} == {
-        "here": True,
-        "lyon": True,
-        "paris": False,
-    }
+    assert {page.slug: page.index for page in pages} == {"tokyo": True}
 
 
 def test_with_rows_attaches_member_rows_and_checks():
