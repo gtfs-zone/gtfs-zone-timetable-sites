@@ -66,6 +66,7 @@ from gtfs_zone_timetable_sites.gtfs.reader import (
     FaresError,
     Feed,
     Route,
+    Trip,
     ZipSource,
     open_zip,
     read_feed,
@@ -203,16 +204,19 @@ def site_timetables(feed: Feed, site: Site, today: date) -> list[RouteTables]:
     start = horizon_start(feed, today, services)
     days = site.horizon_days
     blocks = Blocks(feed, services)
-    trips_by_route: dict[str, list[str]] = {}
+    trips_by_route: dict[str, list[Trip]] = {}
     for trip in feed.trips.values():
-        trips_by_route.setdefault(trip.route_id, []).append(trip.trip_id)
+        trips_by_route.setdefault(trip.route_id, []).append(trip)
     result = []
     for route in sorted(feed.routes.values(), key=route_order):
-        trip_ids = trips_by_route.get(route.route_id, [])
+        trips = trips_by_route.get(route.route_id, [])
+        trip_ids = [trip.trip_id for trip in trips]
         service_ids = feed.route_services.get(route.route_id, ())
         for window in route_windows(services, service_ids, start, days):
             types = day_types(feed, trip_ids, window.start, days, services)
-            tables = route_timetables(feed, route.route_id, types, blocks)
+            tables = route_timetables(
+                feed, route.route_id, types, blocks, route_trips=trips
+            )
             if tables:
                 result.append(
                     RouteTables(route, tables, window.state, window.state_date)

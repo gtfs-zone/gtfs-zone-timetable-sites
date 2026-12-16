@@ -9,7 +9,9 @@ def make_zip(files: dict[str, str]) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         for name, body in files.items():
-            archive.writestr(name, body)
+            # A fixed timestamp, so the same files give the same zip bytes
+            # (and sha256) whenever they are zipped.
+            archive.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), body)
     return buffer.getvalue()
 
 

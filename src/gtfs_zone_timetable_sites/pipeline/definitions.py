@@ -20,6 +20,7 @@ page build; its sensor starts stopped.
 import functools
 import os
 import tempfile
+import time
 from collections import Counter
 from datetime import date
 from importlib.metadata import version
@@ -92,6 +93,9 @@ VERSION = version("gtfs-zone-timetable-sites")
 WORKERS = int(os.environ.get("TIMETABLE_SITES_WORKERS", "4"))
 # Address space per worker; a feed that needs more fails alone.
 WORKER_MEMORY = int(os.environ.get("TIMETABLE_SITES_WORKER_MEMORY", "2500000000"))
+# Seconds per site in the shared workers; a feed that takes longer is killed
+# and fails alone.
+WORKER_TIMEOUT = float(os.environ.get("TIMETABLE_SITES_WORKER_TIMEOUT", "900"))
 # The share of sites that may be behind today while still pushing the heartbeat.
 BEHIND_RATIO = 0.05
 
@@ -175,6 +179,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             WORKERS,
             WORKER_MEMORY,
             pages,
+            WORKER_TIMEOUT,
         )
         for slug, error in sorted(failures.items()):
             context.log.warning("%s: %s", slug, error)
@@ -184,6 +189,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
         # After the root, which serves the IndexNow key file.
         site_slugs = {site.slug for site in sites}
         live = site_slugs | {page.slug for page in all_pages}
+        root_start = time.monotonic()
         contents = read_contents(bucket)
         behind = publish_root(
             bucket,
@@ -198,6 +204,7 @@ def site_pages(context: AssetExecutionContext) -> MaterializeResult:
             slugs,
             http.get(SOURCE_STATS_URL).raise_for_status().json(),
         )
+        context.log.info("root rewritten in %.0f s", time.monotonic() - root_start)
         indexnow.ping(
             http,
             [
@@ -261,7 +268,7 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
         stored=stored,
     )
     results, failures, skipped = run_data_shard(
-        bucket, shard, mine, publish, stored, WORKERS, WORKER_MEMORY
+        bucket, shard, mine, publish, stored, WORKERS, WORKER_MEMORY, WORKER_TIMEOUT
     )
     return MaterializeResult(
         metadata={

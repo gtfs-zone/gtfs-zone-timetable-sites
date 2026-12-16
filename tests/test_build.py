@@ -1585,3 +1585,42 @@ def test_index_feed_card_gives_the_zips_sha256():
     site = Site(slug="test", feed=feed.feed_id, catalog=feed)
     home = build_site(body, site, MONDAY)["index.html"].decode()
     assert hashlib.sha256(body).hexdigest() in home
+
+
+def test_many_routes_search_only_their_own_trips(monkeypatch):
+    """A route and a calendar per train, as some rail feeds publish them."""
+    n = 300
+    files = fixture_files("branching")
+    files["calendar.txt"] = (
+        "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+        + "".join(f"S{i},1,1,1,1,1,0,0,20260101,20261231\n" for i in range(n))
+    )
+    files["routes.txt"] = (
+        "route_id,route_short_name,route_long_name,route_type\n"
+        + "".join(f"R{i},{i},Train {i},2\n" for i in range(n))
+    )
+    files["trips.txt"] = (
+        "route_id,service_id,trip_id,trip_headsign,direction_id\n"
+        + "".join(f"R{i},S{i},T{i},North,0\n" for i in range(n))
+    )
+    files["stop_times.txt"] = (
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+        + "".join(
+            f"T{i},09:00:00,09:00:00,A,1\nT{i},09:10:00,09:10:00,B,2\n"
+            for i in range(n)
+        )
+    )
+    searched = []
+    route_timetables = build_module.route_timetables
+
+    def counting(feed, route_id, types, blocks=None, route_trips=None):
+        searched.append(len(route_trips))
+        return route_timetables(feed, route_id, types, blocks, route_trips)
+
+    monkeypatch.setattr(build_module, "route_timetables", counting)
+    feed = read_feed(make_zip(files))
+    site = Site(slug="test", url="https://example.org/g.zip")
+    timetables = site_timetables(feed, site, MONDAY)
+    assert len(timetables) == n
+    assert all(len(rt.tables) == 1 for rt in timetables)
+    assert searched == [1] * n
