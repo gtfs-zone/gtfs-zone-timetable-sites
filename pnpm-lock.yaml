@@ -21,8 +21,8 @@ importers:
         specifier: 0.25.12
         version: 0.25.12
       gtfs-zone-web-common:
-        specifier: github:gtfs-zone/gtfs-zone-web-common#v10.1.0
-        version: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/1f5cfd5b7a92be27c8aa39a2b170894e79f5c3be(@leeoniya/ufuzzy@1.0.19)(@maplibre/geojson-vt@6.3.3)(@maplibre/vt-pbf@4.3.3)(maplibre-gl@6.16.0)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7)
+        specifier: github:gtfs-zone/gtfs-zone-web-common#v13.0.0
+        version: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/00fd2b1956d2608a1ee423dcb6198be549c124e2(@leeoniya/ufuzzy@1.0.19)(@maplibre/geojson-vt@6.3.3)(@maplibre/vt-pbf@4.3.3)(maplibre-gl@6.16.0)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7)
       maplibre-gl:
         specifier: 6.16.0
         version: 6.16.0
@@ -1398,9 +1398,9 @@ packages:
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
-  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/1f5cfd5b7a92be27c8aa39a2b170894e79f5c3be:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/1f5cfd5b7a92be27c8aa39a2b170894e79f5c3be}
-    version: 10.1.0
+  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/00fd2b1956d2608a1ee423dcb6198be549c124e2:
+    resolution: {gitHosted: true, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/00fd2b1956d2608a1ee423dcb6198be549c124e2}
+    version: 13.0.0
     peerDependencies:
       '@argos-ci/playwright': '*'
       '@leeoniya/ufuzzy': '*'
@@ -3482,7 +3482,7 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
-  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/1f5cfd5b7a92be27c8aa39a2b170894e79f5c3be(@leeoniya/ufuzzy@1.0.19)(@maplibre/geojson-vt@6.3.3)(@maplibre/vt-pbf@4.3.3)(maplibre-gl@6.16.0)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7):
+  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/00fd2b1956d2608a1ee423dcb6198be549c124e2(@leeoniya/ufuzzy@1.0.19)(@maplibre/geojson-vt@6.3.3)(@maplibre/vt-pbf@4.3.3)(maplibre-gl@6.16.0)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7):
     dependencies:
       '@leeoniya/ufuzzy': 1.0.19
       '@maplibre/geojson-vt': 6.3.3
