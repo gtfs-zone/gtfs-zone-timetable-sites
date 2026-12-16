@@ -711,7 +711,7 @@ msgstr "TLSエラー"
 msgid "check.error_relative"
 msgstr "完全なURLではありません"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "リクエストに失敗"
 
 msgid "check.redirect"
@@ -1289,3 +1289,73 @@ msgid "sources.accounted_tip"
 msgid_plural "sources.accounted_tip"
 msgstr[0] "{total}件中{count}件（{share}）"
 
+# Feed page
+msgid "page.title"
+msgstr "{site}の時刻表とGTFS"
+
+msgid "page.title_place"
+msgstr "{site}の時刻表とGTFS - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "{place}の{site}の{modes}{n}路線の時刻表：各路線の運行日、始発と終発、停留所、GTFSフィード。"
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "{site}の{modes}{n}路線の時刻表：各路線の運行日、始発と終発、停留所、GTFSフィード。"
+
+msgid "page.h1_sub"
+msgstr "{place}の時刻表"
+
+msgid "page.h1_sub_noplace"
+msgstr "時刻表"
+
+msgid "page.facts_routes"
+msgstr "このフィードには{place}の{routes}があります。"
+
+msgid "page.facts_routes_noplace"
+msgstr "このフィードには{routes}があります。"
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{mode}{n}路線"
+
+msgid "page.facts_agency"
+msgstr "運行事業者は{agency}です。"
+
+msgid "page.facts_agencies"
+msgstr "運行事業者は{agencies}です。"
+
+msgid "page.facts_service"
+msgstr "フィードの時刻表は{start}から{end}までです。"
+
+msgid "page.facts_gtfs"
+msgstr "GTFSフィードには{routes}路線、{stops}停留所、{trips}便があります。"
+
+msgid "page.day_line"
+msgstr "{day}：{trips}。始発{first}、終発{last}。"
+
+msgid "page.day_line_single"
+msgstr "{day}：1便のみ、{first}発。"
+
+msgid "page.other_dates"
+msgstr "その他の運行日：{days}。"
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n}停留所"
+
+msgid "page.open_timetable"
+msgstr "時刻表"
+
+msgid "page.open_timetable_label"
+msgstr "{route}の時刻表を開く"
+
+msgid "page.download_since"
+msgstr "{date}から{outcome}"
+
+msgid "page.generated"
+msgstr "事業者のGTFSフィードから生成しました。ご利用前に事業者にご確認ください。"
+
+msgid "page.generated_catalog"
+msgstr "gtfs.zoneのフィードカタログと毎日の確認から生成しました。"

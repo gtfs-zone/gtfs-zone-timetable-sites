@@ -739,7 +739,7 @@ msgstr "error TLS"
 msgid "check.error_relative"
 msgstr "dirección incompleta"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "fallo de la solicitud"
 
 msgid "check.redirect"
@@ -1352,3 +1352,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count} de {total} entrada ({share})"
 msgstr[1] "{count} de {total} entradas ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "Horarios y GTFS de {site}"
+
+msgid "page.title_place"
+msgstr "Horarios y GTFS de {site} - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "Horarios de {site} para {n} línea ({modes}) en {place}: cuándo circula cada línea, su primer y último viaje, sus paradas y el feed GTFS."
+msgstr[1] "Horarios de {site} para {n} líneas ({modes}) en {place}: cuándo circula cada línea, su primer y último viaje, sus paradas y el feed GTFS."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "Horarios de {site} para {n} línea ({modes}): cuándo circula cada línea, su primer y último viaje, sus paradas y el feed GTFS."
+msgstr[1] "Horarios de {site} para {n} líneas ({modes}): cuándo circula cada línea, su primer y último viaje, sus paradas y el feed GTFS."
+
+msgid "page.h1_sub"
+msgstr "Horarios en {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Horarios"
+
+msgid "page.facts_routes"
+msgstr "El feed tiene {routes} en {place}."
+
+msgid "page.facts_routes_noplace"
+msgstr "El feed tiene {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} línea de {mode}"
+msgstr[1] "{n} líneas de {mode}"
+
+msgid "page.facts_agency"
+msgstr "Las opera {agency}."
+
+msgid "page.facts_agencies"
+msgstr "Las operan {agencies}."
+
+msgid "page.facts_service"
+msgstr "Los horarios del feed van del {start} al {end}."
+
+msgid "page.facts_gtfs"
+msgstr "El feed GTFS tiene {routes} líneas, {stops} paradas y {trips} viajes."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. Primer viaje a las {first}, último a las {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: un solo viaje, a las {first}."
+
+msgid "page.other_dates"
+msgstr "También circula en otras fechas: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} parada"
+msgstr[1] "{n} paradas"
+
+msgid "page.open_timetable"
+msgstr "Horario"
+
+msgid "page.open_timetable_label"
+msgstr "Abrir el horario de {route}"
+
+msgid "page.download_since"
+msgstr "{outcome} desde el {date}"
+
+msgid "page.generated"
+msgstr "Generado a partir del feed GTFS del operador. Consulte con el operador antes de viajar."
+
+msgid "page.generated_catalog"
+msgstr "Generado a partir del catálogo de feeds de gtfs.zone y sus comprobaciones diarias."

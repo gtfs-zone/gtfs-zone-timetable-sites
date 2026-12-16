@@ -1,0 +1,48 @@
+---
+// A site as a list row: status dot, title, source, routes and dates, or why it
+// is unavailable. A date-dependent status (expired, expiring, stale) is set
+// in the browser by status.ts from data-end and data-outcome.
+import type { RootSite } from '../../../schema/site-data';
+import { dateRange, type Text } from '../i18n';
+
+interface Props {
+  text: Text;
+  site: RootSite;
+  title: string;
+  href: string;
+}
+
+const { text, site, title, href } = Astro.props;
+const { t } = text;
+
+function reason(): string {
+  const { outcome, detail } = site;
+  if (!outcome) return t('reason.not_built');
+  if (outcome === 'ok') return t('reason.no_routes');
+  if (outcome === 'http_error' && detail) return t('reason.http_error_detail', { detail });
+  const own = ['http_error', 'not_zip', 'missing_files', 'parse_error', 'empty', 'timeout', 'memory'];
+  return t(own.includes(outcome) ? (`reason.${outcome}` as Parameters<typeof t>[0]) : 'reason.error');
+}
+
+const linked = site.available || site.built;
+const Tag = linked ? 'a' : 'div';
+const dates = dateRange(text, site.service?.start, site.service?.end);
+---
+<Tag
+  class:list={['feed-row flex min-h-11 items-center gap-3 rounded-box px-4 py-2', { 'hover:bg-base-200': linked, 'opacity-70': !site.available }]}
+  href={linked ? href : undefined}
+  data-end={site.available ? site.service?.end : undefined}
+  data-outcome={site.available ? site.outcome : undefined}
+>
+{site.available ? (
+<span class="status-dot size-3 shrink-0 rounded-full bg-base-content/20"><span class="sr-only"></span></span>
+) : (
+<span class="size-3 shrink-0 rounded-full bg-base-300" title={t('status.unavailable')}><span class="sr-only">{t('status.unavailable')}</span></span>
+)}
+<span class="flex min-w-0 flex-1 flex-col">
+<span class="font-semibold">{title}</span>
+{site.source && <span class="break-all text-sm text-base-content/70">{site.source}</span>}
+<span class="text-sm text-base-content/70">{site.available ? t('country.routes', { count: site.routes }) + (dates ? `, ${dates}` : '') : reason()}</span>
+</span>
+{site.available ? <span class="status-badge badge badge-sm shrink-0" hidden></span> : <span class="badge badge-sm badge-ghost shrink-0">{t('status.unavailable')}</span>}
+</Tag>

@@ -39,6 +39,25 @@ uv run timetable-sites data --zip feed.zip                   # a zip's site data
 uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data with its catalog entry
 ```
 
+### The new frontend (`web/`)
+
+An Astro project that renders pages from site data (`docs/frontend-rewrite.md`),
+not yet published. It needs Node 22.23.4 or later. It reads `_data/` from
+`web/.data/` (or `DATA_DIR`): `root.json` for the root and country pages,
+`sources.json` for the sources page, `redirects.json` for old slugs' redirect
+pages, and `<slug>/` per site (its fares pages from `fares.json`).
+
+```bash
+pnpm install
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/
+pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload
+pnpm --filter gtfs-zone-timetable-sites-web build            # static pages into web/dist/, assets in _app/
+pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
+```
+
+`web/src/i18n/catalog.<lang>.ts` are made from the `.po` catalogs by
+`uv run python scripts/po_to_ts.py`; rerun it after a `.po` change.
+
 ### Page text
 
 UI strings are gettext catalogs, one per language, in
@@ -70,9 +89,7 @@ are kept there too.
 `catalog` makes a site of every feed in `data.gtfs.zone/feeds.json` whose
 schedule is up and that passes `countries` (ISO codes, empty for all),
 `exclude_countries`, `require_country` (skip feeds without a country code),
-`max_bytes` (zip size) and `exclude` (feed ids). `index_countries` (ISO codes,
-empty for all) sets `index: false` on the feeds of every other country, so
-search engines are given the catalog a few countries at a time. Its slug comes from the feed
+`max_bytes` (zip size) and `exclude` (feed ids). Its slug comes from the feed
 name, romanized (Hepburn for Japanese, `anyascii` for other scripts), with the
 feed's subtitle, municipality or subdivision added when several feeds share the
 name. It is pinned in the bucket's `slugs.json`, so it never changes or goes to
@@ -180,7 +197,10 @@ and the route filter. Otherwise only `catalog.json` is made again. Files go
 up only when their sha256 differs from the stored `index.json`'s, which goes
 last. `_data/_shards/<nn>.json` keeps each site's skip key, source headers
 and last error; a site that failed on a stored zip is skipped until the zip
-changes. Its sensor `after_catalog_data` starts stopped.
+changes. Its sensor `after_catalog_data` starts stopped. The root step also
+writes `_data/root.json`, what the root and country pages list,
+`_data/sources.json` for the sources page and `_data/redirects.json` for
+the old slugs' redirect pages.
 
 ```bash
 uv sync --extra pipeline

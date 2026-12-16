@@ -76,11 +76,16 @@ def v2_fares(
     if not legs:
         return None
     whole = stop_ids is None
+    # stop_areas.txt by stop: its areas in file order.
+    stop_areas: dict[str, list[str]] = {}
+    for area, area_stops in fares.stop_areas.items():
+        for stop in area_stops:
+            stop_areas.setdefault(stop, []).append(area)
     products = {leg.fare_product_id for leg in legs} - {""}
     if whole:
         products |= {rule.fare_product_id for rule in fares.transfer_rules} - {""}
         areas = set(fares.areas)
-        stops = set(fares.stop_areas)
+        stops = set(stop_areas)
     else:
         areas = {a for leg in legs for a in (leg.from_area_id, leg.to_area_id) if a}
         stops = set(stop_ids or ())
@@ -118,7 +123,7 @@ def v2_fares(
         "stopAreas": {
             stop: in_areas
             for stop in stops
-            if (in_areas := [a for a in fares.stop_areas.get(stop, ()) if a in areas])
+            if (in_areas := [a for a in stop_areas.get(stop, ()) if a in areas])
         },
         "timeframes": {
             group: [
@@ -172,14 +177,21 @@ def group_fares(
 
 
 def feed_fares(feed: Feed) -> dict | None:
-    """fares.json's fields: every v1 and v2 rule, or the reason the fares
-    could not be read; None for a feed without fares."""
+    """fares.json's fields: every v1 and v2 rule with each route's agency and
+    network (routes without trips too), or the reason the fares could not be
+    read; None for a feed without fares."""
     fares = feed.fares
     if fares.error:
         return {"error": fares.error}
-    out = {}
+    out: dict = {}
     if v1 := v1_fares(fares, None, None):
         out["v1"] = v1
     if v2 := v2_fares(fares, fares.leg_rules, None):
         out["v2"] = v2
-    return out or None
+    if not out:
+        return None
+    out["routes"] = {
+        route_id: [route.agency_id, route_network(feed, route_id)]
+        for route_id, route in feed.routes.items()
+    }
+    return out

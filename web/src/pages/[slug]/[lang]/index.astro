@@ -1,0 +1,19 @@
+---
+import FeedPage from '../../../components/FeedPage.astro';
+import { siteData, siteFiles, siteSlugs } from '../../../data';
+import { pageSets } from '../../../views/site';
+
+export function getStaticPaths() {
+  return siteSlugs().flatMap((slug) => {
+    const { summary, catalog } = siteFiles(slug);
+    return pageSets(summary, catalog)
+      .slice(1)
+      .map((set) => ({ params: { slug, lang: set.prefix.slice(0, -1) } }));
+  });
+}
+
+const site = siteData(Astro.params.slug!);
+const sets = pageSets(site.summary, site.catalog);
+const set = sets.find((s) => s.prefix === `${Astro.params.lang}/`)!;
+---
+<FeedPage site={site} sets={sets} set={set} />

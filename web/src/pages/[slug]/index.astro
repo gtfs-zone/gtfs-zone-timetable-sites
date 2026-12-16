@@ -1,0 +1,13 @@
+---
+import FeedPage from '../../components/FeedPage.astro';
+import { siteData, siteSlugs } from '../../data';
+import { pageSets } from '../../views/site';
+
+export function getStaticPaths() {
+  return siteSlugs().map((slug) => ({ params: { slug } }));
+}
+
+const site = siteData(Astro.params.slug!);
+const sets = pageSets(site.summary, site.catalog);
+---
+<FeedPage site={site} sets={sets} set={sets[0]} />

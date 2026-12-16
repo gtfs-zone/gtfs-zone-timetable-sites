@@ -729,7 +729,7 @@ msgstr "TLS error"
 msgid "check.error_relative"
 msgstr "not a full URL"
 
-msgid "check.error_other"
+msgid "check.error_request"
 msgstr "request failed"
 
 msgid "check.redirect"
@@ -1339,3 +1339,77 @@ msgid_plural "sources.accounted_tip"
 msgstr[0] "{count} of its {total} entry ({share})"
 msgstr[1] "{count} of its {total} entries ({share})"
 
+# Feed page
+msgid "page.title"
+msgstr "{site} schedules, timetables and GTFS"
+
+msgid "page.title_place"
+msgstr "{site} schedules, timetables and GTFS - {place}"
+
+msgid "page.description"
+msgid_plural "page.description"
+msgstr[0] "{site} schedules for {n} {modes} route in {place}: when each route runs, its first and last trips, its stops, and the GTFS feed."
+msgstr[1] "{site} schedules for {n} {modes} routes in {place}: when each route runs, its first and last trips, its stops, and the GTFS feed."
+
+msgid "page.description_noplace"
+msgid_plural "page.description_noplace"
+msgstr[0] "{site} schedules for {n} {modes} route: when each route runs, its first and last trips, its stops, and the GTFS feed."
+msgstr[1] "{site} schedules for {n} {modes} routes: when each route runs, its first and last trips, its stops, and the GTFS feed."
+
+msgid "page.h1_sub"
+msgstr "Schedules and timetables in {place}"
+
+msgid "page.h1_sub_noplace"
+msgstr "Schedules and timetables"
+
+msgid "page.facts_routes"
+msgstr "The feed has {routes} in {place}."
+
+msgid "page.facts_routes_noplace"
+msgstr "The feed has {routes}."
+
+msgid "page.mode_routes"
+msgid_plural "page.mode_routes"
+msgstr[0] "{n} {mode} route"
+msgstr[1] "{n} {mode} routes"
+
+msgid "page.facts_agency"
+msgstr "They are run by {agency}."
+
+msgid "page.facts_agencies"
+msgstr "They are run by {agencies}."
+
+msgid "page.facts_service"
+msgstr "The timetables in the feed run from {start} to {end}."
+
+msgid "page.facts_gtfs"
+msgstr "The GTFS feed has {routes} routes, {stops} stops and {trips} trips."
+
+msgid "page.day_line"
+msgstr "{day}: {trips}. First trip at {first}, last at {last}."
+
+msgid "page.day_line_single"
+msgstr "{day}: one trip, at {first}."
+
+msgid "page.other_dates"
+msgstr "Also runs on other dates: {days}."
+
+msgid "page.stops_count"
+msgid_plural "page.stops_count"
+msgstr[0] "{n} stop"
+msgstr[1] "{n} stops"
+
+msgid "page.open_timetable"
+msgstr "Timetable"
+
+msgid "page.open_timetable_label"
+msgstr "Open the timetable of {route}"
+
+msgid "page.download_since"
+msgstr "{outcome} since {date}"
+
+msgid "page.generated"
+msgstr "Generated from the agency's GTFS feed. Check with the agency before you travel."
+
+msgid "page.generated_catalog"
+msgstr "Generated from the gtfs.zone feed catalog and its daily checks."

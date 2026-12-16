@@ -1,0 +1,111 @@
+---
+// A feed's page in one page set: h1, facts, route sections by mode, about,
+// overlaps, feed card and footer. A feed without a site has only the h1,
+// feed card, overlaps and footer. Everything in the HTML is date-free.
+import type { SiteData } from '../data';
+import { feedPage } from '../views/feed';
+import type { PageSet } from '../views/site';
+import Base from '../layouts/Base.astro';
+import FeedCard from './FeedCard.astro';
+import Overlaps from './Overlaps.astro';
+import RouteSection from './RouteSection.astro';
+import SiteFooter from './SiteFooter.astro';
+import SystemMap from './SystemMap.astro';
+import TimetableIsland from './TimetableIsland.astro';
+
+interface Props {
+  site: SiteData;
+  sets: PageSet[];
+  set: PageSet;
+}
+
+const { site, sets, set } = Astro.props;
+const page = feedPage(site, sets, set);
+const { text, root } = page;
+const { t } = text;
+const routes = page.groups.flatMap((group) =>
+  group.routes.map((route) => ({
+    key: route.key,
+    badge: route.badge,
+    title: route.title,
+    color: route.colors[0],
+    text: route.colors[1],
+    mode: route.mode,
+    ids: route.ids,
+  })),
+);
+const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+const statusText = json({ ok: t('status.ok'), expiring: t('status.expiring'), stale: t('status.stale'), expired: t('status.expired') });
+const routeStateText = json({ locale: text.locale, ended: t('index.ended'), starts: t('index.starts'), expiring: t('status.expiring') });
+---
+<Base
+  text={text}
+  title={page.title}
+  description={page.description}
+  canonical={page.canonical}
+  languages={page.languages}
+  trail={page.trail}
+  jsonld={page.jsonld}
+  noindex={page.noindex}
+  siteTitle={page.siteTitle}
+  home="./"
+  lang={page.lang}
+>
+<h1 class="text-3xl font-bold">{page.siteTitle}</h1>
+<p class="lede text-base-content/80">{page.h1Sub}</p>
+{page.facts && <p>{page.facts}</p>}
+{page.overlaps && <Overlaps text={text} overlaps={page.overlaps} part="hatnote" root={root} />}
+{!page.built && page.feed && <p>{page.feed.reason}</p>}
+{page.faresPage && <p><a class="link" href="fares/">{t('fares.link')}</a></p>}
+{page.systemMap && (
+<SystemMap
+  text={text}
+  src={`/_data/${page.slug}/map.json`}
+  routes={routes}
+  lang={page.lang}
+  vehicles={site.catalog.site.vehiclesUrl}
+  site={page.siteTitle}
+  modes={page.groups.map(({ mode, heading }) => ({ mode, heading }))}
+/>
+)}
+{page.groups.map((group) => (
+<div class="route-group space-y-4" data-mode={group.mode}>
+{page.groups.length > 1 && <h2 class="scroll-mt-4 text-xl font-semibold" id={group.anchor}>{group.heading}</h2>}
+{group.routes.map((route) => (
+<RouteSection text={text} route={route} fare={page.fares.get(route.key)} src={`/_data/${page.slug}/routes/${route.key}.json`} />
+))}
+</div>
+))}
+{page.built && (
+<section class="card bg-base-100 shadow-sm">
+<div class="card-body space-y-1 p-4">
+<h2 class="card-title">{t('index.about')}</h2>
+{page.agencies.map((agency) => (
+<p><span class="font-semibold">{agency.name}</span>
+{agency.url && <Fragment><br><a class="link" href={agency.url} target="_blank" rel="noopener">{t('index.website')}</a></Fragment>}
+{agency.phone && <Fragment><br><a class="link" href={`tel:${agency.phone.replace(/ /g, '')}`}>{agency.phone}</a></Fragment>}
+</p>
+))}
+{page.unknownLanguages.map((code) => <p>{t('index.unknown_language', { code })}</p>)}
+{page.notes.map((note) => <p>{note}</p>)}
+</div>
+</section>
+)}
+{page.overlaps && <Overlaps text={text} overlaps={page.overlaps} part="section" root={root} />}
+{page.feed && (
+<section class="card bg-base-100 shadow-sm" id="feed">
+<div class="card-body space-y-3 p-4">
+<h2 class="card-title">{t('feed.heading')}</h2>
+<FeedCard text={text} feed={page.feed} />
+</div>
+</section>
+)}
+{page.overlaps && <script type="application/json" id="status-text" set:html={statusText} />}
+{page.overlaps && <script>import '../scripts/status';</script>}
+{page.timetable && <TimetableIsland text={text} config={page.timetable} />}
+{page.built && <script type="application/json" id="route-state-text" set:html={routeStateText} />}
+{page.built && <script>import '../scripts/route-status';</script>}
+<Fragment slot="footer">
+<SiteFooter text={text} source={page.source} root={root} catalogOnly={page.catalogOnly} listed={!page.feed?.rows.length} />
+</Fragment>
+</Base>

@@ -42,7 +42,16 @@ export type ServiceRule = [
 export type Translations = Record<string, Record<string, Record<string, string>>>;
 
 /** A file's place in `_data/<slug>/`, as `kind`. */
-export type DataKind = 'index' | 'summary' | 'catalog' | 'route' | 'map' | 'fares';
+export type DataKind =
+  | 'index'
+  | 'summary'
+  | 'catalog'
+  | 'route'
+  | 'map'
+  | 'fares'
+  | 'root'
+  | 'sources'
+  | 'redirects';
 
 interface DataFile<K extends DataKind> {
   schema: typeof DATA_SCHEMA;
@@ -453,7 +462,115 @@ export interface MapData extends DataFile<'map'> {
 export interface FeedFares extends DataFile<'fares'> {
   v1?: FaresV1;
   v2?: FaresV2;
+  /** Every route_id of the feed (routes without trips too) to [agency_id, network_id]. */
+  routes?: Record<string, [agency: string, network: string]>;
   error?: string;
 }
 
-export type SiteDataFile = DataIndex | FeedSummary | CatalogView | RouteData | MapData | FeedFares;
+// _data/root.json
+
+/** A site's row on the root and country pages. */
+export interface RootSite {
+  slug: string;
+  /** Title of the default page set. */
+  title: string;
+  /** Title per page-set language, with several. */
+  titles?: Record<string, string>;
+  /** Host and path of the feed's download URL. */
+  source: string;
+  /** Page-set languages, the default first. */
+  languages?: string[];
+  routes: number;
+  /** First and last date of the site's service. */
+  service?: DateRange;
+  /** False when nothing can be shown whatever the date: never built, an unusable feed, no routes. */
+  available: boolean;
+  /** True once a page was built from the feed. */
+  built: boolean;
+  /** Outcome of the last download and build, and its detail (an HTTP status). */
+  outcome?: string;
+  detail?: string;
+}
+
+/** A country's boundary credits, for its page footer. */
+export interface BoundaryCredits {
+  source: string;
+  sourceUrl: string;
+  license: string;
+  licenseUrl: string;
+}
+
+export interface RootSubdivision {
+  /** ISO 3166-2 code of the region, "" for a catalog subdivision without one. */
+  id: string;
+  /** "" for sites with no region. */
+  name: string;
+  /** Available first, then by title. */
+  sites: RootSite[];
+}
+
+export interface RootCountry {
+  /** Lower-case ISO 3166-1 code, or `other`. */
+  key: string;
+  /** The catalog's name, for codes without a CLDR name. */
+  name?: string;
+  boundaries?: BoundaryCredits;
+  subdivisions: RootSubdivision[];
+}
+
+/** What the root and country pages list; no date in it. */
+export interface RootData extends DataFile<'root'> {
+  /** By code, `other` last. */
+  countries: RootCountry[];
+  /** Catalog feeds with no line, with stop-to-stop lines only, with no country. */
+  counts: { noLine: number; stopLinesOnly: number; noPlace: number };
+}
+
+// _data/sources.json
+
+/** A catalog's counts in source-stats.json. */
+export interface SourceCatalog {
+  feeds: number;
+  /** Entries read, kept, and left out by reason (`spec:<spec>` for another spec's data). */
+  read?: number;
+  kept?: number;
+  excluded?: Record<string, number>;
+}
+
+/** The feeds a combination of catalogs lists, by the first level they do not pass. */
+export interface SourceListing {
+  catalogs: string[];
+  feeds: number;
+  levels: Record<string, number>;
+}
+
+/** What the sources page shows from feed-catalog's source-stats.json. */
+export interface SourcesData extends DataFile<'sources'> {
+  /** The date source-stats.json was made. */
+  generated: IsoDate | null;
+  feeds: number;
+  catalogs: Record<string, SourceCatalog>;
+  listings: SourceListing[];
+}
+
+// _data/redirects.json
+
+/** Old slugs that redirect to a current site. */
+export interface RedirectsData extends DataFile<'redirects'> {
+  /**
+   * Old slug to its current slug and the page directories under it to
+   * redirect: "" for the feed page, then `<lang>/`, `fares/`, `<lang>/fares/`.
+   */
+  aliases: Record<string, { to: string; paths: string[] }>;
+}
+
+export type SiteDataFile =
+  | DataIndex
+  | FeedSummary
+  | CatalogView
+  | RouteData
+  | MapData
+  | FeedFares
+  | RootData
+  | SourcesData
+  | RedirectsData;

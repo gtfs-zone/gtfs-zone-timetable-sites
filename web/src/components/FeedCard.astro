@@ -1,0 +1,75 @@
+---
+// A catalog feed's state, URLs with their checks, facts, catalog entries,
+// licenses and catalog credits.
+import { escapeHtml, Html, type Text } from '../i18n';
+import type { FeedView } from '../views/catalog';
+
+interface Props {
+  text: Text;
+  feed: FeedView;
+}
+
+const { text, feed } = Astro.props;
+const { t } = text;
+const STATE_BADGE: Record<string, string> = { up: 'badge-success', partial: 'badge-warning', down: 'badge-error', unknown: 'badge-ghost' };
+const link = (href: string, label: string) =>
+  `<a class="link" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
+const credits = feed.credits.map((c) => `${link(c.url, c.name)} (${link(c.licenseUrl, c.license)})`).join(', ');
+---
+<div class="flex flex-wrap items-center gap-2">
+<span class:list={['badge', STATE_BADGE[feed.state] ?? 'badge-ghost']} title={feed.stateText}>{feed.stateLabel}</span>
+{feed.roles.filter((role) => role.role !== 'scheduled').map((role) => (
+<span class:list={['badge badge-sm', STATE_BADGE[role.state] ?? 'badge-ghost']} title={role.chipTitle}>{role.badge}</span>
+))}
+<span class="text-sm text-base-content/70">{feed.stateText}</span>
+</div>
+{(feed.editorUrl || feed.viewerUrl) && (
+<div class="flex flex-wrap gap-2">
+{feed.editorUrl && <a class="btn btn-sm h-11" href={feed.editorUrl} target="_blank" rel="noopener">{t('feed.editor')}</a>}
+{feed.viewerUrl && <a class="btn btn-sm h-11" href={feed.viewerUrl} target="_blank" rel="noopener">{t('feed.viewer')}</a>}
+</div>
+)}
+{feed.roles.length > 0 && (
+<Fragment>
+<h3 class="font-semibold">{t('feed.urls')}</h3>
+<dl class="space-y-3">
+{feed.roles.map((role) => (
+<div>
+<dt class="text-sm font-semibold">{role.label}</dt>
+{role.urls.map((url) => (
+<dd class="break-all">
+{url.absolute ? <a class="link" href={url.url} rel="nofollow noopener">{url.url}</a> : url.url}
+<br><span class:list={['text-sm', url.state === 'down' ? 'text-error' : 'text-base-content/70']}>{url.check}</span>
+{url.redirect && <Fragment><br><span class="text-sm text-base-content/70">{t('check.redirect', { url: url.redirect })}</span></Fragment>}
+</dd>
+))}
+</div>
+))}
+</dl>
+</Fragment>
+)}
+<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+{feed.facts.map(([label, value]) => (
+<Fragment>
+<dt class="text-sm text-base-content/70">{label}</dt>
+<dd class="min-w-0 break-words">{value}</dd>
+</Fragment>
+))}
+</dl>
+{feed.rows.length > 0 && (
+<Fragment>
+<h3 class="font-semibold">{t('feed.rows')}</h3>
+<ul class="space-y-1">
+{feed.rows.map((row) => (
+<li>{row.href ? <a class="link" href={row.href} target="_blank" rel="noopener">{row.catalog}</a> : row.catalog}: {row.name || row.catalogId} <span class="text-sm text-base-content/70">({row.catalogId}{row.operator && `, ${t('feed.operator', { operator: row.operator })}`})</span></li>
+))}
+</ul>
+</Fragment>
+)}
+<h3 class="font-semibold">{feed.licenses.length > 1 ? t('feed.licenses') : t('feed.license')}</h3>
+{feed.licenses.length > 0 ? (
+<ul class="space-y-1">
+{feed.licenses.map((url) => <li class="break-all"><a class="link" href={url} target="_blank" rel="noopener">{url}</a></li>)}
+</ul>
+) : <p>{t('feed.license_none')}</p>}
+{credits && <p class="text-sm text-base-content/70" set:html={text.tHtml('feed.credits', { catalogs: new Html(credits) })} />}

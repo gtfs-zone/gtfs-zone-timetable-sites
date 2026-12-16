@@ -1,0 +1,12 @@
+---
+import CountryPage from '../../../components/CountryPage.astro';
+import { rootData } from '../../../data';
+import { countryLanguages } from '../../../paths';
+
+export function getStaticPaths() {
+  return rootData().countries.map((country) => ({ params: { cc: country.key }, props: { country } }));
+}
+
+const { country } = Astro.props;
+---
+<CountryPage country={country} locale={countryLanguages(country)[0]} />

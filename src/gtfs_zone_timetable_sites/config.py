@@ -338,8 +338,6 @@ class CatalogFilter(Strict):
     require_country: bool = False
     max_bytes: int | None = Field(None, gt=0)
     exclude: tuple[str, ...] = ()
-    # Countries whose feeds are indexed by search engines; empty for all.
-    index_countries: tuple[str, ...] = ()
 
 
 class Config(Strict):

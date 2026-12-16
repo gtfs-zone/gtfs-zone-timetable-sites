@@ -10,7 +10,6 @@ from importlib.metadata import version
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from anyascii import anyascii
 from babel import Locale as BabelLocale
 from babel.core import UnknownLocaleError
 from gtfs_zone_feed_fetch.facts import zip_digest
@@ -19,15 +18,19 @@ from gtfs_zone_feed_fetch.places import feed_place, place_label
 from markupsafe import Markup
 
 from gtfs_zone_timetable_sites.boundaries import (
-    Region,
     country,
-    region_of,
-    regions,
     world,
 )
 from gtfs_zone_timetable_sites.catalog import shard_of
 from gtfs_zone_timetable_sites.config import RouteFilter, Site
 from gtfs_zone_timetable_sites.data.lines import feed_lines, lines_kind, shape_points
+from gtfs_zone_timetable_sites.data.root import (
+    OTHER,
+    country_key,
+    redirects_data,
+    root_data,
+    subdivision_groups,
+)
 from gtfs_zone_timetable_sites.data.routes import (
     EmptyFeed,
     agencies_by_routes,
@@ -39,6 +42,7 @@ from gtfs_zone_timetable_sites.data.routes import (
     route_slugs,
     tidy,
 )
+from gtfs_zone_timetable_sites.data.sources import sources_data
 from gtfs_zone_timetable_sites.facts import feed_facts
 from gtfs_zone_timetable_sites.fares import (
     NoFares,
@@ -1050,61 +1054,6 @@ def site_sitemap(
     return urls
 
 
-OTHER = "other"
-
-
-def country_key(summary: dict) -> str:
-    """The lowercase country code a site is listed under."""
-    return (summary.get("country_code") or OTHER).lower()
-
-
-def site_region(key: str, site: dict) -> Region | None:
-    """The region of country `key` a site is in: the one holding its point,
-    else the one its catalog subdivision names by name or ISO code suffix
-    (`Oregon` or `OR` for US-OR)."""
-    if site.get("lat") is not None and site.get("lon") is not None:
-        found = region_of(key, site["lat"], site["lon"])
-        if found:
-            return found
-    name = region_key(site.get("subdivision") or "")
-    if not name:
-        return None
-    for region in regions(key):
-        if name in (region_key(region.name), region_key(region.id.partition("-")[2])):
-            return region
-    return None
-
-
-# Words that say what kind of region a name is, not which one.
-REGION_WORDS = re.compile(
-    r"\b(prefecture|province|region|state|county|autonomous|community|of|the)\b"
-)
-
-
-def region_key(name: str) -> str:
-    """A region name romanized and casefolded, without words like Prefecture,
-    so `Aomori Prefecture` matches `Aomori` and `Ile-de-France` `Île-de-France`."""
-    folded = REGION_WORDS.sub(" ", anyascii(name).casefold())
-    return " ".join(re.findall(r"[a-z0-9]+", folded))
-
-
-def subdivision_groups(key: str, members: list[dict]) -> list[dict]:
-    """A country's sites as `{id, name, sites}` sections: by region, else by
-    catalog subdivision (with no id), unnamed last."""
-    groups: dict[str, dict] = {}
-    for site in members:
-        region = site_region(key, site)
-        if region:
-            group_id, name = region.id, region.name
-        else:
-            group_id, name = "", site.get("subdivision") or ""
-        group = groups.setdefault(
-            group_id or f"name:{name}", {"id": group_id, "name": name, "sites": []}
-        )
-        group["sites"].append(site)
-    return sorted(groups.values(), key=lambda g: (not g["name"], g["name"].casefold()))
-
-
 def country_name(key: str, catalog_name: str | None, locale: Locale) -> str:
     """Country `key` named in `locale` (CLDR), else the catalog's name, else
     its code."""
@@ -1265,6 +1214,14 @@ def result_counts(feeds: list[dict]) -> list[tuple[str, int]]:
     ]
 
 
+# root.json's `counts` field for each result count key.
+COUNT_FIELDS = {
+    "root.no_line": "noLine",
+    "root.stop_lines_only": "stopLinesOnly",
+    "root.no_place": "noPlace",
+}
+
+
 def url_host(url: str) -> str:
     """A URL's host, without credentials or port; "" when it has none."""
     try:
@@ -1356,6 +1313,7 @@ def build_root(
     slugs: dict[str, str] | None = None,
     sources: dict | None = None,
     feeds: dict | None = None,
+    redirects: dict[str, str] | None = None,
 ) -> dict[str, bytes]:
     """The bucket root: an index of countries in each UI language (English at
     `/`, others at `/lang/<lang>/`), a page per country listing its sites in
@@ -1369,7 +1327,10 @@ def build_root(
     for the root search with alt names from `feeds` (feeds.json with each
     feed's `rows`), and `sources` feed-catalog's source-stats.json for
     the sources page in each UI language (`sources/`, others at
-    `lang/<lang>/sources/`, noindex), linked from the root. A summary's
+    `lang/<lang>/sources/`, noindex), linked from the root, and as
+    `_data/sources.json`. `redirects` ({old slug: current slug}) goes in
+    `_data/redirects.json` with each current site's feed and fares pages. A
+    summary's
     `noindex` paths stay out of the sitemap, and a feed page's summary
     (`feed_only`) is not listed. No I/O."""
     outcomes = outcomes or {}
@@ -1399,6 +1360,7 @@ def build_root(
     }
     search = search_feeds(catalog, slugs or {}, countries, feeds)
     counts = result_counts(search)
+    data_counts = {COUNT_FIELDS[key]: n for key, n in counts}
     files = {
         "error.html": render(
             "error.html",
@@ -1416,10 +1378,14 @@ def build_root(
         "search.json": json.dumps(
             {"feeds": search}, separators=(",", ":"), ensure_ascii=False
         ).encode(),
+        "_data/root.json": root_data(summaries, outcomes, data_counts),
+        "_data/redirects.json": redirects_data(redirects or {}, summaries, pages or {}),
         "world.json": with_counts(
             world(), "key", {c["key"]: len(c["sites"]) for c in countries}
         ),
     }
+    if sources is not None:
+        files["_data/sources.json"] = sources_data(sources)
     for locale, groups in by_locale.items():
         path = root_paths[locale]
         root = "../" * path.count("/")

@@ -1,0 +1,28 @@
+---
+// An old slug's feed and fares pages, sending the browser to the same page
+// under the current slug (redirects.json).
+import { redirectsData } from '../../data';
+import { BASE_URL } from '../../paths';
+
+export function getStaticPaths() {
+  return Object.entries(redirectsData()).flatMap(([old, { to, paths }]) =>
+    paths.map((path) => ({
+      params: { alias: `${old}/${path}`.replace(/\/$/, '') },
+      props: { url: `${BASE_URL}/${to}/${path}` },
+    })),
+  );
+}
+
+const { url } = Astro.props;
+---
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{url}</title>
+<link rel="canonical" href={url}>
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content={`0; url=${url}`}>
+</head>
+<body><a href={url}>{url}</a></body>
+</html>
