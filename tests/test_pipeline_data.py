@@ -36,7 +36,6 @@ def publish(store, zips, site=SITE, previous=None, sha="abc", handler=no_http):
         None,
         zips,
         stored_entry(sha256=sha),
-        TODAY,
     )
 
 
@@ -174,7 +173,6 @@ def shard_runner(store, zips):
                 None,
                 zips,
                 stored["s"],
-                today,
             )
 
         return run_data_shard(store, 0, [SITE], one, today, "1", stored)

@@ -34,7 +34,7 @@ TIPPECANOE = (
     "--include=f",
     "--include=c",
     "--include=s",
-    "--include=e",
+    "--include=z",
     "--force",
     "--quiet",
 )

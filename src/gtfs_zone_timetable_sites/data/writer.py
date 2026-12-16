@@ -485,10 +485,10 @@ def site_data(
     return data_files(feed, site, sha256, locate(feed, localities))
 
 
-def site_lines(feed: Feed, site: Site, today: date) -> bytes:
+def site_lines(feed: Feed, site: Site) -> bytes:
     """The site's route lines for the root globe, gzipped `feed_lines` of every
-    route with trips in route order, in its badge color, expired when its
-    service ended before `today`. Empty without a catalog feed id or a line."""
+    route with trips in route order, in its badge color, with its last service
+    date. Empty without a catalog feed id or a line."""
     if not site.feed:
         return b""
     services = Services(feed)
@@ -498,8 +498,7 @@ def site_lines(feed: Feed, site: Site, today: date) -> bytes:
         if route.route_id not in with_trips:
             continue
         last = services.last(feed.route_services.get(route.route_id, ()))
-        color = route_color(route.route_id, route.color)
-        routes.append((route.route_id, color, last is not None and last < today))
+        routes.append((route.route_id, route_color(route.route_id, route.color), last))
     lines = feed_lines(feed, routes, site.feed)
     return gzip.compress(lines, mtime=0) if lines else b""
 
@@ -513,10 +512,10 @@ class SiteOutput(NamedTuple):
 
 
 def site_output(
-    source: ZipSource, site: Site, today: date, localities: Localities | None = None
+    source: ZipSource, site: Site, localities: Localities | None = None
 ) -> SiteOutput:
-    """`site_data`, the site's globe lines as of `today` and its content
-    report facts, from one read of the zip."""
+    """`site_data`, the site's globe lines and its content report facts, from
+    one read of the zip."""
     feed, digest = read_site(source, site)
     stations = locate(feed, localities)
     content = feed_facts(source, feed, site.routes != RouteFilter(), stations, digest)
@@ -524,6 +523,6 @@ def site_output(
         content["faresError"] = feed.fares.error
     return SiteOutput(
         data_files(feed, site, digest[1], stations),
-        site_lines(feed, site, today),
+        site_lines(feed, site),
         content,
     )

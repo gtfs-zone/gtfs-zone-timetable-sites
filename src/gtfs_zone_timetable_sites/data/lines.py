@@ -5,6 +5,7 @@ the feed's lines as GeoJSONSeq for the root globe. No I/O."""
 import json
 import math
 from collections.abc import Sequence
+from datetime import date
 from itertools import pairwise
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
@@ -146,19 +147,23 @@ def lines_of(paths: Sequence[Sequence[Point]], tol: float) -> list[tuple[Point, 
 
 
 def feed_lines(
-    feed: Feed, routes: Sequence[tuple[str, str, bool]], feed_id: str
+    feed: Feed, routes: Sequence[tuple[str, str, date | None]], feed_id: str
 ) -> bytes:
-    """GeoJSONSeq of the lines of `routes` ((route_id, RRGGBB, expired)
-    triples) over all of the feed's trips: each route's distinct shapes (`s`
-    1), then the distinct stop sequences of its trips without one (`s` 0), as
-    [lon, lat] at DIGITS places. Properties: `f` the feed id, `c` the #RRGGBB
-    color, `e` 1 for an expired route. A line with fewer than two distinct
-    points is left out."""
+    """GeoJSONSeq of the lines of `routes` ((route_id, RRGGBB, last service
+    date) triples) over all of the feed's trips: each route's distinct shapes
+    (`s` 1), then the distinct stop sequences of its trips without one (`s`
+    0), as [lon, lat] at DIGITS places. Properties: `f` the feed id, `c` the
+    #RRGGBB color, `z` the route's last service date as an integer YYYYMMDD
+    when it has one. A line with fewer than two distinct points is left
+    out."""
     trips_by_route: dict[str, list[str]] = {}
     for trip in feed.trips.values():
         trips_by_route.setdefault(trip.route_id, []).append(trip.trip_id)
     out = []
-    for route_id, color, expired in routes:
+    for route_id, color, last in routes:
+        properties: dict[str, str | int] = {"f": feed_id, "c": f"#{color}"}
+        if last is not None:
+            properties["z"] = last.year * 10_000 + last.month * 100 + last.day
         shape_ids: dict[str, None] = {}
         sequences: dict[tuple[str, ...], None] = {}
         for trip_id in trips_by_route.get(route_id, ()):
@@ -190,12 +195,7 @@ def feed_lines(
             seen.add(key)
             feature = {
                 "type": "Feature",
-                "properties": {
-                    "f": feed_id,
-                    "c": f"#{color}",
-                    "s": shaped,
-                    "e": int(expired),
-                },
+                "properties": {**properties, "s": shaped},
                 "geometry": {"type": "LineString", "coordinates": line},
             }
             out.append(json.dumps(feature, separators=(",", ":")))
