@@ -223,8 +223,13 @@ export function stubIndexable(catalog: CatalogView, today: Date): boolean {
   if (!catalog.site.index || !feed?.name.trim()) {
     return false;
   }
-  const since = feed.since ? Date.parse(feed.since.slice(0, 10)) : NaN;
-  return !(feed.state === 'down' && since && (today.getTime() - since) / DAY_MS > NOINDEX_DOWN_DAYS);
+  return !(feed.state === 'down' && feed.since && downTooLong(feed.since, today));
+}
+
+/** Whether a feed down since `since` (an ISO date or time) has been down over NOINDEX_DOWN_DAYS on `today`. */
+export function downTooLong(since: string, today: Date): boolean {
+  const start = Date.parse(since.slice(0, 10));
+  return !!start && (today.getTime() - start) / DAY_MS > NOINDEX_DOWN_DAYS;
 }
 
 export function feedPage(site: SiteData, rootDoc: RootData, sets: PageSet[], set: PageSet): FeedPageView {

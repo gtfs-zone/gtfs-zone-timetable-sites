@@ -147,6 +147,8 @@ describe('serverConfig', () => {
     expect(config.dataOrigin).toBe('https://b.test');
     expect(config.dataMaxAgeMs).toBe(5000);
     expect(config.pageCacheBytes).toBe(2 ** 20);
+    expect(config.indexnowKey).toMatch(/^[0-9a-f]{32}$/);
+    expect(serverConfig({ INDEXNOW_KEY: 'k1234567' }).indexnowKey).toBe('k1234567');
     expect(DATA_PREFIX).toBe(`_data/v${DATA_SCHEMA}/`);
   });
 });

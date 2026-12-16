@@ -1,7 +1,8 @@
 ---
 // An old slug's feed and fares pages in a static build, sending the browser to
-// the same page under the current slug (redirects.json). The page server has
-// no redirects yet: every path that reaches it there is not found.
+// the same page under the current slug (redirects.json). The page server
+// answers these with a 301 in middleware: every path that reaches it there is
+// not found.
 import { redirectsData } from '../../data';
 import { BASE_URL } from '../../paths';
 
