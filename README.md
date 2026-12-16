@@ -203,8 +203,9 @@ sha256 (from the schedule index, else a conditional download), `DATA_SCHEMA`
 and the route filter. Otherwise only `catalog.json` is made again. Files go
 up only when their sha256 differs from the stored `index.json`'s, which goes
 last. The site's route lines go to `_lines/<slug>.geojsonl.gz` with its data,
-uploaded when their sha256 changed; a route is expired (`e`) when its service
-ended before the day its data was made. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each
+uploaded when their sha256 changed; each line carries its route's last service
+date (`z`, YYYYMMDD), and the globe hides it once that is before the browser's
+date. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each
 site's skip key, source headers, lines sha256, content facts and last error.
 `_data/v<DATA_SCHEMA>/_content/<nn>.json` is the shard's content report in the shape of
 `_content/<nn>.json`, and `_data/v<DATA_SCHEMA>/_content/failed.json` lists every site

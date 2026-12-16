@@ -99,10 +99,10 @@ def file_sha256(body: BinaryIO) -> str:
 
 
 def checked_data(
-    body: BinaryIO, site: Site, today: date, localities: "Localities | None" = None
+    body: BinaryIO, site: Site, localities: "Localities | None" = None
 ) -> SiteOutput:
     """site_output over a seekable zip file."""
-    return checked(site_output, body, site, today, localities)
+    return checked(site_output, body, site, localities)
 
 
 def publish_data(
@@ -113,12 +113,10 @@ def publish_data(
     localities: "Localities | None" = None,
     zips: ZipSource | None = None,
     stored: "Stored | None" = None,
-    today: date | None = None,
 ) -> dict:
     """Publish one site's data and lines. `previous` is its entry in the
     shard's state. Returns its new state entry, its upload counts, its content
     facts and whether the zip was parsed."""
-    today = today or date.today()
     previous = previous or {}
     old_index = store.get(data_prefix(site.slug) + INDEX)
     prior = (previous or {}).get("source") if old_index else None
@@ -153,7 +151,7 @@ def publish_data(
             sha256 = source["sha256"]
             key = skip_key(site, sha256)
         with body:
-            files, lines, content = checked_data(body, site, today, localities)
+            files, lines, content = checked_data(body, site, localities)
         files.pop(INDEX)
         hashes = {path: sha256_of(data) for path, data in files.items()}
         lines_sha = sha256_of(lines) if lines else None

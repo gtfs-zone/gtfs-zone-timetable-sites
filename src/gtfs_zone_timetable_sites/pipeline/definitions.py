@@ -283,7 +283,6 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
         publish_data_one,
         state=read_json(bucket, data_state_key(shard)) or {},
         stored=stored,
-        today=today,
     )
     results, failures, skipped = run_data_shard(
         bucket,

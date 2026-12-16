@@ -32,7 +32,7 @@ def feature(feed_id, coords=((1.0, 2.0), (3.0, 4.0))):
     return json.dumps(
         {
             "type": "Feature",
-            "properties": {"f": feed_id, "c": "#ff0000", "s": 1, "e": 0},
+            "properties": {"f": feed_id, "c": "#ff0000", "s": 1, "z": 20261231},
             "geometry": {"type": "LineString", "coordinates": coords},
         },
         separators=(",", ":"),
@@ -73,7 +73,7 @@ def test_relabel_splits_lines_at_null_island():
         [[0.0, 1.0], [1.0, 0.0], [0.05, 0.0]],
     ]
     assert {row["properties"]["f"] for row in rows} == {"mbta"}
-    assert rows[1]["properties"] == {"f": "mbta", "c": "#ff0000", "s": 1, "e": 0}
+    assert rows[1]["properties"] == {"f": "mbta", "c": "#ff0000", "s": 1, "z": 20261231}
 
 
 def test_publish_routes_tiles_lines_without_null_island(tmp_path):
