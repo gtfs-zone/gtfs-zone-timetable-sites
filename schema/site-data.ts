@@ -1,10 +1,11 @@
 // Site data: the JSON the Python `site_data` asset writes under
-// `_data/<slug>/` and the TypeScript pages and islands read. The JSON Schema
-// for the same files is `site-data.schema.json`; change both together and
-// bump DATA_SCHEMA when a reader of the old shape would misread the new one.
+// `_data/v<DATA_SCHEMA>/<slug>/` and the TypeScript pages and islands read.
+// The JSON Schema for the same files is `site-data.schema.json`; change both
+// together and bump DATA_SCHEMA when a reader of the old shape would misread
+// the new one. Paths below are under `_data/v<DATA_SCHEMA>/`.
 // Design: docs/frontend-rewrite.md.
 
-/** The version every file carries in `schema`. */
+/** The version every file carries in `schema` and its bucket prefix `_data/v<n>/`. */
 export const DATA_SCHEMA = 1;
 
 /** An ISO date, `YYYY-MM-DD`. */
@@ -41,7 +42,7 @@ export type ServiceRule = [
  */
 export type Translations = Record<string, Record<string, Record<string, string>>>;
 
-/** A file's place in `_data/<slug>/`, as `kind`. */
+/** A file's place in `<slug>/`, as `kind`. */
 export type DataKind =
   | 'index'
   | 'summary'
@@ -58,20 +59,20 @@ interface DataFile<K extends DataKind> {
   kind: K;
 }
 
-// _data/<slug>/index.json
+// <slug>/index.json
 
 /** What the site's data is: every other file and its sha256, and their hash. */
 export interface DataIndex extends DataFile<'index'> {
   slug: string;
   /** sha256 of the GTFS zip the data was built from. */
   sha256: string;
-  /** Path under `_data/<slug>/` to the sha256 of its bytes. */
+  /** Path under `<slug>/` to the sha256 of its bytes. */
   files: Record<string, string>;
   /** sha256 of `files` as sorted `path sha256` lines: the site's data hash. */
   hash: string;
 }
 
-// _data/<slug>/summary.json
+// <slug>/summary.json
 
 export interface FeedLanguages {
   /** The language of the feed's own text: feed_lang, else agency_lang, else `en`. */
@@ -168,7 +169,7 @@ export interface FeedSummary extends DataFile<'summary'> {
   translations?: Translations;
 }
 
-// _data/<slug>/catalog.json
+// <slug>/catalog.json
 
 /** The site's options (sites.yaml merged with defaults). */
 export interface SiteOptions {
@@ -271,7 +272,7 @@ export interface CatalogView extends DataFile<'catalog'> {
   overlaps: OverlapLink[];
 }
 
-// _data/<slug>/routes/<key>.json
+// <slug>/routes/<key>.json
 
 export interface GroupRoute {
   id: string;
@@ -442,7 +443,7 @@ export interface RouteData extends DataFile<'route'> {
   translations?: Translations;
 }
 
-// _data/<slug>/map.json
+// <slug>/map.json
 
 export interface MapData extends DataFile<'map'> {
   /** Route keys in summary order; lines and stops refer to them by index. */
@@ -456,7 +457,7 @@ export interface MapData extends DataFile<'map'> {
   translations?: Translations;
 }
 
-// _data/<slug>/fares.json
+// <slug>/fares.json
 
 /** The whole feed's fares, for the fares page; only when the feed has fares. */
 export interface FeedFares extends DataFile<'fares'> {
@@ -467,7 +468,7 @@ export interface FeedFares extends DataFile<'fares'> {
   error?: string;
 }
 
-// _data/root.json
+// root.json
 
 /** A site's row on the root and country pages. */
 export interface RootSite {
@@ -526,7 +527,7 @@ export interface RootData extends DataFile<'root'> {
   counts: { noLine: number; stopLinesOnly: number; noPlace: number };
 }
 
-// _data/sources.json
+// sources.json
 
 /** A catalog's counts in source-stats.json. */
 export interface SourceCatalog {
@@ -553,7 +554,7 @@ export interface SourcesData extends DataFile<'sources'> {
   listings: SourceListing[];
 }
 
-// _data/redirects.json
+// redirects.json
 
 /** Old slugs that redirect to a current site. */
 export interface RedirectsData extends DataFile<'redirects'> {

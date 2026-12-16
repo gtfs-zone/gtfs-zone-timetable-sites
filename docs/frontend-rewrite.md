@@ -181,7 +181,7 @@ in summary order:
     <p>{stop names}</p>
   </details>
   <a class="btn" href="#r-{key}" data-timetable="{key}">{page.open_timetable}</a>
-  <div class="route-timetable" data-timetable-mount="{key}" data-src="/_data/{slug}/routes/{key}.json" hidden></div>
+  <div class="route-timetable" data-timetable-mount="{key}" data-src="/_data/v{DATA_SCHEMA}/{slug}/routes/{key}.json" hidden></div>
 </section>
 ```
 
@@ -277,7 +277,7 @@ frontend does.
 
 ### Timetable island
 
-Opening a route section fetches `/_data/<slug>/routes/<key>.json` once
+Opening a route section fetches `/_data/v<DATA_SCHEMA>/<slug>/routes/<key>.json` once
 and builds, in the browser:
 
 - the window: `horizon_days` (from `catalog.json`) from the Monday of
@@ -311,11 +311,14 @@ Python writes it, TypeScript reads it, and both target one contract:
 - [`schema/site-data.ts`](../schema/site-data.ts): the TypeScript types and
   `DATA_SCHEMA`; the Astro project imports them.
 
-`DATA_SCHEMA` is 1. Every file has `schema` and `kind`. A change a reader
+`DATA_SCHEMA` is 1. Every file has `schema` and `kind`, and every path is
+under `_data/v<DATA_SCHEMA>/` (`data.schema.data_path`). A change a reader
 of the old shape would misread bumps `DATA_SCHEMA`, which reruns every
-site's data; an added optional field does not.
+site's data into the new prefix; an added optional field does not. The old
+prefix stays until the page server reading it is gone, so either side may
+release first.
 
-### Files, under `_data/<slug>/`
+### Files, under `_data/v<DATA_SCHEMA>/<slug>/`
 
 | File | Kind | From | Rewritten when |
 |---|---|---|---|
@@ -326,7 +329,7 @@ site's data; an added optional field does not.
 | `fares.json` | `FeedFares` | the zip, only with fares or a fares error | as summary |
 | `catalog.json` | `CatalogView` | feeds.json entry, overlaps, site options | any of those changes |
 
-And one file for every site, `_data/root.json` (`RootData`), written by the
+And one file for every site, `_data/v<DATA_SCHEMA>/root.json` (`RootData`), written by the
 root step from the sites' `site.json` and content outcomes: countries with
 their regions (from the bundled boundaries) and a row per site (titles,
 source, languages, route count, service dates, whether it is available and
@@ -335,9 +338,9 @@ their catalog name only; pages name them with `Intl.DisplayNames`. Rows are
 ordered available first, then by title; expired, expiring and stale are set
 in the browser from the service dates and outcome.
 
-The root step also writes `_data/sources.json` (`SourcesData`), the parts of
+The root step also writes `_data/v<DATA_SCHEMA>/sources.json` (`SourcesData`), the parts of
 feed-catalog's `source-stats.json` the sources page shows (its date, feed
-count, each catalog's counts and the listings), and `_data/redirects.json`
+count, each catalog's counts and the listings), and `_data/v<DATA_SCHEMA>/redirects.json`
 (`RedirectsData`), each old slug with its current slug and the feed and
 fares page directories of that site to redirect.
 
@@ -509,13 +512,13 @@ in all ten catalogs in the step that renders them.
 | `/<slug>/style.css`, `map.js`, `logo.svg`, `map.json`, `map-text.json` | per-site copies | deleted: `_app/` and `_data/` |
 | `/<slug>/site.json` | the root's row for the site | kept, without `generated` and `expired_routes` |
 | `/<slug>/content.json`, `/<slug>/manifest.json` | content report, publish manifest | kept |
-| `/_data/<slug>/` | site data | **new** |
+| `/_data/v<DATA_SCHEMA>/<slug>/` | site data | **new** |
 | `/_app/<name>.<hash>.<ext>` | JS, CSS, logo, fonts by content hash | **new**, `Cache-Control: public, max-age=31536000, immutable` |
 | `/_lines/`, `/routes.pmtiles`, `/search.json`, `/places.json`, `_shards/`, `_content/`, `slugs.json`, `aliases.json` | as now | unchanged |
 | alias slugs (`/<old>/`) | redirect pages to the new slug | kept for feed pages; their route pages go |
 
 A page links its CSS and islands from `_app/` by their hashed names, and
-fetches `/_data/<slug>/...` by absolute path from the bucket root.
+fetches `/_data/v<DATA_SCHEMA>/<slug>/...` by absolute path from the bucket root.
 
 ### Skip key and writes
 
@@ -529,7 +532,7 @@ fetches `/_data/<slug>/...` by absolute path from the bucket root.
 - A frontend release changes the `_app/` hashes in every page, so it
   rewrites each page once (about one write per feed and language), never
   the data.
-- Shard state records both keys: `_data/_shards/<nn>.json` the data's,
+- Shard state records both keys: `_data/v<DATA_SCHEMA>/_shards/<nn>.json` the data's,
   `_pages/<nn>.json` the pages' (per site its key, each file's sha256 and
   each page's digest and `lastmod`), and `_pages/root.json` the root
   pages'.

@@ -45,6 +45,7 @@ from gtfs_zone_timetable_sites.config import (
     with_rows,
 )
 from gtfs_zone_timetable_sites.data.routes import slugify
+from gtfs_zone_timetable_sites.data.schema import data_path
 from gtfs_zone_timetable_sites.data.writer import site_data
 from gtfs_zone_timetable_sites.messages import compile_catalogs
 from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, relabel, tile
@@ -298,7 +299,8 @@ def build(args: argparse.Namespace) -> None:
 
 def data(args: argparse.Namespace) -> None:
     """One site's data into a cleared `out/<slug>`, as the site_data asset
-    writes it under `_data/<slug>/`: a config site's, or a local zip's alone."""
+    writes it under `_data/v<DATA_SCHEMA>/<slug>/`: a config site's, or a local
+    zip's alone."""
     if not args.site and not args.zip:
         raise SystemExit("data needs --site, --zip or both")
     if args.site:
@@ -513,13 +515,13 @@ def parser() -> argparse.ArgumentParser:
     )
     build_cmd.set_defaults(func=build)
 
-    data_cmd = commands.add_parser("data", help="write one site's data (_data/)")
+    data_cmd = commands.add_parser("data", help="write one site's data")
     data_cmd.add_argument("--site", help="site slug in the config")
     data_cmd.add_argument("--zip", type=Path, help="local GTFS zip instead of the feed")
     data_cmd.add_argument(
         "--cache", type=Path, help="dir to keep downloaded feeds in and reuse"
     )
-    data_cmd.add_argument("--out", type=Path, default=Path("dist/_data"))
+    data_cmd.add_argument("--out", type=Path, default=Path("dist", data_path()))
     data_cmd.add_argument(
         "--localities", type=Path, help="locality file for the feed's place"
     )

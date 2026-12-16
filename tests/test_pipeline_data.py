@@ -29,7 +29,7 @@ def publish(store, zips, site=SITE, previous=None, sha="abc", handler=no_http):
 
 
 def data_keys(store):
-    return {k for k in store.objects if k.startswith("_data/s/")}
+    return {k for k in store.objects if k.startswith("_data/v1/s/")}
 
 
 def test_first_run_uploads_every_file_index_last():
@@ -37,14 +37,14 @@ def test_first_run_uploads_every_file_index_last():
     zips = FakeZips({"gtfs/abc.zip": fixture_zip("blocks")})
     result = publish(store, zips)
     assert result["parsed"]
-    assert store.puts[-1] == "_data/s/index.json"
+    assert store.puts[-1] == "_data/v1/s/index.json"
     assert data_keys(store) == {
-        "_data/s/index.json",
-        "_data/s/summary.json",
-        "_data/s/catalog.json",
-        "_data/s/map.json",
-        "_data/s/routes/1.json",
-        "_data/s/routes/2.json",
+        "_data/v1/s/index.json",
+        "_data/v1/s/summary.json",
+        "_data/v1/s/catalog.json",
+        "_data/v1/s/map.json",
+        "_data/v1/s/routes/1.json",
+        "_data/v1/s/routes/2.json",
     }
     assert result["counts"] == {"files": 6, "uploaded": 6, "deleted": 0}
     assert result["entry"]["key"]["sha256"] == "abc"
@@ -70,15 +70,15 @@ def test_catalog_change_writes_catalog_and_index_only():
     renamed = SITE.model_copy(update={"title": "Renamed"})
     again = publish(store, zips, renamed, first["entry"])
     assert not again["parsed"]
-    assert store.puts == ["_data/s/catalog.json", "_data/s/index.json"]
-    index = json.loads(store.objects["_data/s/index.json"])
+    assert store.puts == ["_data/v1/s/catalog.json", "_data/v1/s/index.json"]
+    index = json.loads(store.objects["_data/v1/s/index.json"])
     assert index["hash"] != json.loads(first_index(zips))["hash"]
 
 
 def first_index(zips):
     store = FakeStore()
     publish(store, zips)
-    return store.objects["_data/s/index.json"]
+    return store.objects["_data/v1/s/index.json"]
 
 
 def test_new_data_schema_rereads_the_zip_and_uploads_only_changed_bytes(
@@ -103,12 +103,12 @@ def test_route_filter_change_deletes_dropped_routes():
     one = SITE.model_copy(update={"routes": RouteFilter(route_ids=("R",))})
     again = publish(store, zips, one, first["entry"])
     assert again["parsed"] and again["counts"]["deleted"] == 1
-    assert "_data/s/routes/2.json" not in store.objects
+    assert "_data/v1/s/routes/2.json" not in store.objects
     assert set(store.puts) == {
-        "_data/s/summary.json",
-        "_data/s/catalog.json",
-        "_data/s/map.json",
-        "_data/s/index.json",
+        "_data/v1/s/summary.json",
+        "_data/v1/s/catalog.json",
+        "_data/v1/s/map.json",
+        "_data/v1/s/index.json",
     }
 
 
@@ -123,7 +123,7 @@ def test_new_zip_uploads_only_files_whose_bytes_changed():
     store.puts.clear()
     again = publish(store, zips, previous=first["entry"], sha=sha256_of(new))
     assert again["parsed"]
-    assert store.puts == ["_data/s/summary.json", "_data/s/index.json"]
+    assert store.puts == ["_data/v1/s/summary.json", "_data/v1/s/index.json"]
 
 
 def test_downloaded_feed_is_skipped_on_not_modified():
@@ -184,10 +184,10 @@ def test_run_data_shard_deletes_the_data_of_sites_that_left():
     store = FakeStore(
         {
             data_state_key(0): json.dumps({"gone": {"key": {}}}).encode(),
-            "_data/gone/index.json": b"{}",
-            "_data/gone/routes/a.json": b"{}",
+            "_data/v1/gone/index.json": b"{}",
+            "_data/v1/gone/routes/a.json": b"{}",
         }
     )
     run_data_shard(store, 0, [SITE], lambda site: {"entry": {"key": {}}})
-    assert not store.list_keys("_data/gone/")
+    assert not store.list_keys("_data/v1/gone/")
     assert set(json.loads(store.objects[data_state_key(0)])) == {"s"}

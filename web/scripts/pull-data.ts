@@ -3,11 +3,14 @@
 //
 //   pnpm pull-data [slug...]
 //
-// DATA_BASE_URL picks another bucket (default https://sites.gtfs.zone/_data/).
+// DATA_BASE_URL picks another bucket (default
+// https://sites.gtfs.zone/_data/v<DATA_SCHEMA>/).
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-const BASE = process.env.DATA_BASE_URL ?? 'https://sites.gtfs.zone/_data/';
+import { DATA_SCHEMA } from '../../schema/site-data.ts';
+
+const BASE = process.env.DATA_BASE_URL ?? `https://sites.gtfs.zone/_data/v${DATA_SCHEMA}/`;
 const OUT = process.env.DATA_DIR ?? join(process.cwd(), '.data');
 const USER_AGENT = 'gtfs-zone-timetable-sites pull-data (+https://github.com/gtfs-zone/gtfs-zone-timetable-sites)';
 

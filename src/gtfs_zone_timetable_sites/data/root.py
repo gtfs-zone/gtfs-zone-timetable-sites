@@ -1,6 +1,6 @@
-"""`_data/root.json`: what the root and country pages list, from the sites'
-site.json summaries and content outcomes. Countries keep their catalog names
-(pages name them in their language), regions come from the bundled
+"""`_data/v<DATA_SCHEMA>/root.json`: what the root and country pages list,
+from the sites' site.json summaries and content outcomes. Countries keep their
+catalog names (pages name them in their language), regions come from the bundled
 boundaries, and nothing depends on the build date: a site's status (expired,
 expiring) is set in the browser from its service dates. No I/O."""
 

@@ -1,5 +1,5 @@
-"""`_data/sources.json`: the parts of feed-catalog's source-stats.json the
-sources page shows, as the root step writes it. No I/O."""
+"""`_data/v<DATA_SCHEMA>/sources.json`: the parts of feed-catalog's
+source-stats.json the sources page shows, as the root step writes it. No I/O."""
 
 from gtfs_zone_timetable_sites.data.schema import data_file
 
