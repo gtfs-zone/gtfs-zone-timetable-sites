@@ -14,6 +14,11 @@ export interface ServerConfig {
   dataMaxAgeMs: number;
   dataCacheBytes: number;
   pageCacheBytes: number;
+  /** Rendered pages kept on disk here across restarts; unset keeps them in memory only. */
+  pageCacheDir?: string;
+  pageCacheDiskBytes: number;
+  /** With `pageCacheDir`: render every listed page after start and after pages.json changes. */
+  prewarm: boolean;
   /** Served at /<key>.txt for IndexNow. */
   indexnowKey: string;
 }
@@ -34,6 +39,9 @@ export function serverConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig
     dataMaxAgeMs: number(env.DATA_MAX_AGE, 60) * 1000,
     dataCacheBytes: number(env.DATA_CACHE_MB, 256) * 2 ** 20,
     pageCacheBytes: number(env.PAGE_CACHE_MB, 128) * 2 ** 20,
+    pageCacheDir: env.PAGE_CACHE_DIR || undefined,
+    pageCacheDiskBytes: number(env.PAGE_CACHE_DISK_MB, 2048) * 2 ** 20,
+    prewarm: env.PAGE_PREWARM !== '0',
     indexnowKey: env.INDEXNOW_KEY || INDEXNOW_KEY,
   };
 }

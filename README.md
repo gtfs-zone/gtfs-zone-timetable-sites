@@ -42,7 +42,7 @@ needs Node 22.23.4 or later. Pages read `_data/v<DATA_SCHEMA>/` through
 `web/src/data.ts`: from the bucket over HTTP when `DATA_ORIGIN` is set, else
 from `web/.data/` (or `DATA_DIR`), which holds what is under that prefix:
 `root.json` for the root and country pages, `sources.json` for the sources
-page, `redirects.json` for old slugs, and `<slug>/` per site (its fares pages
+page, `redirects.json` for old slugs, `pages.json` for the sitemap and the prewarm, and `<slug>/` per site (its fares pages
 from `fares.json`). The server also answers `/_data/` (the bucket's files with
 their ETag, Cache-Control and Content-Type, 304s passed on; the bucket's origin
 never appears in a page) and `/_health` (200 when `root.json` can be read,
@@ -55,6 +55,9 @@ else 503).
 | `DATA_MAX_AGE` | `60` | seconds a data file is used before a conditional GET asks the bucket again |
 | `DATA_CACHE_MB` | `256` | bound on cached data files (their response bytes) |
 | `PAGE_CACHE_MB` | `128` | bound on cached rendered pages, each kept while the ETags of the data it read are unchanged |
+| `PAGE_CACHE_DIR` | unset | keeps rendered pages on disk here across restarts (only pages of the same render code are reused); a page whose data changed is served as it was while one render runs in the background, and every page in `pages.json` is rendered after start and after `pages.json` changes, one at a time. Unset keeps pages in memory only |
+| `PAGE_CACHE_DISK_MB` | `2048` | bound on the pages under `PAGE_CACHE_DIR`, least recently used out first |
+| `PAGE_PREWARM` | `1` | `0` turns the prewarm off |
 | `HOST`, `PORT` | `localhost`, `4321` | where the built server listens |
 | `PAGES_OUTPUT` | unset | `static` at build time writes every page into `web/dist/` instead (pages from `DATA_DIR` or `DATA_ORIGIN`) |
 

@@ -1,5 +1,5 @@
 // Copies site data from the public bucket into DATA_DIR (default web/.data):
-// root.json, sources.json and redirects.json when there are any, and for each
+// root.json, sources.json, redirects.json and pages.json when there are any, and for each
 // slug given its index.json and every file it lists.
 //
 //   pnpm pull-data [slug...]
@@ -46,6 +46,7 @@ async function main(slugs: string[]): Promise<void> {
   await pull('root.json');
   await pull('sources.json', true);
   await pull('redirects.json', true);
+  await pull('pages.json', true);
   for (const slug of slugs) {
     const index = JSON.parse(new TextDecoder().decode(await pull(`${slug}/index.json`))) as {
       files: Record<string, string>;
