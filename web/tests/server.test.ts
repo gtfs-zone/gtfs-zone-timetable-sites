@@ -123,6 +123,56 @@ describe('PageCache', () => {
   });
 });
 
+describe('PageCache on a site page', () => {
+  function setup() {
+    const tags = new Map<string, string>([
+      ['root.json', '"r1"'],
+      ['x/index.json', '"i1"'],
+      ['x/catalog.json', '"c1"'],
+      ['x/routes/a.json', '"a1"'],
+    ]);
+    const asked: string[] = [];
+    const cache = new PageCache(1 << 20, async (path) => {
+      asked.push(path);
+      return tags.get(path) ?? '';
+    });
+    let renders = 0;
+    const render = async () => {
+      renders++;
+      for (const path of ['root.json', 'x/catalog.json', 'x/routes/a.json']) {
+        recordRead(path, { value: {}, etag: tags.get(path)! } as DataDoc);
+      }
+      return new Response(`<p>${renders}</p>`, { headers: { 'Content-Type': 'text/html' } });
+    };
+    return { tags, asked, cache, render, count: () => renders };
+  }
+
+  it("checks the site's index.json and the files outside the site, not each site file", async () => {
+    const { tags, asked, cache, render, count } = setup();
+    await cache.serve('/x/fr/', render);
+    asked.length = 0;
+    expect((await cache.serve('/x/fr/', render)).headers.get('x-page-cache')).toBe('HIT');
+    expect(asked.sort()).toEqual(['root.json', 'x/index.json']);
+    tags.set('x/index.json', '"i2"');
+    await cache.serve('/x/fr/', render);
+    tags.set('root.json', '"r2"');
+    await cache.serve('/x/fr/', render);
+    expect(count()).toBe(3);
+  });
+
+  it('checks every file of a site without index.json', async () => {
+    const { tags, asked, cache, render, count } = setup();
+    tags.delete('x/index.json');
+    await cache.serve('/x/', render);
+    asked.length = 0;
+    await cache.serve('/x/', render);
+    expect(asked.sort()).toEqual(['root.json', 'x/catalog.json', 'x/routes/a.json']);
+    tags.set('x/routes/a.json', '"a2"');
+    await cache.serve('/x/', render);
+    expect(count()).toBe(2);
+  });
+});
+
 describe('health', () => {
   it('is up with root.json and down without it or on an error', async () => {
     const doc = { value: {}, etag: '"r"' };

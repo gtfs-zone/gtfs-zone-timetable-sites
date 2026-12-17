@@ -14,7 +14,13 @@ export interface ServerConfig {
   dataMaxAgeMs: number;
   dataCacheBytes: number;
   pageCacheBytes: number;
+  /** Served at /<key>.txt for IndexNow. */
+  indexnowKey: string;
 }
+
+// The pipeline pings IndexNow with the same key (pipeline/indexnow.py): keep
+// the default and INDEXNOW_KEY the same on both.
+const INDEXNOW_KEY = '23c63a4f9e2ddd584a4e284b82473960';
 
 function number(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -28,6 +34,7 @@ export function serverConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig
     dataMaxAgeMs: number(env.DATA_MAX_AGE, 60) * 1000,
     dataCacheBytes: number(env.DATA_CACHE_MB, 256) * 2 ** 20,
     pageCacheBytes: number(env.PAGE_CACHE_MB, 128) * 2 ** 20,
+    indexnowKey: env.INDEXNOW_KEY || INDEXNOW_KEY,
   };
 }
 

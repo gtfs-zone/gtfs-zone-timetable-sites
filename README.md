@@ -74,6 +74,13 @@ PAGES_OUTPUT=static pnpm --filter gtfs-zone-timetable-sites-web build   # static
 pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
 ```
 
+Built in server mode (the default), the page server also answers
+`robots.txt`, `sitemap.xml` (from `pages.json`; an index over
+`sitemaps/<n>.xml` past 50,000 URLs), the IndexNow key file `/<key>.txt` and
+old slugs' pages with a 301 from `redirects.json`. `INDEXNOW_KEY` is the
+pipeline's IndexNow key (default the one in `pipeline/indexnow.py`); set it
+the same on both.
+
 The server build warns that `getStaticPaths()` is ignored in each dynamic
 page: those are for `PAGES_OUTPUT=static`.
 
@@ -238,7 +245,7 @@ S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... uv run dagster dev -m gtfs_z
 
 Environment: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`
 (default `sites.gtfs.zone`), `S3_REGION` (default `garage`), `GATUS_URL`,
-`GATUS_TOKEN`, `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
+`GATUS_TOKEN`, `INDEXNOW_KEY` (as the page server's), `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
 (default 4), `TIMETABLE_SITES_WORKER_MEMORY` (address space per worker in bytes,
 default 2500000000), `TIMETABLE_SITES_WORKER_TIMEOUT` (seconds per site, in the
 shared workers or alone, before its worker is killed and the site fails as `timeout`,

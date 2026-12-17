@@ -5,6 +5,7 @@ import type {
   CatalogView,
   FeedFares,
   FeedSummary,
+  PagesData,
   RedirectsData,
   RouteData,
   RootCountry,
@@ -67,6 +68,11 @@ export async function sourcesData(): Promise<SourcesData | undefined> {
 /** redirects.json's aliases, none when there is none. */
 export async function redirectsData(): Promise<RedirectsData['aliases']> {
   return (await load<RedirectsData>('redirects.json', 'redirects'))?.aliases ?? {};
+}
+
+/** pages.json's pages, undefined when there is none; the same array while the file is unchanged. */
+export async function pagesData(): Promise<PagesData['pages'] | undefined> {
+  return (await load<PagesData>('pages.json', 'pages'))?.pages;
 }
 
 /** The slugs with site data, for a static build: a directory's listing, else root.json's sites. */
