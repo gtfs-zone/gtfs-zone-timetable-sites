@@ -7,6 +7,7 @@ from conftest import fixture_files, fixture_zip, make_zip
 from test_publish import TODAY, FakeStore, FakeZips, client, stored_entry
 
 from gtfs_zone_timetable_sites.config import CatalogFeed, RouteFilter, Site
+from gtfs_zone_timetable_sites.data.lines import lines_box
 from gtfs_zone_timetable_sites.data.writer import sha256_of
 from gtfs_zone_timetable_sites.pipeline import data
 from gtfs_zone_timetable_sites.pipeline.data import (
@@ -251,10 +252,21 @@ def test_lines_are_written_with_the_data_and_only_when_changed():
     feature = json.loads(lines.splitlines()[0])
     assert feature["properties"]["f"] == "f-0000000001"
     assert first["entry"]["lines"] == sha256_of(store.objects["_lines/s.geojsonl.gz"])
+    assert first["entry"]["box"] == lines_box(lines.encode())
     store.puts.clear()
     renamed = LINED.model_copy(update={"title": "Renamed"})
     publish(store, zips, renamed, first["entry"])
     assert "_lines/s.geojsonl.gz" not in store.puts
+
+
+def test_unchanged_site_without_a_box_gets_one_from_its_stored_lines():
+    store = FakeStore()
+    zips = FakeZips({"gtfs/abc.zip": fixture_zip("branching")})
+    first = publish(store, zips, LINED)["entry"]
+    box = first.pop("box")
+    assert box
+    again = publish(store, zips, LINED, first)
+    assert not again["parsed"] and again["entry"]["box"] == box
 
 
 def test_site_without_a_feed_id_has_no_lines():
@@ -262,6 +274,7 @@ def test_site_without_a_feed_id_has_no_lines():
     zips = FakeZips({"gtfs/abc.zip": fixture_zip("branching")})
     result = publish(store, zips)
     assert result["entry"]["lines"] is None
+    assert result["entry"]["box"] is None
     assert "_lines/s.geojsonl.gz" not in store.objects
 
 

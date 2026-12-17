@@ -1,10 +1,11 @@
 """Route lines: shapes and stop sequences simplified by Douglas-Peucker on a
 local plane, parts that retrace a line dropped, Google encoded polylines, and
-the feed's lines as GeoJSONSeq for the root globe. No I/O."""
+the feed's lines as GeoJSONSeq for the root globe with their bounding box. No
+I/O."""
 
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from datetime import date
 from itertools import pairwise
 
@@ -20,6 +21,12 @@ DIGITS = 5
 M_PER_DEG = 111_320.0
 
 type Point = tuple[float, float]
+
+# Within this many degrees of 0,0 there is only open sea, so a vertex there is
+# a placeholder for a missing point: feeds use 0,0 and -1,-1.
+NULL_ISLAND_DEGREES = 3
+# Degrees a bounding box is rounded outward to: about 1 km.
+BOX_DIGITS = 2
 
 
 def kept(points: Sequence[Point], tolerance: float) -> list[bool]:
@@ -208,6 +215,59 @@ def lines_kind(lines: bytes) -> str:
         return ""
     # feed_lines writes compact JSON, so a shape line holds `"s":1`.
     return "shapes" if b'"s":1' in lines else "stops"
+
+
+def drawn_parts(coordinates: Sequence[Sequence[float]]) -> Iterator[list[list[float]]]:
+    """A line's [lon, lat] vertices as the globe draws them: split at the
+    vertices within NULL_ISLAND_DEGREES of 0,0, keeping the parts of two or
+    more vertices."""
+    part: list[list[float]] = []
+    for lon, lat in coordinates:
+        if abs(lon) < NULL_ISLAND_DEGREES and abs(lat) < NULL_ISLAND_DEGREES:
+            if len(part) >= 2:
+                yield part
+            part = []
+        else:
+            part.append([lon, lat])
+    if len(part) >= 2:
+        yield part
+
+
+def lines_box(lines: bytes) -> list[float] | None:
+    """[west, south, east, north] of `feed_lines` output over `drawn_parts`,
+    rounded outward to BOX_DIGITS; None with no drawn vertex. When the lines
+    span less longitude across the antimeridian than across the prime
+    meridian, west is greater than east and the box wraps."""
+    west, east, south, north = math.inf, -math.inf, math.inf, -math.inf
+    # The same extremes with longitudes in [0, 360), for a box that wraps.
+    west360, east360 = math.inf, -math.inf
+    for row in lines.splitlines():
+        if not row:
+            continue
+        for part in drawn_parts(json.loads(row)["geometry"]["coordinates"]):
+            for lon, lat in part:
+                west, east = min(west, lon), max(east, lon)
+                south, north = min(south, lat), max(north, lat)
+                lon360 = lon % 360
+                west360, east360 = min(west360, lon360), max(east360, lon360)
+    if west > east:
+        return None
+    if east360 - west360 < east - west:
+        west = west360 - 360 if west360 > 180 else west360
+        east = east360 - 360 if east360 > 180 else east360
+    return [
+        box_edge(west, math.floor),
+        box_edge(south, math.floor),
+        box_edge(east, math.ceil),
+        box_edge(north, math.ceil),
+    ]
+
+
+def box_edge(degrees: float, outward: Callable[[float], int]) -> float:
+    """`degrees` rounded to BOX_DIGITS by `outward`, past the float error
+    that would push an edge already on the grid one step further."""
+    scale = 10**BOX_DIGITS
+    return outward(round(degrees * scale, 6)) / scale
 
 
 def polyline_value(value: int) -> str:

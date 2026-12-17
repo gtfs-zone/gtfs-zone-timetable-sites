@@ -4,7 +4,8 @@
 // takes the pointer over anything under it; a click opens the item
 // when it is the only one there, else sets the spot filter until the map
 // moves; once some listed item has no line in view, the view filter holds the
-// items with lines in view. Both filters narrow the page's list.
+// items with lines in view, or below a complete zoom the items whose boxes
+// overlap the view. Both filters narrow the page's list.
 
 import { ROUTE_HIT_WIDTH } from 'gtfs-zone-web-common/map/layer-specs';
 import { paper } from './basemap';
@@ -53,6 +54,8 @@ export interface LinesOptions {
   listed(): Set<string> | null;
   /** Whether lines at the map's zoom are all there (tiles drop none). */
   complete(): boolean;
+  /** Where lines are not complete, the listed items whose boxes overlap the view; null when not known. */
+  boxed?(): string[] | null;
   /** The map's caption, over its top left. */
   cap: HTMLElement | null;
   /** Caption keys: "+n more", and what a click on one item and on several does. */
@@ -174,11 +177,12 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
   });
   map.on('movestart', () => o.spot.set(null));
 
-  // The view filter is on once some listed item has no line in view, where
-  // the lines at this zoom are all there
+  // The view filter is on once some listed item has no line in view: by the
+  // rendered lines where the lines at this zoom are all there, else by boxes
   const inView = (): Items => {
-    if (!o.complete() || !map.getLayer(hit)) return null;
-    const ids = inViewItems();
+    if (!map.getLayer(hit)) return null;
+    const ids = o.complete() ? inViewItems() : (o.boxed?.() ?? null);
+    if (!ids) return null;
     const shown = new Set(ids);
     const listed = o.listed();
     if (listed && [...listed].every((id) => shown.has(id))) return null;

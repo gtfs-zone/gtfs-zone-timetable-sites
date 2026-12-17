@@ -63,6 +63,7 @@ def search_feeds(
     languages: Mapping[str, Sequence[str]],
     lines: Mapping[str, str],
     feeds: dict | None = None,
+    boxes: Mapping[str, Sequence[float]] | None = None,
 ) -> list[dict]:
     """search.json's feeds for root.js: data.gtfs.zone's search.json entries with `i`
     the feed's slug ("" with none), each URL cut to its host, `rs` without
@@ -71,7 +72,8 @@ def search_feeds(
     `lg` the other page-set languages of a site with several `languages`
     (by slug, the default first) and `ln` the site's globe `lines` (by slug,
     "shapes", "stops" or "") (2 with a line from shapes.txt, 1 with only
-    stop-to-stop lines, absent with none)."""
+    stop-to-stop lines, absent with none) and `b` the [west, south, east,
+    north] box of its globe lines (by slug, `lines_box`) with `ln`."""
     rows = {f["feedId"]: f.get("rows", []) for f in (feeds or {}).get("feeds", [])}
     langs = {
         slug: list(codes[1:]) for slug, codes in languages.items() if len(codes) > 1
@@ -98,6 +100,8 @@ def search_feeds(
             feed["lg"] = langs[slug]
         if slug in kinds:
             feed["ln"] = kinds[slug]
+            if box := (boxes or {}).get(slug):
+                feed["b"] = list(box)
         feeds.append(feed)
     return feeds
 

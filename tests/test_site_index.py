@@ -114,6 +114,7 @@ def test_publish_index_writes_the_site_wide_data():
     assert redirects["aliases"] == {"old-s": {"to": "s", "paths": [""]}}
     search = json.loads(store.get(SEARCH))
     assert [f["i"] for f in search["feeds"]] == ["s", ""]
+    assert len(search["feeds"][0]["b"]) == 4
     regions = json.loads(store.get(regions_key("us")))
     counts = {
         f["properties"]["id"]: f["properties"]["count"] for f in regions["features"]

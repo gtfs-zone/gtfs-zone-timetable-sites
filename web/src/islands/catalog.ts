@@ -9,6 +9,7 @@ import {
 } from 'gtfs-zone-web-common/gtfs/feed-catalog';
 import { FeedMatcher } from 'gtfs-zone-web-common/gtfs/feed-search';
 import { LANG, t } from './text';
+import type { Box } from './view-box';
 
 export const STATE_BADGE: Record<FeedState, string> = {
   up: 'badge-success',
@@ -31,6 +32,8 @@ export interface Catalog {
   langs: string[][];
   /** Per feed, its globe lines (`ln`), 0 with none. */
   lines: number[];
+  /** Per feed, the box of its globe lines (`b`), null with none. */
+  boxes: (Box | null)[];
   /** Feed index by slug. */
   bySlug: Map<string, number>;
   /** Feed indexes by schedule last modified, newest first. */
@@ -40,7 +43,7 @@ export interface Catalog {
 async function fetchCatalog(src: string): Promise<Catalog> {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`${src}: HTTP ${response.status}`);
-  const doc = (await response.json()) as { feeds?: { lg?: string[]; ln?: number }[] };
+  const doc = (await response.json()) as { feeds?: { lg?: string[]; ln?: number; b?: Box }[] };
   const feeds = parseSearchDocument(doc);
   const raw = doc.feeds ?? [];
   const recent = feeds
@@ -58,6 +61,7 @@ async function fetchCatalog(src: string): Promise<Catalog> {
     },
     langs: raw.map((f) => f.lg ?? []),
     lines: raw.map((f) => f.ln ?? 0),
+    boxes: raw.map((f) => f.b ?? null),
     bySlug: new Map(feeds.flatMap((f, i) => (f.feedId ? [[f.feedId, i] as const] : []))),
     recent,
   };

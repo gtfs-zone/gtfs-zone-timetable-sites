@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Protocol
 
 from gtfs_zone_timetable_sites.config import ROOT_UPLOAD_WORKERS
+from gtfs_zone_timetable_sites.data.lines import drawn_parts
 from gtfs_zone_timetable_sites.pipeline.publish import LINES_PREFIX, ROUTES, lines_key
 
 log = logging.getLogger(__name__)
@@ -40,9 +41,6 @@ TIPPECANOE = (
 )
 
 
-# Within this many degrees of 0,0 there is only open sea, so a vertex there is
-# a placeholder for a missing point: feeds use 0,0 and -1,-1.
-NULL_ISLAND_DEGREES = 3
 # A vertex within NULL_ISLAND_DEGREES of 0,0 in feed_lines' compact JSON.
 _NEAR_ZERO = rb"-?[012](?:\.\d+)?(?:e-\d+)?"
 NULL_ISLAND = re.compile(rb"\[" + _NEAR_ZERO + rb"," + _NEAR_ZERO + rb"\]")
@@ -58,17 +56,10 @@ def split_null_island(row: bytes) -> bytes:
     """A GeoJSONSeq line feature without its vertices near 0,0, split there
     into one feature per part of two or more vertices."""
     feature = json.loads(row)
-    parts: list[list[list[float]]] = [[]]
-    for lon, lat in feature["geometry"]["coordinates"]:
-        if abs(lon) < NULL_ISLAND_DEGREES and abs(lat) < NULL_ISLAND_DEGREES:
-            parts.append([])
-        else:
-            parts[-1].append([lon, lat])
     out = b""
-    for part in parts:
-        if len(part) >= 2:
-            feature["geometry"]["coordinates"] = part
-            out += json.dumps(feature, separators=(",", ":")).encode() + b"\n"
+    for part in drawn_parts(feature["geometry"]["coordinates"]):
+        feature["geometry"]["coordinates"] = part
+        out += json.dumps(feature, separators=(",", ":")).encode() + b"\n"
     return out
 
 
