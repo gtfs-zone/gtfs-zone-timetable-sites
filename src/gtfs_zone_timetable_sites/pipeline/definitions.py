@@ -266,7 +266,7 @@ def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
 HEAVY = {"gtfs.zone/memory": "heavy"}
 
 data_job = define_asset_job(
-    "site_data",
+    "data_job",
     selection=[site_data],
     partitions_def=shard_partitions,
     tags=HEAVY,
@@ -275,7 +275,7 @@ data_job = define_asset_job(
 
 # Heavy: tippecanoe peaks at about 1.3 GB beside the code server.
 index_job = define_asset_job(
-    "site_index", selection=[site_index, routes_tiles], tags=HEAVY
+    "index_job", selection=[site_index, routes_tiles], tags=HEAVY
 )
 
 
