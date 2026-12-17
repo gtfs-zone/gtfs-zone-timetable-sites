@@ -49,6 +49,7 @@ from gtfs_zone_timetable_sites.catalog import (
 )
 from gtfs_zone_timetable_sites.config import (
     BASE_URL,
+    BUCKET_URL,
     FEEDS_URL,
     SEARCH_URL,
     SOURCE_STATS_URL,
@@ -201,7 +202,7 @@ def site_data(context: AssetExecutionContext) -> MaterializeResult:
             "failing": MetadataValue.json(
                 {slug: f for slug, f in failed.items() if shard_of(slug) == shard}
             ),
-            "failed_list": MetadataValue.url(f"{BASE_URL}/{DATA_FAILED}"),
+            "failed_list": MetadataValue.url(f"{BUCKET_URL}/{DATA_FAILED}"),
         }
     )
 
@@ -244,8 +245,8 @@ def site_index(context: AssetExecutionContext) -> MaterializeResult:
         | {
             "behind": len(behind),
             "behind_bad": len(bad),
-            "pages": MetadataValue.url(f"{BASE_URL}/{PAGES}"),
-            "content_index": MetadataValue.url(f"{BASE_URL}/{DATA_CONTENT_INDEX}"),
+            "pages": MetadataValue.url(f"{BUCKET_URL}/{PAGES}"),
+            "content_index": MetadataValue.url(f"{BUCKET_URL}/{DATA_CONTENT_INDEX}"),
         }
     )
 
@@ -257,7 +258,7 @@ def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
     with tempfile.TemporaryDirectory() as work:
         stats = publish_routes(bucket, Path(work))
     return MaterializeResult(
-        metadata=stats | {"routes": MetadataValue.url(f"{BASE_URL}/{ROUTES}")}
+        metadata=stats | {"routes": MetadataValue.url(f"{BUCKET_URL}/{ROUTES}")}
     )
 
 

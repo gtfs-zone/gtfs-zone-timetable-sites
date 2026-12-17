@@ -303,7 +303,7 @@ export function dataset(feed: CatalogFeed, name: string, url: string, descriptio
     identifier: feed.feedId,
     isAccessibleForFree: true,
     keywords: ['GTFS', 'public transit', 'transit schedule', ...(hasRealtime(feed) ? ['GTFS Realtime'] : [])],
-    includedInDataCatalog: { '@type': 'DataCatalog', name: 'sites.gtfs.zone', url: 'https://sites.gtfs.zone/' },
+    includedInDataCatalog: { '@type': 'DataCatalog', name: 'globe.gtfs.zone', url: 'https://globe.gtfs.zone/' },
     distribution: [...STATIC_ROLES, ...RT_ROLES].flatMap((role) => {
       const first = feed.urls[role]?.[0];
       return first && absolute(first)

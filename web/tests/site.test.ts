@@ -84,8 +84,8 @@ describe('site views', () => {
   it('links each page set of a page', () => {
     const sets = pageSets(summary(), catalog());
     expect(siteAlternates('s', sets, 'fares/', '../../', 'en').map((a) => [a.code, a.href, a.url, a.current])).toEqual([
-      ['ja', '../../fares/', 'https://sites.gtfs.zone/s/fares/', false],
-      ['en', '../../en/fares/', 'https://sites.gtfs.zone/s/en/fares/', true],
+      ['ja', '../../fares/', 'https://globe.gtfs.zone/s/fares/', false],
+      ['en', '../../en/fares/', 'https://globe.gtfs.zone/s/en/fares/', true],
     ]);
   });
 

@@ -20,13 +20,13 @@ describe('sitemapFiles', () => {
     const xml = files.get('sitemap.xml')!;
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">');
     expect(xml).toContain(
-      '<url><loc>https://sites.gtfs.zone/stm/en/</loc><lastmod>2026-12-10</lastmod>' +
-        '<xhtml:link rel="alternate" hreflang="fr" href="https://sites.gtfs.zone/stm/"/>' +
-        '<xhtml:link rel="alternate" hreflang="en" href="https://sites.gtfs.zone/stm/en/"/>' +
-        '<xhtml:link rel="alternate" hreflang="x-default" href="https://sites.gtfs.zone/stm/"/></url>',
+      '<url><loc>https://globe.gtfs.zone/stm/en/</loc><lastmod>2026-12-10</lastmod>' +
+        '<xhtml:link rel="alternate" hreflang="fr" href="https://globe.gtfs.zone/stm/"/>' +
+        '<xhtml:link rel="alternate" hreflang="en" href="https://globe.gtfs.zone/stm/en/"/>' +
+        '<xhtml:link rel="alternate" hreflang="x-default" href="https://globe.gtfs.zone/stm/"/></url>',
     );
-    expect(xml).toContain('<loc>https://sites.gtfs.zone/</loc>');
-    expect(xml).toContain('<url><loc>https://sites.gtfs.zone/flaky/</loc><lastmod>2026-12-15</lastmod></url>');
+    expect(xml).toContain('<loc>https://globe.gtfs.zone/</loc>');
+    expect(xml).toContain('<url><loc>https://globe.gtfs.zone/flaky/</loc><lastmod>2026-12-15</lastmod></url>');
     expect(xml.match(/<url>/g)).toHaveLength(5);
   });
 
@@ -40,15 +40,15 @@ describe('sitemapFiles', () => {
     expect([...files.keys()].sort()).toEqual(['sitemap.xml', 'sitemaps/1.xml', 'sitemaps/2.xml', 'sitemaps/3.xml']);
     const index = files.get('sitemap.xml')!;
     expect(index).toContain('<sitemapindex');
-    expect(index).toContain('<sitemap><loc>https://sites.gtfs.zone/sitemaps/1.xml</loc><lastmod>2026-12-01</lastmod></sitemap>');
-    expect(index).toContain('<sitemap><loc>https://sites.gtfs.zone/sitemaps/3.xml</loc><lastmod>2026-12-15</lastmod></sitemap>');
+    expect(index).toContain('<sitemap><loc>https://globe.gtfs.zone/sitemaps/1.xml</loc><lastmod>2026-12-01</lastmod></sitemap>');
+    expect(index).toContain('<sitemap><loc>https://globe.gtfs.zone/sitemaps/3.xml</loc><lastmod>2026-12-15</lastmod></sitemap>');
     const bytes = Buffer.byteLength(pageUrls(PAGES[0])[0]);
     expect(sitemapFiles(PAGES, TODAY, { urls: 100, bytes }).size).toBe(6);
   });
 
   it('encodes and escapes URLs', () => {
     const [url] = pageUrls({ paths: [['ja', 'tōkyō/']], lastmod: '2026-12-01' });
-    expect(url).toContain('<loc>https://sites.gtfs.zone/t%C5%8Dky%C5%8D/</loc>');
+    expect(url).toContain('<loc>https://globe.gtfs.zone/t%C5%8Dky%C5%8D/</loc>');
   });
 });
 
@@ -58,7 +58,7 @@ describe('seoRoute', () => {
   it('serves robots.txt, the IndexNow key and the sitemaps, nothing else', async () => {
     const robots = await seoRoute('/robots.txt', options);
     expect(await robots!.text()).toBe(ROBOTS_TXT);
-    expect(ROBOTS_TXT).toBe('User-agent: *\nAllow: /\nSitemap: https://sites.gtfs.zone/sitemap.xml\n');
+    expect(ROBOTS_TXT).toBe('User-agent: *\nAllow: /\nSitemap: https://globe.gtfs.zone/sitemap.xml\n');
     const key = await seoRoute('/abcd1234.txt', options);
     expect(await key!.text()).toBe('abcd1234');
     expect(key!.headers.get('content-type')).toBe('text/plain; charset=utf-8');

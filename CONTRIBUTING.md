@@ -1,4 +1,4 @@
-# Contributing to sites.gtfs.zone
+# Contributing to globe.gtfs.zone
 
 <!-- project-files:start -->
 This Project welcomes contributions, suggestions, and feedback. All
@@ -116,7 +116,7 @@ Then push the commit and the tag:
 git push --follow-tags origin main
 ```
 
-Pushing a version tag triggers `.github/workflows/build.yml`, which builds the image, pushes it to `ghcr.io/gtfs-zone/gtfs-zone-timetable-sites`, and records the digest in [gtfs-zone-infra](https://github.com/gtfs-zone/gtfs-zone-infra). ArgoCD then rolls it out to <https://sites.gtfs.zone>.
+Pushing a version tag triggers `.github/workflows/build.yml`, which builds the image, pushes it to `ghcr.io/gtfs-zone/gtfs-zone-timetable-sites`, and records the digest in [gtfs-zone-infra](https://github.com/gtfs-zone/gtfs-zone-infra). ArgoCD then rolls it out on the cluster, where the pipeline writes site data to the bucket.
 
 ## Development Workflow
 

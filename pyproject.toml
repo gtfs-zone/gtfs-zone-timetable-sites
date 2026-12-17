@@ -2,7 +2,7 @@
 name = "gtfs-zone-timetable-sites"
 version = "0.36.1"
 requires-python = ">=3.13"
-description = "Static GTFS timetable sites for sites.gtfs.zone"
+description = "Static GTFS timetable sites for globe.gtfs.zone"
 license = "AGPL-3.0-or-later"
 dependencies = [
     "anyascii>=0.3.3",
@@ -29,7 +29,7 @@ pipeline = [
 timetable-sites = "gtfs_zone_timetable_sites.cli:main"
 
 [project.urls]
-Homepage = "https://sites.gtfs.zone"
+Homepage = "https://globe.gtfs.zone"
 Source = "https://github.com/gtfs-zone/gtfs-zone-timetable-sites"
 
 [dependency-groups]

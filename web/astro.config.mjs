@@ -84,7 +84,7 @@ function renderVersion() {
 const WEB_COMMON_MESSAGES = /gtfs-zone-web-common\/src\/i18n\/messages\.ts$/;
 
 export default defineConfig({
-  site: 'https://sites.gtfs.zone',
+  site: 'https://globe.gtfs.zone',
   output: STATIC ? 'static' : 'server',
   ...(STATIC ? {} : { adapter: node({ mode: 'standalone' }) }),
   trailingSlash: 'always',

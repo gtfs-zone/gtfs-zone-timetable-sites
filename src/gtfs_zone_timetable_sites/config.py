@@ -12,7 +12,9 @@ Language = Annotated[str, AfterValidator(normalize)]
 TimeFormat = Literal["12h", "24h"]
 
 DATA_URL = "https://data.gtfs.zone"
-BASE_URL = "https://sites.gtfs.zone"
+BASE_URL = "https://globe.gtfs.zone"
+# The site data bucket's public origin, not the site.
+BUCKET_URL = "https://sites.gtfs.zone"
 FEEDS_URL = f"{DATA_URL}/feeds.json"
 # Every catalog row, and each row's last endpoint check.
 SOURCES_URL = f"{DATA_URL}/sources.json"
@@ -21,7 +23,7 @@ STATUS_URL = f"{DATA_URL}/status.json"
 SEARCH_URL = f"{DATA_URL}/search.json"
 # Per catalog counts, overlap and joins, read by the sources page.
 SOURCE_STATS_URL = f"{DATA_URL}/source-stats.json"
-USER_AGENT = "gtfs-zone-timetable-sites (+https://sites.gtfs.zone)"
+USER_AGENT = "gtfs-zone-timetable-sites (+https://globe.gtfs.zone)"
 
 # Parallel puts per site. Each put is a round trip to the object store, so a
 # site with thousands of changed pages is bound by latency, not bandwidth.

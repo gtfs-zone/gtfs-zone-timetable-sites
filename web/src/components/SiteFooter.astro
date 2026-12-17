@@ -36,4 +36,4 @@ const catalogs = source.catalogLinks
 <p>{catalogOnly ? t('page.generated_catalog') : t('page.generated')}</p>
 {!catalogOnly && <p set:html={text.tHtml('footer.source', { publisher: new Html(publisher), feed: new Html(feed), terms: new Html(terms) })} />}
 {catalogs && listed && <p set:html={text.tHtml('footer.listed', { catalogs: new Html(catalogs) })} />}
-<p><a class="link" href={root || '/'}>sites.gtfs.zone</a></p>
+<p><a class="link" href={root || '/'}>globe.gtfs.zone</a></p>

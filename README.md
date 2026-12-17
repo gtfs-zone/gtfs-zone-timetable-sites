@@ -1,9 +1,9 @@
 # gtfs-zone-timetable-sites
 
-[![CI](https://img.shields.io/github/actions/workflow/status/gtfs-zone/gtfs-zone-timetable-sites/check.yml?branch=main&label=CI)](https://github.com/gtfs-zone/gtfs-zone-timetable-sites/actions/workflows/check.yml?query=branch%3Amain) [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE.txt) [![sites.gtfs.zone](https://img.shields.io/website?url=https%3A%2F%2Fsites.gtfs.zone&label=sites.gtfs.zone)](https://sites.gtfs.zone) [![Container image](https://img.shields.io/badge/image-ghcr.io-blue?logo=docker&logoColor=white)](https://github.com/gtfs-zone/gtfs-zone-timetable-sites/pkgs/container/gtfs-zone-timetable-sites)
+[![CI](https://img.shields.io/github/actions/workflow/status/gtfs-zone/gtfs-zone-timetable-sites/check.yml?branch=main&label=CI)](https://github.com/gtfs-zone/gtfs-zone-timetable-sites/actions/workflows/check.yml?query=branch%3Amain) [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE.txt) [![globe.gtfs.zone](https://img.shields.io/website?url=https%3A%2F%2Fglobe.gtfs.zone&label=globe.gtfs.zone)](https://globe.gtfs.zone) [![Container image](https://img.shields.io/badge/image-ghcr.io-blue?logo=docker&logoColor=white)](https://github.com/gtfs-zone/gtfs-zone-timetable-sites/pkgs/container/gtfs-zone-timetable-sites)
 
 Timetable websites generated from GTFS, served at
-[sites.gtfs.zone](https://sites.gtfs.zone). One site per agency, listed in
+[globe.gtfs.zone](https://globe.gtfs.zone). One site per agency, listed in
 `sites.yaml` or taken from the gtfs.zone feed catalog: a feed page with every
 route's printed-style timetables per direction and service day, and a system
 map. A Dagster pipeline turns each feed into site data in a bucket; the page
@@ -63,7 +63,7 @@ else 503).
 
 ```bash
 pnpm install
-pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from sites.gtfs.zone/_data/v<N>/
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from the bucket at sites.gtfs.zone/_data/v<N>/
 pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload (no page cache)
 pnpm --filter gtfs-zone-timetable-sites-web build            # the server into web/dist/, assets in _app/
 DATA_ORIGIN=https://bucket.example HOST=0.0.0.0 PORT=4321 node web/dist/server/entry.mjs
@@ -220,7 +220,7 @@ S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... uv run dagster dev -m gtfs_z
 ```
 
 Environment: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`
-(default `sites.gtfs.zone`), `S3_REGION` (default `garage`), `GATUS_URL`,
+(default `sites.gtfs.zone`, the bucket's name), `S3_REGION` (default `garage`), `GATUS_URL`,
 `GATUS_TOKEN`, `INDEXNOW_KEY` (as the page server's), `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
 (default 4), `TIMETABLE_SITES_WORKER_MEMORY` (address space per worker in bytes,
 default 2500000000), `TIMETABLE_SITES_WORKER_TIMEOUT` (seconds per site, in the
