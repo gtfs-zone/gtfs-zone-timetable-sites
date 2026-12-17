@@ -24,6 +24,9 @@ WORKDIR /app
 
 COPY --from=builder /app/web/dist ./dist
 
+# PAGE_CACHE_DIR's usual place: the server runs as node and writes its pages there.
+RUN mkdir /app/page-cache && chown node:node /app/page-cache
+
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=4321
