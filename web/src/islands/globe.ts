@@ -11,6 +11,7 @@ import { type Matches, matches, settleGlobe, spot, view } from './feed-filters';
 import { linesMap } from './lines-map';
 import { maplibreWithPmtiles } from './maplibre';
 import { whenNear } from './text';
+import { type Box, overlaps } from './view-box';
 
 function todayNumber(): number {
   const d = new Date();
@@ -73,6 +74,15 @@ async function initGlobe(el: HTMLElement): Promise<void> {
   const expired = toggle('expired');
 
   const catalog = () => loadCatalog(el.dataset.search!);
+  // Indexes of the listed feeds with lines on the globe
+  const listed = (c: Catalog): number[] => {
+    const shapesOnly = !(noShapes?.checked ?? false);
+    const found = matches.get()?.found ?? c.feeds.map((_, i) => i);
+    return found.filter((i) => {
+      const n = c.lines[i];
+      return c.feeds[i].feedId && n && (!shapesOnly || n === SHAPE_LINES);
+    });
+  };
   // The catalog once loaded, for names and the listed feeds; fetched after the
   // first view so it does not hold up the first tiles
   let loaded: Catalog | undefined;
@@ -106,18 +116,17 @@ async function initGlobe(el: HTMLElement): Promise<void> {
       location.href = href;
       return true;
     },
-    listed: () => {
-      if (!loaded) return null;
+    listed: () => (loaded ? new Set(listed(loaded).map((i) => loaded!.feeds[i].feedId)) : null),
+    // A listed feed with no box draws no line on the globe, so it is never in view
+    boxed: () => {
       const c = loaded;
-      const shapesOnly = !(noShapes?.checked ?? false);
-      const found = matches.get()?.found ?? c.feeds.map((_, i) => i);
-      return new Set(
-        found.flatMap((i) => {
-          const n = c.lines[i];
-          const slug = c.feeds[i].feedId;
-          return slug && n && (!shapesOnly || n === SHAPE_LINES) ? [slug] : [];
-        })
-      );
+      if (!c || !c.boxes.some(Boolean)) return null;
+      const b = map.getBounds();
+      const bounds: Box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+      return listed(c)
+        .filter((i) => c.boxes[i] && overlaps(c.boxes[i]!, bounds))
+        .map((i) => c.feeds[i].feedId)
+        .sort();
     },
     // Tiles below the source's max zoom drop lines where they crowd
     complete: () => {

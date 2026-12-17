@@ -12,7 +12,8 @@ The site's route lines for the root globe go to `_lines/<slug>.geojsonl.gz`
 (`lines_key`), made with its data and uploaded when their sha256 changed.
 
 Each shard keeps `_data/v<DATA_SCHEMA>/_shards/<nn>.json`: per site its skip
-key, source headers, lines sha256, content facts, what the root needs of
+key, source headers, lines sha256 and bounding box (`lines_box`, None with
+no line), content facts, what the root needs of
 its summary (`root_facts`) and its data hash (`data_hash`, for pages.json),
 or the error of its last try, and
 `_data/v<DATA_SCHEMA>/_content/<nn>.json`, per site the outcome of its last
@@ -29,6 +30,7 @@ index.json sha256 under `stub`, so an unchanged stub costs no request; a site
 whose data builds replaces its stub.
 """
 
+import gzip
 import hashlib
 import json
 import logging
@@ -38,6 +40,7 @@ from datetime import date
 from typing import TYPE_CHECKING, BinaryIO
 
 from gtfs_zone_timetable_sites.config import UPLOAD_WORKERS, Site
+from gtfs_zone_timetable_sites.data.lines import lines_box
 from gtfs_zone_timetable_sites.data.root import root_facts
 from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA, data_path
 from gtfs_zone_timetable_sites.data.writer import (
@@ -161,6 +164,11 @@ def publish_data(
         hashes = json.loads(old_index)["files"] | {CATALOG: sha256_of(files[CATALOG])}
         lines_sha, content = previous.get("lines"), previous["content"]
         root = previous["root"]
+        if "box" in previous:
+            box = previous["box"]
+        else:
+            stored_lines = store.get(lines_key(site.slug)) if lines_sha else None
+            box = lines_box(gzip.decompress(stored_lines)) if stored_lines else None
     else:
         if body is None:
             # Same zip, new DATA_SCHEMA or route filter.
@@ -173,6 +181,7 @@ def publish_data(
         root = root_facts(json.loads(files[SUMMARY]), FARES in files)
         hashes = {path: sha256_of(data) for path, data in files.items()}
         lines_sha = sha256_of(lines) if lines else None
+        box = lines_box(gzip.decompress(lines)) if lines else None
         if "lines" not in previous or previous["lines"] != lines_sha:
             if lines:
                 store.put(lines_key(site.slug), lines)
@@ -184,6 +193,7 @@ def publish_data(
             "key": key,
             "source": source,
             "lines": lines_sha,
+            "box": box,
             "content": content,
             "root": root,
             "hash": data_hash(hashes),

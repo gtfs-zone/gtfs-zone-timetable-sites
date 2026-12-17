@@ -180,7 +180,9 @@ The site's route lines go to `_lines/<slug>.geojsonl.gz` with its data,
 uploaded when their sha256 changed; each line carries its route's last service
 date (`z`, YYYYMMDD), and the globe hides it once that is before the browser's
 date. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each site's skip key,
-source headers, lines sha256, content facts and last error. The data of sites
+source headers, lines sha256, the lines' bounding box (search.json's `b`,
+which narrows the globe's list to the view below the tiles' max zoom),
+content facts and last error. The data of sites
 no longer resolved is deleted unless the site count fell by more than 20%.
 
 The content report `_data/v<DATA_SCHEMA>/_content/<nn>.json`, listed in

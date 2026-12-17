@@ -108,6 +108,7 @@ def index_files(
         {row["slug"]: row.get("languages") or [] for row in rows},
         {row["slug"]: row.get("lines") or "" for row in rows},
         feeds,
+        {slug: state["box"] for slug, state in states.items() if state.get("box")},
     )
     counts = {COUNT_FIELDS[key]: n for key, n in result_counts(search)}
     outcomes = {
