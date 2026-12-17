@@ -1,1 +1,1 @@
-"""Static GTFS timetable sites for sites.gtfs.zone."""
+"""Static GTFS timetable sites for globe.gtfs.zone."""

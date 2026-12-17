@@ -5,7 +5,7 @@ import { BASE_URL } from '../src/paths';
 
 describe('jsonld', () => {
   const trail = [
-    { name: 'sites.gtfs.zone', path: '' },
+    { name: 'globe.gtfs.zone', path: '' },
     { name: 'Belgique </script>', path: 'countries/be/fr/' },
     { name: 'STIB', path: 'stib/' },
   ];

@@ -33,7 +33,7 @@ back at an earlier digest in gtfs-zone-infra.
 `web/Dockerfile.dockerignore`): Node 24, the built server alone
 (`node dist/server/entry.mjs`, no `node_modules`), as the `node` user,
 listening on `0.0.0.0:4321`. Its settings are the environment variables in
-README.md; the cluster sets `DATA_ORIGIN=https://sites.gtfs.zone` and the
+README.md; the cluster sets `DATA_ORIGIN=https://sites.gtfs.zone` (the bucket's host) and the
 cache sizes. Gatus checks `https://globe.gtfs.zone/_health`, which is 503
 until `_data/v<DATA_SCHEMA>/root.json` is in the bucket.
 

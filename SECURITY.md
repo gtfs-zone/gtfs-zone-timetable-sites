@@ -10,7 +10,7 @@ If you cannot use GitHub, email maxkatzchristy@gmail.com instead.
 
 ## Supported versions
 
-Only the latest release is supported. That is the version deployed at <https://sites.gtfs.zone>. Fixes are not backported to older tags.
+Only the latest release is supported. That is the version deployed at <https://globe.gtfs.zone>. Fixes are not backported to older tags.
 
 ## Response
 

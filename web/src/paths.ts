@@ -4,8 +4,8 @@ import type { RootCountry, RootSite } from '../../schema/site-data';
 import { countrySites } from './data';
 import { FALLBACK, isUiLocale, languageName, type UiLocale, UI_LOCALES } from './i18n';
 
-export const BASE_URL = 'https://sites.gtfs.zone';
-export const ROOT_TITLE = 'sites.gtfs.zone';
+export const BASE_URL = 'https://globe.gtfs.zone';
+export const ROOT_TITLE = 'globe.gtfs.zone';
 
 /** The root page's directory in `locale`. */
 export function rootPath(locale: UiLocale): string {

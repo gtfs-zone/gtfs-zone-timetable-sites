@@ -2,7 +2,7 @@ publiccodeYmlVersion: "0.4"
 
 name: GTFS.zone Timetable Sites
 url: "https://github.com/gtfs-zone/gtfs-zone-timetable-sites"
-landingURL: "https://sites.gtfs.zone"
+landingURL: "https://globe.gtfs.zone"
 
 platforms:
   - web
@@ -26,7 +26,7 @@ description:
       simple route map. The pages are plain HTML and CSS, and no JavaScript is
       needed to read a timetable. Sites are built for the agencies listed in
       the repo and for feeds taken from the gtfs.zone feed catalog, and are
-      served at sites.gtfs.zone.
+      served at globe.gtfs.zone.
     features:
       - Printed-style timetables per route, direction and service day
       - Route index and route map per agency

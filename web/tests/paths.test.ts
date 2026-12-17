@@ -34,8 +34,8 @@ describe('paths', () => {
     expect(picker({ en: '' }, '', 'en')).toEqual([]);
     const links = picker({ en: '', fr: 'lang/fr/' }, '../../', 'fr');
     expect(links.map((l) => [l.code, l.href, l.url, l.current])).toEqual([
-      ['en', '../../', 'https://sites.gtfs.zone/', false],
-      ['fr', '../../lang/fr/', 'https://sites.gtfs.zone/lang/fr/', true],
+      ['en', '../../', 'https://globe.gtfs.zone/', false],
+      ['fr', '../../lang/fr/', 'https://globe.gtfs.zone/lang/fr/', true],
     ]);
   });
 });

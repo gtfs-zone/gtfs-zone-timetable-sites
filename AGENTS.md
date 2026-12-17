@@ -2,7 +2,7 @@
 
 Timetable websites per agency from GTFS, for the feeds in `sites.yaml` plus
 the feed-catalog feeds its `catalog:` filter takes, at
-`sites.gtfs.zone/<slug>/`. A Dagster pipeline writes site data to a Garage
+`globe.gtfs.zone/<slug>/`. A Dagster pipeline writes site data to a Garage
 bucket; the page server in `web/` renders every page from it. A `v*` tag
 builds the pipeline image and commits its digest into `gtfs-zone-infra/gtfs`,
 as a `web-v*` tag does for the page server (globe.gtfs.zone); pushes to `main`
