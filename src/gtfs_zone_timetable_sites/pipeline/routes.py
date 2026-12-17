@@ -1,5 +1,5 @@
 """routes.pmtiles for the root globe: every built site's route lines with `f`
-set to the site's slug and no vertex at 0,0, tiled by tippecanoe at z0-z10.
+set to the site's slug and no vertex near 0,0, tiled by tippecanoe at z0-z10.
 
 The slug, not the feed id or a search.json index, keys a line to its feed:
 slugs are pinned and are root.js's search.json `i`, so the tiles agree with
@@ -40,8 +40,12 @@ TIPPECANOE = (
 )
 
 
-# A vertex at 0,0 in feed_lines' compact JSON.
-NULL_ISLAND = re.compile(rb"\[-?0(?:\.0)?,-?0(?:\.0)?\]")
+# Within this many degrees of 0,0 there is only open sea, so a vertex there is
+# a placeholder for a missing point: feeds use 0,0 and -1,-1.
+NULL_ISLAND_DEGREES = 3
+# A vertex within NULL_ISLAND_DEGREES of 0,0 in feed_lines' compact JSON.
+_NEAR_ZERO = rb"-?[012](?:\.\d+)?(?:e-\d+)?"
+NULL_ISLAND = re.compile(rb"\[" + _NEAR_ZERO + rb"," + _NEAR_ZERO + rb"\]")
 
 
 class Store(Protocol):
@@ -51,12 +55,12 @@ class Store(Protocol):
 
 
 def split_null_island(row: bytes) -> bytes:
-    """A GeoJSONSeq line feature without its vertices at exactly 0,0, split
-    there into one feature per part of two or more vertices."""
+    """A GeoJSONSeq line feature without its vertices near 0,0, split there
+    into one feature per part of two or more vertices."""
     feature = json.loads(row)
     parts: list[list[list[float]]] = [[]]
     for lon, lat in feature["geometry"]["coordinates"]:
-        if lon == 0 and lat == 0:
+        if abs(lon) < NULL_ISLAND_DEGREES and abs(lat) < NULL_ISLAND_DEGREES:
             parts.append([])
         else:
             parts[-1].append([lon, lat])
@@ -70,7 +74,7 @@ def split_null_island(row: bytes) -> bytes:
 
 def relabel(lines: bytes, slug: str) -> bytes:
     """A site's gzipped GeoJSONSeq lines, uncompressed, with each feature's
-    `f` the site's slug in place of its feed id, and split at vertices at
+    `f` the site's slug in place of its feed id, and split at vertices near
     0,0 (`split_null_island`)."""
     raw = gzip.decompress(lines)
     if not raw:
