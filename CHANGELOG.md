@@ -1,3 +1,65 @@
+## v0.36.0 (2026-12-17)
+
+### Feat
+
+- **web**: serve pages under BASE_PATH and show the frontend's own version
+- **web**: serve robots.txt, sitemaps, the IndexNow key and old-slug 301s from the page server
+- **web**: render pages on request with an Astro page server
+- **pipeline**: write pages.json and move IndexNow and the heartbeat to site_index
+- **pipeline**: write the site-wide data from a site_index asset once every shard has run
+- **data**: write stub site data for catalog feeds with no timetables
+- **pipeline**: write route lines and the content report from site_data
+- **data**: write site data under _data/v<DATA_SCHEMA>/
+- **pipeline**: render a shard's pages with Astro under Node beside the Python build
+- **pipeline**: list every failed site with its reason in _content/failed.json
+- search alt names and source ids from the feeds' catalog rows
+- **web**: timetable island with day tables, fare charts, booking, route map and live times
+- **web**: booking rule lines for a route's timetables
+- **web**: zone fare charts and stop zone badges from a route file
+- **web**: timetable views from a route file, with a parity test against the Python build
+- add the Astro feed page
+- **web**: add the fares, sources, error and alias redirect pages
+- **data**: name every route's agency and network in fares.json
+- **data**: write _data/sources.json and _data/redirects.json
+- **web**: system map island fed from map.json
+- **web**: globe, search and list filter as islands on the root and country pages
+- index the catalog sites of every country
+- **web**: BreadcrumbList JSON-LD from a page trail on every page
+- add the Astro frontend with root and country pages
+- write _data/root.json for the root and country pages
+- add the site_data asset
+- write site data from a GTFS zip
+
+### Fix
+
+- **pipeline**: store each route line's last service date instead of an expired flag
+- **web**: translate route section stops and list each stop name once
+- split globe lines at vertices at 0,0 before tiling
+- **pipeline**: retry any failed site after a week instead of every run
+- **pipeline**: cap the time of sites run alone too
+- **pipeline**: kill a site's worker after TIMETABLE_SITES_WORKER_TIMEOUT seconds
+- **data**: read stop_areas.txt by stop, so v2 stopAreas list each stop's areas
+- **data**: keep a route file's trips in trips.txt order, which equal timetable columns keep
+- **web**: join a page's sentences with no space in Japanese and Chinese
+- keep index columns of site data whose every value is 0
+- tile routes when retired shard partition keys have materializations
+
+### Refactor
+
+- delete the Python page build
+- **pipeline**: drop the Astro page render from Dagster
+- **web**: escapeHtml and route-open events in their own modules, and island text drops doubled periods
+- **web**: catalog-free text helpers, so days.ts stays out of the catalogs
+- **web**: route badge text color from web-common's routeTextColor
+- rename check.error_other to check.error_request
+- move route grouping and line helpers to a data package
+
+### Perf
+
+- **web**: revalidate a cached site page against its index.json alone
+- search only a route's own trips for its timetables and preload the worker module
+- parse map tiles on up to 4 workers, hit layer shares the lines' bucket
+
 ## v0.35.0 (2026-12-10)
 
 ### Feat
