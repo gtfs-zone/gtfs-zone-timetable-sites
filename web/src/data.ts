@@ -27,7 +27,7 @@ export function isSegment(value: string | undefined): value is string {
   return !!value && /^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*$/u.test(value) && !value.includes('..');
 }
 
-async function load<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<T | undefined> {
+async function loadDoc<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<{ value: T; etag: string } | undefined> {
   const doc = await dataReader().read(path);
   recordRead(path, doc);
   if (!doc) return undefined;
@@ -35,13 +35,11 @@ async function load<T extends { schema: number; kind: string }>(path: string, ki
   if (value.schema !== DATA_SCHEMA || value.kind !== kind) {
     throw new Error(`${path}: schema ${value.schema} ${value.kind}, want ${DATA_SCHEMA} ${kind}`);
   }
-  return value;
+  return { value, etag: doc.etag };
 }
 
-async function required<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<T> {
-  const doc = await load<T>(path, kind);
-  if (!doc) throw new Error(`${path}: missing`);
-  return doc;
+async function load<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<T | undefined> {
+  return (await loadDoc<T>(path, kind))?.value;
 }
 
 const EMPTY_ROOT: RootData = {
@@ -107,6 +105,8 @@ export async function siteFiles(slug: string): Promise<SiteFiles | undefined> {
 export interface SiteData extends SiteFiles {
   /** Route files by key, in summary order. */
   routes: Map<string, RouteData>;
+  /** Each route file's path and ETag, by key: equal while the file is unchanged. */
+  routeTags?: Map<string, string>;
 }
 
 // Route files read at once per site: a large feed has hundreds.
@@ -117,15 +117,22 @@ export async function siteData(slug: string): Promise<SiteData | undefined> {
   const files = await siteFiles(slug);
   if (!files) return undefined;
   const keys = (files.summary?.routes ?? []).map((route) => route.key);
-  const loaded: RouteData[] = new Array(keys.length);
+  const loaded: { value: RouteData; etag: string }[] = new Array(keys.length);
+  const path = (key: string) => `${slug}/routes/${key}.json`;
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(ROUTE_READS, keys.length) }, async () => {
       while (next < keys.length) {
         const i = next++;
-        loaded[i] = await required<RouteData>(`${slug}/routes/${keys[i]}.json`, 'route');
+        const doc = await loadDoc<RouteData>(path(keys[i]), 'route');
+        if (!doc) throw new Error(`${path(keys[i])}: missing`);
+        loaded[i] = doc;
       }
     }),
   );
-  return { ...files, routes: new Map(keys.map((key, i) => [key, loaded[i]])) };
+  return {
+    ...files,
+    routes: new Map(keys.map((key, i) => [key, loaded[i].value])),
+    routeTags: new Map(keys.map((key, i) => [key, `${path(key)} ${loaded[i].etag}`])),
+  };
 }

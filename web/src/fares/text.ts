@@ -3,6 +3,7 @@
 // transfer_text.
 import type { FaresV2 } from '../../../schema/site-data';
 import type { Text, UiLocale } from '../i18n';
+import { numberFormat } from '../i18n/format';
 import { clockLabel, type TimeFormat } from '../text/days';
 import type { Fare, LegGroup, SiteFares, TransferRule, Transfers } from './site';
 
@@ -13,7 +14,7 @@ const DAY_SECONDS = 24 * 3600;
 /** '$1.25', '1,25 $US'; the amount and code for a code Intl does not know. */
 export function price(amount: number, currency: string, locale: UiLocale): string {
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
+    return numberFormat(locale, { style: 'currency', currency }).format(amount);
   } catch {
     return `${amount} ${currency}`.trim();
   }

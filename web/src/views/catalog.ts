@@ -3,6 +3,7 @@
 // escapes them.
 import type { CatalogFeed, CatalogRow, NoSite, OverlapLink, RootSite, SharedAgency } from '../../../schema/site-data';
 import { longDate, type Key, type Text } from '../i18n';
+import { numberFormat } from '../i18n/format';
 
 const EDITOR_BASE = 'https://edit.gtfs.zone';
 const VIEWER_BASE = 'https://viz.rt.gtfs.zone';
@@ -194,7 +195,7 @@ function roleViews(text: Text, feed: CatalogFeed): RoleView[] {
 function size({ t, locale }: Text, n: number): string {
   for (const [unit, scale] of [['gb', 1e9], ['mb', 1e6], ['kb', 1e3]] as const) {
     if (n >= scale) {
-      const value = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / scale);
+      const value = numberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n / scale);
       return t(`size.${unit}`, { size: value });
     }
   }
@@ -224,7 +225,7 @@ function factRows(text: Text, feed: CatalogFeed, built: boolean, sha256: string)
   if (str(content.publisher)) facts.push([t('field.publisher'), str(content.publisher)]);
   if (str(content.version)) facts.push([t('field.version'), str(content.version)]);
   if (typeof content.routes === 'number') {
-    const number = (n: unknown) => new Intl.NumberFormat(locale).format(typeof n === 'number' ? n : 0);
+    const number = (n: unknown) => numberFormat(locale).format(typeof n === 'number' ? n : 0);
     facts.push([
       t('field.contents'),
       t('feed.contents', { routes: number(content.routes), stops: number(content.stops), trips: number(content.trips) }),
@@ -372,13 +373,13 @@ function overlapOrder(a: OverlapLink, b: OverlapLink): number {
 function share({ locale }: Text, found: number, total: number): string {
   const value = total ? found / total : 0;
   if (value > 0 && value < 0.01) {
-    return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value);
+    return numberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value);
   }
-  return new Intl.NumberFormat(locale, { style: 'percent' }).format(Math.floor(value * 100) / 100);
+  return numberFormat(locale, { style: 'percent' }).format(Math.floor(value * 100) / 100);
 }
 
 function bothText(text: Text, key: Key, here: [number, number], there: [number, number]): string {
-  const number = (n: number) => new Intl.NumberFormat(text.locale).format(n);
+  const number = (n: number) => numberFormat(text.locale).format(n);
   return text.t(key, {
     here: number(here[0]),
     here_total: number(here[1]),
@@ -391,7 +392,7 @@ function bothText(text: Text, key: Key, here: [number, number], there: [number, 
 
 function overlapLines(text: Text, link: OverlapLink, agency: SharedAgency, agencyCount: number): string[] {
   const { t, locale } = text;
-  const number = (n: number) => new Intl.NumberFormat(locale).format(n);
+  const number = (n: number) => numberFormat(locale).format(n);
   const lines: string[] = [];
   if (agencyCount && link.agencyCount) {
     const key: Key =

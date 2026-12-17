@@ -14,7 +14,7 @@ import { nl } from './catalog.nl';
 import { pl } from './catalog.pl';
 import { sv } from './catalog.sv';
 
-import { dropPeriods, escapeHtml, joinAnd, longDate, type UiLocale } from './format';
+import { dropPeriods, escapeHtml, joinAnd, longDate, numberFormat, pluralRules, type UiLocale } from './format';
 
 export { escapeHtml, joinAnd, longDate, type UiLocale };
 
@@ -77,7 +77,7 @@ export function text(locale: UiLocale): Text {
   };
   const strings = (locale === FALLBACK ? en : TRANSLATIONS[locale as keyof typeof TRANSLATIONS]) as Record<string, string | undefined>;
   const tn = (key: Key, n: number, vars: Vars): string => {
-    const name = `${key}_${new Intl.PluralRules(locale).select(n)}`;
+    const name = `${key}_${pluralRules(locale).select(n)}`;
     const english = en as Record<string, string | undefined>;
     const template = strings[name] ?? english[name] ?? strings[`${key}_other`] ?? english[`${key}_other`] ?? key;
     return fill(dropPeriods(template, vars), vars, locale);
@@ -94,7 +94,7 @@ function fill(template: string, vars: Vars | undefined, locale: string): string 
     if (value === undefined) {
       return match;
     }
-    return typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : value;
+    return typeof value === 'number' ? numberFormat(locale).format(value) : value;
   });
 }
 
