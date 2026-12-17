@@ -1,3 +1,17 @@
+## v0.36.2 (2026-12-18)
+
+### Fix
+
+- cut globe line vertices within 3 degrees of 0,0
+- name globe.gtfs.zone as the site's host
+- **web**: pass byte ranges through the /_data/ proxy
+- **web**: draw route map shapes at their longitude and latitude
+
+### Perf
+
+- **web**: keep rendered pages on disk, serve stale pages while one render runs, and prewarm from pages.json
+- **web**: render feed page route sections without building timetables
+
 ## v0.36.1 (2026-12-17)
 
 ### Fix
