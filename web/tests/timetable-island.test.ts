@@ -125,6 +125,18 @@ describe('routeMapData', () => {
     expect(Math.max(...ends)).toBeLessThan(ends.length);
     expect(map.rt).toEqual({ url: 'https://rt/vp', routes: ['R'], trips: expect.any(Array) });
   });
+
+  it('draws a shape at its longitude and latitude', () => {
+    const { built } = build(en, 'branching', '4');
+    // Google's example polyline: (38.5, -120.2), (40.7, -120.95), (43.252, -126.453).
+    const data = {
+      ...built.data,
+      shapes: ['_p~iF~ps|U_ulLnnqC_mqNvxq`@'],
+      trips: { ...built.data.trips, shape: built.data.trips.id.map(() => 0) },
+    };
+    const map = routeMapData(data, built.tables, stopNumbers(built.tables), null, null);
+    expect(map.lines[0][0]).toEqual([-120.2, 38.5]);
+  });
 });
 
 describe('the island strings', () => {
