@@ -1,3 +1,13 @@
+## v0.37.0 (2026-12-18)
+
+### Feat
+
+- narrow the globe's feed list to the view at every zoom
+
+### Fix
+
+- **web**: name globe.gtfs.zone in the header wordmark
+
 ## v0.36.2 (2026-12-18)
 
 ### Fix
