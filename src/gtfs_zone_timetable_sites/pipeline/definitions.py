@@ -1,17 +1,8 @@
-"""Dagster entrypoint: the sites split into SHARDS partitions by slug, each
-rebuilt after every feed-catalog `published_artifacts` materialization and once
-more whenever a new timetable-sites version is deployed.
+"""Dagster entrypoint: the sites split into SHARDS partitions by slug.
 
-Each run resolves every site from sites.yaml and feeds.json, with each feed's
-catalog rows and checks from sources.json and status.json, builds its shard's
-sites in worker processes, publishes the feed pages of its shard's catalog
-feeds that have no site, and then rewrites the bucket root from every shard's
-file, so the root is current after every run.
-
-`site_data` writes each shard's site data, route lines and content report,
-beside the page build, after every `published_artifacts` materialization.
-Pages from that data are rendered on request by a separate page server, not
-here.
+`site_data` writes each shard's site data, route lines and content report
+after every feed-catalog `published_artifacts` materialization. Pages from
+that data are rendered on request by the page server in `web/`, not here.
 
 Once every shard's `site_data` has run since the last `site_index`, one run
 writes the site-wide data (`site_index`: root.json, redirects.json,
@@ -25,8 +16,6 @@ into the root globe's routes.pmtiles (`routes_tiles`).
 import functools
 import os
 import tempfile
-import time
-from collections import Counter
 from datetime import date
 from importlib.metadata import version
 from pathlib import Path
@@ -51,7 +40,6 @@ from dagster import (
     sensor,
 )
 
-from gtfs_zone_timetable_sites.build import BASE_URL
 from gtfs_zone_timetable_sites.catalog import (
     SHARDS,
     feed_sites,
@@ -60,6 +48,7 @@ from gtfs_zone_timetable_sites.catalog import (
     shard_of,
 )
 from gtfs_zone_timetable_sites.config import (
+    BASE_URL,
     FEEDS_URL,
     SEARCH_URL,
     SOURCE_STATS_URL,
@@ -88,22 +77,15 @@ from gtfs_zone_timetable_sites.pipeline.index import (
 )
 from gtfs_zone_timetable_sites.pipeline.publish import (
     ALIASES,
-    BAD,
-    CONTENT_FAILED,
     SLUGS,
-    content_key,
     duplicates,
-    failed_sites,
-    publish_root,
     put_json,
     read_contents,
-    read_entries,
     read_json,
-    run_shard,
     stored_entries,
 )
 from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, publish_routes
-from gtfs_zone_timetable_sites.pipeline.worker import publish_data_one, publish_one
+from gtfs_zone_timetable_sites.pipeline.worker import publish_data_one
 
 CONFIG = load_config(
     Path(os.environ.get("TIMETABLE_SITES_CONFIG", "sites.yaml")).read_text()
@@ -149,104 +131,12 @@ def current_sites(
         put_json(bucket, SLUGS, slugs)
     if aliases != old_aliases:
         put_json(bucket, ALIASES, aliases)
-    dupes = duplicates(sites, read_contents(bucket))
+    dupes = duplicates(sites, read_contents(bucket, DATA_CONTENT))
     sites = [
         site.model_copy(update={"index": False}) if site.slug in dupes else site
         for site in sites
     ]
     return feeds_doc, sites, slugs, aliases
-
-
-@asset(
-    partitions_def=shard_partitions,
-    deps=[PUBLISHED_ARTIFACTS],
-    automation_condition=AutomationCondition.eager(),
-)
-def site_pages(context: AssetExecutionContext) -> MaterializeResult:
-    """Build and publish the shard's sites, then rewrite the root."""
-    shard = int(context.partition_key)
-    today = date.today()
-    bucket = Bucket(BucketSettings.from_env())
-    with http_client() as http:
-        feeds_doc, sites, slugs, aliases = current_sites(bucket, http)
-        mine = [site for site in sites if shard_of(site.slug) == shard]
-        all_pages = feed_sites(CONFIG, feeds_doc, slugs, sites)
-        pages = [page for page in all_pages if shard_of(page.slug) == shard]
-        context.log.info(
-            "shard %02d: %d of %d sites, %d feed pages",
-            shard,
-            len(mine),
-            len(sites),
-            len(pages),
-        )
-
-        # Feeds with a zip in feed-catalog's schedule store are built from it;
-        # the rest are downloaded.
-        zips_settings = BucketSettings.zips_from_env()
-        stored = stored_entries(Bucket(zips_settings), mine) if zips_settings else {}
-        context.log.info("%d of %d sites in the schedule store", len(stored), len(mine))
-        publish = functools.partial(
-            publish_one, today=today, version=VERSION, stored=stored
-        )
-        results, failures, skipped = run_shard(
-            bucket,
-            shard,
-            mine,
-            publish,
-            today,
-            VERSION,
-            WORKERS,
-            WORKER_MEMORY,
-            pages,
-            WORKER_TIMEOUT,
-        )
-        for slug, error in sorted(failures.items()):
-            context.log.warning("%s: %s", slug, error)
-        if skipped:
-            context.log.info("skipped %d known bad feeds", len(skipped))
-
-        live = {site.slug for site in sites} | {page.slug for page in all_pages}
-        root_start = time.monotonic()
-        contents = read_contents(bucket)
-        behind = publish_root(
-            bucket,
-            read_entries(bucket),
-            live,
-            today,
-            indexnow.KEY,
-            contents,
-            sites,
-            redirects(slugs, aliases, live),
-            http.get(SEARCH_URL).raise_for_status().json(),
-            slugs,
-            http.get(SOURCE_STATS_URL).raise_for_status().json(),
-            feeds_doc,
-        )
-        context.log.info("root rewritten in %.0f s", time.monotonic() - root_start)
-    bad = {slug for slug in behind if contents.get(slug, {}).get("outcome") in BAD}
-
-    uploaded = sum(result["counts"]["uploaded"] for result in results.values())
-    report = read_json(bucket, content_key(shard)) or {}
-    outcomes = Counter(entry["outcome"] for entry in report.values() if entry)
-    return MaterializeResult(
-        metadata={
-            "sites": len(mine),
-            "built": len(results),
-            "failed": len(failures),
-            "skipped": len(skipped),
-            "outcomes": MetadataValue.json(dict(outcomes)),
-            "uploaded": uploaded,
-            "from_store": sum(bool(r.get("stored")) for r in results.values()),
-            "behind": len(behind),
-            "behind_bad": len(bad),
-            "failures": MetadataValue.json(failures),
-            "failing": MetadataValue.json(
-                failed_sites(report, {site.slug for site in mine})
-            ),
-            "failed_list": MetadataValue.url(f"{BASE_URL}/{CONTENT_FAILED}"),
-            "root": MetadataValue.url(f"{BASE_URL}/"),
-        }
-    )
 
 
 @asset(
@@ -375,14 +265,6 @@ def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
 # shard never overlaps a crimes run on the node.
 HEAVY = {"gtfs.zone/memory": "heavy"}
 
-sites_job = define_asset_job(
-    "sites",
-    selection=[site_pages],
-    partitions_def=shard_partitions,
-    tags=HEAVY,
-)
-
-
 data_job = define_asset_job(
     "site_data",
     selection=[site_data],
@@ -399,15 +281,6 @@ index_job = define_asset_job(
 
 # Requests every shard after each new published_artifacts materialization, one
 # run per shard (not a backfill), so the heavy limit queues them.
-after_catalog = AutomationConditionSensorDefinition(
-    "after_catalog",
-    target=[site_pages],
-    run_tags=HEAVY,
-    default_status=DefaultSensorStatus.RUNNING,
-    emit_backfills=False,
-)
-
-
 after_catalog_data = AutomationConditionSensorDefinition(
     "after_catalog_data",
     target=[site_data],
@@ -415,15 +288,6 @@ after_catalog_data = AutomationConditionSensorDefinition(
     default_status=DefaultSensorStatus.RUNNING,
     emit_backfills=False,
 )
-
-
-# Rebuilds every shard once per deployed version; Dagster skips run keys this
-# sensor has already requested.
-@sensor(job=sites_job, default_status=DefaultSensorStatus.RUNNING)
-def new_version(context: SensorEvaluationContext) -> list[RunRequest]:
-    return [
-        RunRequest(run_key=f"shard-{key}-v{VERSION}", partition_key=key) for key in KEYS
-    ]
 
 
 # Writes the site-wide data and tiles the routes once every shard has been
@@ -450,12 +314,7 @@ def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
 
 
 defs = Definitions(
-    assets=[site_pages, site_data, site_index, routes_tiles],
-    jobs=[sites_job, data_job, index_job],
-    sensors=[
-        after_catalog,
-        after_catalog_data,
-        new_version,
-        after_shards,
-    ],
+    assets=[site_data, site_index, routes_tiles],
+    jobs=[data_job, index_job],
+    sensors=[after_catalog_data, after_shards],
 )

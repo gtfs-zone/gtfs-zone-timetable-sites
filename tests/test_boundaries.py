@@ -1,6 +1,6 @@
 import pytest
 
-from gtfs_zone_timetable_sites.boundaries import country, region_of, world
+from gtfs_zone_timetable_sites.boundaries import country, region_of
 
 
 @pytest.mark.parametrize(
@@ -24,7 +24,5 @@ def test_region_of_far_from_any_region():
 
 
 def test_bundled_data():
-    keys = {f["properties"]["key"] for f in world()["features"]}
-    assert {"us", "fr", "no", "jp"} <= keys
     assert country("fr")["license"]
     assert country("zz") is None

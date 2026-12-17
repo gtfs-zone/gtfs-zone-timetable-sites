@@ -1,6 +1,4 @@
 import hashlib
-import json
-from datetime import date
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -8,8 +6,8 @@ import shapely
 from conftest import fixture_files, fixture_zip, make_zip
 from gtfs_zone_feed_fetch.localities import Localities
 
-from gtfs_zone_timetable_sites.build import build_site
 from gtfs_zone_timetable_sites.config import RouteFilter, Site
+from gtfs_zone_timetable_sites.data.writer import site_output
 from gtfs_zone_timetable_sites.facts import feed_facts, sniff
 from gtfs_zone_timetable_sites.gtfs.reader import read_feed
 from gtfs_zone_timetable_sites.places import locate
@@ -74,13 +72,12 @@ def test_feed_facts_feed_info_and_calendar_dates():
     assert "location" not in facts and "place" not in facts
 
 
-def test_build_site_writes_content_json():
+def test_site_output_marks_filtered_content():
     site = Site(slug="t", url="u", routes=RouteFilter(route_types=(3,)))
-    files = build_site(fixture_zip("branching"), site, date(2026, 10, 5))
-    assert json.loads(files["content.json"])["filtered"] is True
+    assert site_output(fixture_zip("branching"), site).content["filtered"] is True
 
 
-def test_build_site_tags_municipalities_from_localities(tmp_path):
+def test_site_output_tags_municipalities_from_localities(tmp_path):
     # One locality holds Alpha to Charlie, another Delta to Golf.
     shapes = [
         shapely.box(-73.25, 41.9, -72.9, 42.25),
@@ -103,22 +100,12 @@ def test_build_site_tags_municipalities_from_localities(tmp_path):
         tmp_path / "l.parquet",
     )
     site = Site(slug="t", url="u")
-    files = build_site(
-        fixture_zip("branching"),
-        site,
-        date(2026, 10, 5),
-        Localities(tmp_path / "l.parquet"),
-    )
-    tags = json.loads(files["content.json"])["placeTags"]
+    tags = site_output(
+        fixture_zip("branching"), site, Localities(tmp_path / "l.parquet")
+    ).content["placeTags"]
     assert sorted(tags["municipalities"]) == ["Arakawa", "Pittsfield", "荒川区"]
-    assert (
-        "municipalities"
-        not in json.loads(
-            build_site(fixture_zip("branching"), site, date(2026, 10, 5))[
-                "content.json"
-            ]
-        )["placeTags"]
-    )
+    plain = site_output(fixture_zip("branching"), site).content["placeTags"]
+    assert "municipalities" not in plain
 
 
 def test_sniff():

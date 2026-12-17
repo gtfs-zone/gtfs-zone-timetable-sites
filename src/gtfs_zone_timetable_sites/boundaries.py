@@ -1,4 +1,4 @@
-"""Country and region (ADM1) boundaries bundled in boundaries/, written by
+"""Region (ADM1) boundaries per country bundled in boundaries/, written by
 scripts/boundaries.py, and the region a point is in."""
 
 import json
@@ -24,13 +24,6 @@ class Region:
     polygons: tuple[tuple[Ring, ...], ...]
     # min lon, min lat, max lon, max lat
     bbox: tuple[float, float, float, float]
-
-
-@cache
-def world() -> dict:
-    """Natural Earth countries as GeoJSON, each with `key` (lowercase alpha-2)
-    and `name`."""
-    return json.loads((DATA / "world.json").read_text())
 
 
 @cache

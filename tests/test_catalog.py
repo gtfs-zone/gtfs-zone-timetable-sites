@@ -477,11 +477,6 @@ def test_repo_config_takes_whole_feeds_from_the_catalog():
     assert all(site.routes == RouteFilter() for site in sites)
 
 
-def test_repo_config_dev_feeds_are_valid():
-    config = load_config(REPO_CONFIG.read_text())
-    assert config.dev and len(set(config.dev)) == len(config.dev)
-
-
 def test_resolve_sites_links_overlaps_to_the_other_feeds_slugs():
     config = load_config("catalog: {}")
     doc = {

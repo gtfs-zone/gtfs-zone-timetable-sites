@@ -11,17 +11,31 @@ are kept as `//` comments. Rerun after a change to a .po file.
 import json
 from pathlib import Path
 
+from babel import Locale
 from babel.messages.pofile import read_po
 
-from gtfs_zone_timetable_sites.i18n import FALLBACK, LOCALES_DIR, plural_forms
+from gtfs_zone_timetable_sites import i18n
+from gtfs_zone_timetable_sites.i18n import FALLBACK, LOCALES_DIR
 from gtfs_zone_timetable_sites.messages import compile_catalogs
 
 OUT = Path(__file__).parent.parent / "web" / "src" / "i18n"
 CATEGORIES = ("zero", "one", "two", "few", "many", "other")
+# Counts that reach every CLDR plural category of the UI languages.
+PLURAL_SAMPLES = (*range(200), 1000, 1_000_000)
 
 
 def quoted(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)
+
+
+def plural_forms(locale: str, key: str) -> dict[str, str]:
+    """A plural key's text by CLDR category ('one', 'other', ...), as
+    `Intl.PluralRules` names them."""
+    rule = Locale.parse(locale).plural_form
+    forms: dict[str, str] = {}
+    for n in PLURAL_SAMPLES:
+        forms.setdefault(rule(n), i18n.message(locale, key, n))
+    return forms
 
 
 def entries(lang: str) -> list[tuple[list[str], str, str]]:

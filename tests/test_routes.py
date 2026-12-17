@@ -9,7 +9,7 @@ from obstore.store import MemoryStore
 
 from gtfs_zone_timetable_sites.pipeline import definitions
 from gtfs_zone_timetable_sites.pipeline.bucket import Bucket, BucketSettings
-from gtfs_zone_timetable_sites.pipeline.publish import ROUTES, STATE, lines_key
+from gtfs_zone_timetable_sites.pipeline.publish import ROUTES, lines_key
 from gtfs_zone_timetable_sites.pipeline.routes import (
     lines_slug,
     publish_routes,
@@ -122,10 +122,6 @@ def test_tile_raises_with_the_tools_error(tmp_path):
     fail = [sys.executable, "-c", "import sys; sys.exit('bad input')"]
     with pytest.raises(RuntimeError, match="exited 1: bad input"):
         tile([b"x\n"], tmp_path / "routes.pmtiles", fail)
-
-
-def test_routes_are_state_never_pruned():
-    assert ROUTES.startswith(STATE)
 
 
 def test_after_shards_waits_for_every_shard_since_the_last_site_index():

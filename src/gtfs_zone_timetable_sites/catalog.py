@@ -22,7 +22,6 @@ from gtfs_zone_timetable_sites.config import (
     Site,
     parse_feeds,
 )
-from gtfs_zone_timetable_sites.feedpage import place_line
 
 SHARDS = 16
 # Root paths a site slug may not take.
@@ -39,6 +38,11 @@ KANA = re.compile(r"[\u3040-\u30ff]")
 LONG_VOWELS = re.compile(r"(?<=o)u|(?<=u)u")
 # Cyrillic soft and hard signs, which anyascii writes as apostrophes.
 SIGNS = re.compile("[ьъЬЪ]")
+
+
+def place_line(feed: CatalogFeed) -> str:
+    parts = (feed.municipality, feed.subdivision, feed.country)
+    return ", ".join(part for part in parts if part)
 
 
 @functools.cache

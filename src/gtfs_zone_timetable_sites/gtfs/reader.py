@@ -323,17 +323,6 @@ class Feed:
         """Whether the id is a GTFS-Flex location or location group."""
         return place_id in self.flex.locations or place_id in self.flex.groups
 
-    def place_name(self, place_id: str) -> str:
-        """The name of a stop, location or location group; "" for a location
-        the feed gives no name, the id when the feed has no such place."""
-        if stop := self.stops.get(place_id):
-            return stop.name
-        if location := self.flex.locations.get(place_id):
-            return location.name
-        if group := self.flex.groups.get(place_id):
-            return group.name
-        return place_id
-
     def stop_timezone(self, stop_id: str) -> str:
         """The stop's own timezone, else its parent station's, else empty."""
         stop = self.stops.get(stop_id)

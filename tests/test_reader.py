@@ -383,3 +383,22 @@ def test_misnamed_flex_names_are_listed_and_not_read():
     )
     assert feed.flex.locations == {}
     assert feed.stop_times["z1"][0].flex.start_window is None
+
+
+@pytest.mark.parametrize(
+    ("value", "error"),
+    [
+        ("cash", "fare_attributes.txt: payment_method 'cash' is not valid"),
+        ("2", "fare_attributes.txt: payment_method '2' is not valid"),
+        ("", "fare_attributes.txt: payment_method is empty"),
+    ],
+)
+def test_unreadable_fare_field_empties_the_fares(value, error):
+    files = fixture_files("fares-flat-v1")
+    header, first, *rest = files["fare_attributes.txt"].splitlines()
+    fields = first.split(",")
+    fields[header.split(",").index("payment_method")] = value
+    files["fare_attributes.txt"] = "\n".join([header, ",".join(fields), *rest])
+    fares = read_feed(make_zip(files)).fares
+    assert fares.error == error
+    assert not fares.attributes and not fares.rules

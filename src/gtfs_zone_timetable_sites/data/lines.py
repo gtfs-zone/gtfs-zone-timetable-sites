@@ -10,10 +10,9 @@ from itertools import pairwise
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
 
-# Douglas-Peucker tolerance in metres: a share of the map's extent, at least
-# a floor; for a route map and for the system map.
+# Douglas-Peucker tolerance in metres: a floor, and for the system map a
+# share of the map's extent with a higher floor.
 ROUTE_TOLERANCE = 6.0
-ROUTE_SHARE = 1 / 20_000
 SYSTEM_TOLERANCE = 20.0
 SYSTEM_SHARE = 1 / 5_000
 # Decimal places kept: 5 is about 1 m.

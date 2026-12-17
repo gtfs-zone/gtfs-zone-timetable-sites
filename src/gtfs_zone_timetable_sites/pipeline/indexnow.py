@@ -5,7 +5,7 @@ import os
 
 import httpx
 
-from gtfs_zone_timetable_sites.build import BASE_URL
+from gtfs_zone_timetable_sites.config import BASE_URL
 
 log = logging.getLogger(__name__)
 

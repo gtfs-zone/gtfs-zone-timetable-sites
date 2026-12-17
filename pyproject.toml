@@ -6,11 +6,8 @@ description = "Static GTFS timetable sites for sites.gtfs.zone"
 license = "AGPL-3.0-or-later"
 dependencies = [
     "anyascii>=0.3.3",
-    "jinja2>=3.1",
-    "markupsafe>=2",
     "pydantic>=2.9",
     "gtfs-zone-feed-fetch",
-    "gtfs-zone-vocab",
     "pykakasi>=2.3.0",
     "pyyaml>=6.0",
     "babel>=2.16",
@@ -18,7 +15,6 @@ dependencies = [
 
 [tool.uv.sources]
 gtfs-zone-feed-fetch = { git = "https://github.com/gtfs-zone/gtfs-zone-feed-fetch.git", tag = "v0.7.0" }
-gtfs-zone-vocab = { git = "https://github.com/gtfs-zone/gtfs-zone-vocab.git", tag = "v0.1.0" }
 
 [project.optional-dependencies]
 # dagster pinned to feed-catalog's: this is a code location in its instance.
@@ -74,60 +70,14 @@ ignore_names = [
     "cls",
     "model_config",
     "defs",
-    # HTMLParser callbacks
-    "handle_starttag",
-    "handle_endtag",
-    "handle_data",
-    # Read only by the Jinja templates
-    "agencies_texts",
-    "chip_title",
-    "days_label",
-    "dot_x",
-    "fare_zone",
-    "google",
-    "gutter",
-    "heading",
-    "holds",
-    "holds_served",
-    "href",
-    "icons",
-    "intro",
-    "kind_text",
-    "license",
-    "operator",
-    "part_of",
-    "part_of_served",
-    "phone",
-    "rail",
-    "reason",
-    "redirect",
-    "roles",
-    "shares_served_text",
-    "shares_text",
-    "show_amenities",
-    "show_continues",
-    "show_headsigns",
-    "show_notes",
-    "show_numbers",
-    "solid",
-    "state_label",
-    "valid",
-    # Fare fields on Feed, read only by the tests so far
-    "duration_limit_type",
-    "media_type",
-    # Catalog tooling, used by babel.cfg and the tests
-    "KEYWORDS",
-    "extract_jinja",
-    "extract_js",
-    # translations.txt fields on Feed, read only by the tests until 4e
-    "field_name",
-    "field_value",
-    "record_id",
-    "record_sub_id",
-    "table_name",
-    "translation",
-    # sources.json fields kept for the row they come from
-    "row_id",
+    # OverlapCounts fields, dumped whole into summary.json
+    "segments",
+    "segments_found",
+    "stops_found",
+    "here",
+    "there",
+    # Flex names a feed gets wrong, read only by the tests so far
+    "misnamed",
 ]
 
 [tool.deptry]

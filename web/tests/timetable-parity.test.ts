@@ -1,7 +1,7 @@
-// The island's timetables against the Python build's on a fixed date: each
-// day's name, notes and tables as pages.day_views makes them. Expected output
-// is written by scripts/timetable_parity.py: the sites fixtures under
-// fixtures/timetable-parity/, larger feeds in TIMETABLE_PARITY_DIR when set.
+// The island's timetables against the Python page build's on a fixed date:
+// each day's name, notes and tables. That build is retired, so its output is
+// fixed: the sites fixtures under fixtures/timetable-parity/, larger feeds in
+// TIMETABLE_PARITY_DIR when set.
 import { createReadStream, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';

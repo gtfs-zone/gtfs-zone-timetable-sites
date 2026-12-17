@@ -13,7 +13,7 @@ import { bookingViews } from '../src/views/booking';
 import { routeTimetable } from '../src/views/route-timetable';
 import { stopNumbers } from '../src/views/timetable';
 
-// The route files and settings of the parity fixtures (scripts/timetable_parity.py).
+// The route files and settings of the parity fixtures.
 const DIR = join(import.meta.dirname, 'fixtures', 'timetable-parity');
 
 interface Fixture {
