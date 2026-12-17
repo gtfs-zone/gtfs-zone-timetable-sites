@@ -4,7 +4,6 @@
 !pnpm-workspace.yaml
 !pnpm-lock.yaml
 !schema
-!src/js
 !web
 web/node_modules
 web/dist

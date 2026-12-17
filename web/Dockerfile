@@ -13,7 +13,6 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter gtfs-zone-timetable-sites-web
 
 COPY schema/ ./schema/
-COPY src/js/ ./src/js/
 COPY web/ ./web/
 RUN pnpm --filter gtfs-zone-timetable-sites-web run build
 
