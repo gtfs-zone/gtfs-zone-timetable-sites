@@ -51,7 +51,7 @@ def test_routes_tiles_every_sites_lines(tmp_path, monkeypatch):
     feature = {
         "type": "Feature",
         "properties": {"f": "f-0123456789"},
-        "geometry": {"type": "LineString", "coordinates": [[1, 2], [3, 4]]},
+        "geometry": {"type": "LineString", "coordinates": [[11, 12], [13, 14]]},
     }
     lines = tmp_path / "_lines" / "metro.geojsonl.gz"
     lines.parent.mkdir()
