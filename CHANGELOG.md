@@ -1,3 +1,10 @@
+## v0.36.1 (2026-12-17)
+
+### Fix
+
+- **web**: stop copying src/js into the page server image
+- **pipeline**: name the jobs apart from their assets
+
 ## v0.36.0 (2026-12-17)
 
 ### Feat
