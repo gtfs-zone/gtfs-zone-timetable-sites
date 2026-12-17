@@ -49,6 +49,43 @@ describe('httpProxy', () => {
     expect(response.headers.get('etag')).toBe('"e"');
   });
 
+  it('forwards a range unencoded and passes the 206 with its range headers', async () => {
+    const { fetch, proxy } = upstream(
+      new Response('PMTiles', {
+        status: 206,
+        headers: {
+          ETag: '"e"',
+          'Accept-Ranges': 'bytes',
+          'Content-Range': 'bytes 0-6/252618626',
+          'Content-Length': '7',
+          'Content-Type': 'application/vnd.pmtiles',
+        },
+      }),
+    );
+    const request = new Request('https://sites.test/_data/v1/routes.pmtiles', {
+      headers: { Range: 'bytes=0-6', 'If-Range': '"e"' },
+    });
+    const response = await proxy(request, '/_data/v1/routes.pmtiles');
+    const sent = new Headers(fetch.mock.calls[0][1]!.headers);
+    expect(sent.get('range')).toBe('bytes=0-6');
+    expect(sent.get('if-range')).toBe('"e"');
+    expect(sent.get('accept-encoding')).toBe('identity');
+    expect(response.status).toBe(206);
+    expect(response.headers.get('content-range')).toBe('bytes 0-6/252618626');
+    expect(response.headers.get('content-length')).toBe('7');
+    expect(response.headers.get('accept-ranges')).toBe('bytes');
+    expect(await response.text()).toBe('PMTiles');
+  });
+
+  it('passes a 416 on without a body', async () => {
+    const { proxy } = upstream(new Response('bad', { status: 416, headers: { 'Content-Range': 'bytes */10' } }));
+    const request = new Request('https://s.test/_data/x', { headers: { Range: 'bytes=20-' } });
+    const response = await proxy(request, '/_data/x');
+    expect(response.status).toBe(416);
+    expect(response.headers.get('content-range')).toBe('bytes */10');
+    expect(response.body).toBeNull();
+  });
+
   it('answers 404 for missing, 502 for a bucket error, 405 for a POST', async () => {
     expect((await upstream(new Response('', { status: 404 })).proxy(new Request('https://s.test/_data/x'), '/_data/x')).status).toBe(404);
     expect((await upstream(new Response('', { status: 500 })).proxy(new Request('https://s.test/_data/x'), '/_data/x')).status).toBe(502);
@@ -70,6 +107,23 @@ describe('diskProxy', () => {
     expect((await proxy(again, '/_data/v1/root.json')).status).toBe(304);
     expect((await proxy(new Request('https://s.test/_data/v0/root.json'), '/_data/v0/root.json')).status).toBe(404);
     expect((await proxy(new Request('https://s.test/_data/v1/a/../b'), '/_data/v1/a/../b')).status).toBe(404);
+  });
+
+  it('serves byte ranges', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'proxy-'));
+    writeFileSync(join(dir, 'routes.pmtiles'), '0123456789');
+    const proxy = diskProxy(dir, '_data/v1/');
+    const get = (range: string) =>
+      proxy(new Request('https://s.test/_data/v1/routes.pmtiles', { headers: { Range: range } }), '/_data/v1/routes.pmtiles');
+    const first = await get('bytes=2-4');
+    expect(first.status).toBe(206);
+    expect(first.headers.get('content-range')).toBe('bytes 2-4/10');
+    expect(await first.text()).toBe('234');
+    expect(await (await get('bytes=7-')).text()).toBe('789');
+    expect(await (await get('bytes=-2')).text()).toBe('89');
+    expect(await (await get('bytes=8-99')).text()).toBe('89');
+    expect((await get('bytes=10-')).status).toBe(416);
+    expect((await get('bytes=0-1,4-5')).status).toBe(200);
   });
 });
 
