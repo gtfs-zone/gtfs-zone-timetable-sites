@@ -42,6 +42,15 @@ describe('route section', () => {
     expect(section.stops.map((stop) => stop.name)).toEqual(['Gare centrale', 'Hôtel de ville']);
   });
 
+  it('keeps each language its own facts under one route file tag', () => {
+    const tag = 'test/routes/1.json "1"';
+    const en = routeSection(text('en'), route, data, 'America/Montreal', '12h', translator(undefined, 'en'), 'en', tag);
+    const fr = routeSection(text('fr'), route, data, 'America/Montreal', '12h', translator(undefined, 'fr'), 'fr', tag);
+    expect(en.stops.map((stop) => stop.name)).toEqual(['Central Station', 'City Hall']);
+    expect(fr.stops.map((stop) => stop.name)).toEqual(['Gare centrale', 'Hôtel de ville']);
+    expect(routeSection(text('en'), route, data, 'America/Montreal', '12h', translator(undefined, 'en'), 'en', tag)).toEqual(en);
+  });
+
   it('lists a name once when several stops have it', () => {
     const twin: RouteData = {
       ...data,

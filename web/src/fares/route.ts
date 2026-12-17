@@ -3,7 +3,7 @@
 // on the feed page; fares by zone or stop are a chart the timetable island
 // draws (`fareCharts`).
 import { routeSequence } from 'gtfs-zone-web-common/gtfs/route-sequence';
-import type { RouteSource } from 'gtfs-zone-web-common/gtfs/route-source';
+import type { RouteSource, RouteSourceStopTime } from 'gtfs-zone-web-common/gtfs/route-source';
 
 import type { FareAttribute, FaresV2, RouteData } from '../../../schema/site-data';
 
@@ -88,11 +88,22 @@ interface Trip {
 
 function routeTrips(data: RouteData): Trip[] {
   const flex = new Set([...Object.keys(data.flex?.locations ?? {}), ...Object.keys(data.flex?.groups ?? {})]);
+  // Trips of one pattern share its stops.
+  const stops = data.patterns.map((pattern) => pattern.stops.filter((stop) => !flex.has(data.stops.id[stop])));
   return data.trips.id.map((_, i) => ({
     route: data.routes[data.trips.route?.[i] ?? 0]?.id ?? '',
     direction: data.trips.direction[i],
-    stops: data.patterns[data.trips.pattern[i]].stops.filter((stop) => !flex.has(data.stops.id[stop])),
+    stops: stops[data.trips.pattern[i]],
   }));
+}
+
+/** `zoneOf` worked out once per stop. */
+function memoZones<T>(zoneOf: (stop: number) => T): (stop: number) => T {
+  const zones = new Map<number, T>();
+  return (stop) => {
+    if (!zones.has(stop)) zones.set(stop, zoneOf(stop));
+    return zones.get(stop)!;
+  };
 }
 
 function station(data: RouteData, stop: number): number {
@@ -106,12 +117,21 @@ function station(data: RouteData, stop: number): number {
 /** The trips' zones in route order, direction 1 read backwards; a zone entered twice keeps its first place. */
 function zoneOrder(trips: Trip[], zoneOf: (stop: number) => string | null): string[] {
   const sequences: string[][] = [];
+  // Trips sharing stops and a reading direction share their runs; each still counts in the order.
+  const byStops = new Map<number[], Map<boolean, string[]>>();
   for (const trip of trips) {
-    const zones = trip.stops.map(zoneOf).filter((zone): zone is string => zone !== null);
-    if (trip.direction === 1) {
-      zones.reverse();
+    const backwards = trip.direction === 1;
+    let known = byStops.get(trip.stops);
+    if (!known) byStops.set(trip.stops, (known = new Map()));
+    let runs = known.get(backwards);
+    if (!runs) {
+      const zones = trip.stops.map(zoneOf).filter((zone): zone is string => zone !== null);
+      if (backwards) {
+        zones.reverse();
+      }
+      runs = zones.filter((zone, k) => k === 0 || zone !== zones[k - 1]);
+      known.set(backwards, runs);
     }
-    const runs = zones.filter((zone, k) => k === 0 || zone !== zones[k - 1]);
     if (runs.length) {
       sequences.push(runs);
     }
@@ -120,10 +140,18 @@ function zoneOrder(trips: Trip[], zoneOf: (stop: number) => string | null): stri
     return [];
   }
   // route-sequence's supersequence over the zone runs, one trip per run.
+  const stopTimes = new Map<string[], RouteSourceStopTime[]>();
   const source: RouteSource = {
     tripsForRoute: () => sequences.map((_, i) => ({ trip_id: String(i) })),
-    stopTimesForTrip: (id) =>
-      sequences[Number(id)].map((zone, i) => ({ ref: { kind: 'stop', id: zone }, stop_sequence: i })),
+    stopTimesForTrip: (id) => {
+      const runs = sequences[Number(id)];
+      let times = stopTimes.get(runs);
+      if (!times) {
+        times = runs.map((zone, i) => ({ ref: { kind: 'stop', id: zone }, stop_sequence: i }));
+        stopTimes.set(runs, times);
+      }
+      return times;
+    },
     stationRoot: (id) => id,
     stopName: (id) => id,
     locationGroupName: (id) => id,
@@ -178,7 +206,7 @@ function v1RouteFares(data: RouteData, agencies: Set<string>): RouteFares {
   const attributes = new Map(v1.attributes.map((a) => [a.id, a]));
   const trips = routeTrips(data);
   const routeIds = new Set(trips.map((trip) => trip.route));
-  const zoneOf = (stop: number) => data.stops.zone?.[stop] || null;
+  const zoneOf = memoZones((stop: number) => data.stops.zone?.[stop] || null);
   const order = zoneOrder(trips, zoneOf);
   const index = new Map(order.map((zone, k) => [zone, k]));
   const size = order.length;
@@ -323,7 +351,7 @@ function v2RouteFares(data: RouteData, networks: string[]): RouteFares {
   const ruleSets = [...new Set(networks)].sort().map((network) => networkRules(v2, network, priority));
   const named = new Set(ruleSets.flat().flatMap((rule) => [rule[2], rule[3]]).filter(Boolean));
   const places = new Map<string, string[]>();
-  const zoneOf = (stop: number): string => {
+  const zoneOf = memoZones((stop: number): string => {
     const parent = data.stops.parent?.[stop];
     const areas = [
       ...new Set([
@@ -336,7 +364,7 @@ function v2RouteFares(data: RouteData, networks: string[]): RouteFares {
     const key = areas.join('\t');
     places.set(key, areas);
     return key;
-  };
+  });
   const timeframe = (rule: LegRule) => ruleTimeframe(v2, rule);
   const indexes = ruleSets.map((rules) => {
     const byFrom = new Map<string, LegRule[]>();

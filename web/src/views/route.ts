@@ -1,15 +1,15 @@
 // A route group's section on the feed page: its badge, intro, day types over
 // its whole service with counts and first and last trips from each one's
 // typical day, other dates, validity, fare line and stops. Date-free.
-import { serviceDayTypes, routeDataSource, routeTimetables, cellTime, type Timetable } from 'gtfs-zone-web-common/gtfs/timetable';
-import { textSpan, typicalDay, type DayType } from 'gtfs-zone-web-common/gtfs/day-types';
 import { routeColor, routeTextColor } from 'gtfs-zone-web-common/gtfs/route-colors';
 import { runsOn, type ServiceDates } from 'gtfs-zone-web-common/gtfs/service-rule';
 
 import type { RouteData, RouteSummary } from '../../../schema/site-data';
 import { joinAnd, longDate, type Text } from '../i18n';
+import { Lru } from '../server/lru';
 import { clockLabel, exceptionName, inText, type TimeFormat, weekdayName } from '../text/days';
 import { modeLabel, modeName, type Mode } from './modes';
+import { type Place, routeFacts, type RouteFacts, routePlaces, tripsReadAlike } from './route-facts';
 import { translatedData } from './route-timetable';
 import { tidy, type Translate } from './site';
 
@@ -45,38 +45,61 @@ export interface RouteSection {
   network: string;
 }
 
-/** Earliest and latest trip start over the tables; a frequency column's last start is the last headway before its end. */
-function tripSpan(tables: Timetable[]): [number, number] | null {
-  const starts: number[] = [];
-  for (const table of tables) {
-    for (const column of table.columns) {
-      const headway = column.headway;
-      if (headway) {
-        const gap = headway.headwaySecs;
-        const last = gap > 0 ? headway.start + Math.floor((headway.end - headway.start - 1) / gap) * gap : headway.start;
-        starts.push(headway.start, Math.max(headway.start, last));
-        continue;
-      }
-      for (const cell of column.cells) {
-        const time = cell && (cellTime(cell) ?? cell.window?.[0] ?? null);
-        if (time !== null && time !== undefined) {
-          starts.push(time);
-          break;
-        }
-      }
-    }
+/** What a section says of a route's service in one language. */
+interface ServiceFacts {
+  span: RouteFacts['span'];
+  regular: RouteFacts['regular'];
+  exceptions: RouteFacts['exceptions'];
+  /** The busiest table's row names. */
+  ends: string[] | null;
+  stops: StopName[];
+}
+
+// Both small next to the route files they come from: a large feed's are a few MB.
+const ROUTE_FACTS = new Lru<RouteFacts>(32 << 20);
+const SERVICE_FACTS = new Lru<ServiceFacts>(64 << 20);
+
+/** `routeFacts`, kept under `key`. */
+function cachedRouteFacts(data: RouteData, timezone: string, key: string | undefined): RouteFacts {
+  const known = key ? ROUTE_FACTS.get(key) : undefined;
+  if (known) return known;
+  const facts = routeFacts(data, timezone);
+  if (key) {
+    ROUTE_FACTS.set(key, facts, 1024 + 32 * (facts.tables.flat().length + facts.exceptions.flat().length) + 256 * facts.services.length);
   }
-  return starts.length ? [Math.min(...starts), Math.max(...starts)] : null;
+  return facts;
 }
 
-/** The day type narrowed to its typical day's trips, for its tables. */
-function typicalType(dayType: DayType): DayType {
-  const typical = typicalDay(dayType);
-  return { ...dayType, dates: [typical.date], tripIds: typical.tripIds, extra: [], missing: [], partial: new Map() };
+function serviceFacts(data: RouteData, timezone: string, lang: string, tag: string | undefined): ServiceFacts {
+  // The route file's own translations are all that differ by language: its
+  // stop names name the stops, its headsigns and trip names may tell trips
+  // apart otherwise.
+  const key = tag && `${tag} ${timezone} ${data.translations?.[lang] ? lang : ''}`;
+  const known = key ? SERVICE_FACTS.get(key) : undefined;
+  if (known) return known;
+  // Stop translations are in the route file, not the summary.
+  const translated = translatedData(data, lang);
+  const alike = tripsReadAlike(data, translated);
+  const facts = cachedRouteFacts(alike ? data : translated, timezone, tag && `${tag} ${timezone} ${alike ? '' : lang}`);
+  const places = routePlaces(translated);
+  const stops = stopNames(places, facts, data);
+  const out: ServiceFacts = {
+    span: facts.span,
+    regular: facts.regular,
+    exceptions: facts.exceptions,
+    ends: facts.tables[0]?.map((id) => tidy(placeName(places, id))) ?? null,
+    stops,
+  };
+  if (key) {
+    SERVICE_FACTS.set(key, out, 1024 + 64 * (stops.length + (out.ends?.length ?? 0)) + 16 * out.exceptions.flat().length);
+  }
+  return out;
 }
 
-const columnsOf = (table: Timetable) => table.columns.length;
-
+/**
+ * A route group's section; `tag`, the route file's path and ETag, reuses
+ * what was worked out of the same file before.
+ */
 export function routeSection(
   text: Text,
   route: RouteSummary,
@@ -85,6 +108,7 @@ export function routeSection(
   timeFormat: TimeFormat,
   translate: Translate,
   lang: string,
+  tag?: string,
 ): RouteSection {
   const { t, locale } = text;
   const id = route.ids[0];
@@ -99,21 +123,9 @@ export function routeSection(
   const mode = modeName(route.type);
   const title = name ? `${badge} ${name}` : badge;
 
-  // Stop translations are in the route file, not the summary.
-  const source = routeDataSource(translatedData(data, lang), timezone);
-  const types = serviceDayTypes(source);
-  const span = textSpan(source.services);
-
-  // Per regular day type, its typical day's tables.
-  const regular = types
-    .filter((dayType) => dayType.regular)
-    .map((dayType) => {
-      const typical = typicalType(dayType);
-      return { dayType, trips: typical.tripIds.length, tables: routeTimetables(source, [typical]) };
-    });
-  const days = regular.map(({ dayType, trips, tables }) => {
-    const day = weekdayName(text, dayType.weekdays);
-    const times = tripSpan(tables);
+  const facts = serviceFacts(data, timezone, lang, tag);
+  const days = facts.regular.map(({ weekdays, trips, span: times }) => {
+    const day = weekdayName(text, weekdays);
     if (!times) {
       return `${day}: ${t('route.trips', { count: trips })}.`;
     }
@@ -124,11 +136,9 @@ export function routeSection(
   });
 
   // The busiest day type's busiest table gives the ends; the stops follow its order.
-  const busiest = regular.reduce<(typeof regular)[number] | null>((best, entry) => (!best || entry.trips > best.trips ? entry : best), null);
-  const tables = [...(busiest?.tables ?? [])].sort((a, b) => columnsOf(b) - columnsOf(a));
-  const ends = tables[0]?.rows.map((row) => tidy(row.name));
+  const { ends } = facts;
   const endpoints = ends && ends.length >= 2 && ends[0] !== ends[ends.length - 1] ? [ends[0], ends[ends.length - 1]] : null;
-  const dayNames = regular.map(({ dayType }) => weekdayName(text, dayType.weekdays));
+  const dayNames = facts.regular.map(({ weekdays }) => weekdayName(text, weekdays));
   const daysText = joinAnd(dayNames.map((day) => inText(day, locale)), locale);
   const vars = { route: title, mode: modeLabel(text, mode), first: endpoints?.[0] ?? '', last: endpoints?.[1] ?? '', days: daysText };
   const intro = endpoints && dayNames.length
@@ -139,7 +149,8 @@ export function routeSection(
         ? t('route.intro_days', vars)
         : '';
 
-  const exceptions = span ? types.filter((dayType) => !dayType.regular).map((dayType) => exceptionName(text, dayType.dates, span)) : [];
+  const { span } = facts;
+  const exceptions = span ? facts.exceptions.map((dates) => exceptionName(text, dates, span)) : [];
 
   return {
     key: route.key,
@@ -160,15 +171,21 @@ export function routeSection(
         })
       : '',
     service: route.service,
-    stops: stopNames(source, data, tables),
+    stops: facts.stops,
     url: translate('routes.route_url', id, route.url),
     timezone,
     network: route.network ?? '',
   };
 }
 
+/** The place's name: '' for a nameless place, the id for an unknown one, as a timetable row names it. */
+function placeName(places: Map<string, Place>, id: string): string {
+  const place = places.get(id);
+  return (place ? place.name : id) || id;
+}
+
 /** The route's stops: the busiest table's in its order, then the other tables', then any other stop of the route, each name once. */
-function stopNames(source: ReturnType<typeof routeDataSource>, data: RouteData, tables: Timetable[]): StopName[] {
+function stopNames(places: Map<string, Place>, { services, tables }: RouteFacts, data: RouteData): StopName[] {
   const seenIds = new Set<string>();
   // Stops on either side of a street are often two stops of one name without a parent station.
   const seenNames = new Set<string>();
@@ -176,7 +193,7 @@ function stopNames(source: ReturnType<typeof routeDataSource>, data: RouteData, 
   const add = (id: string) => {
     if (seenIds.has(id)) return;
     seenIds.add(id);
-    const name = tidy(source.place(id)?.name ?? '');
+    const name = tidy(places.get(id)?.name ?? '');
     if (!name) {
       out.push({ name: id, unnamed: true });
     } else if (!seenNames.has(name)) {
@@ -184,18 +201,18 @@ function stopNames(source: ReturnType<typeof routeDataSource>, data: RouteData, 
       out.push({ name, unnamed: false });
     }
   };
-  for (const table of tables) {
-    for (const row of table.rows) add(row.stopId);
+  for (const rows of tables) {
+    for (const id of rows) add(id);
   }
   const station = (id: string): string => {
     let at = id;
-    for (let parent = source.place(at)?.parent; parent && source.place(parent); parent = source.place(at)?.parent) {
+    for (let parent = places.get(at)?.parent; parent && places.get(parent); parent = places.get(at)?.parent) {
       at = parent;
     }
     return at;
   };
   // Trips on a service with no date (MBTA's canonical trips) never run: their stops are not the route's.
-  const running = source.services.map(runsAtAll);
+  const running = services.map(runsAtAll);
   const patterns = new Set(data.trips.pattern.filter((_, i) => running[data.trips.service[i]]));
   data.patterns.forEach((pattern, i) => {
     if (!patterns.has(i)) return;
@@ -212,4 +229,3 @@ function runsAtAll(service: ServiceDates): boolean {
   }
   return false;
 }
-

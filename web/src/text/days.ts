@@ -4,12 +4,12 @@ import { tripDates, type DayType } from 'gtfs-zone-web-common/gtfs/day-types';
 import { weekdayOf, type EpochDay } from 'gtfs-zone-web-common/gtfs/service-rule';
 
 import type { PlainText } from '../i18n';
-import { joinAnd, type UiLocale } from '../i18n/format';
+import { dateFormat, joinAnd, type UiLocale } from '../i18n/format';
 
 const DAY_MS = 86_400_000;
 
 function format(day: EpochDay, locale: UiLocale, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(day * DAY_MS));
+  return dateFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(day * DAY_MS));
 }
 
 /** 'Oct 12', '12 oct.'. */
@@ -22,11 +22,18 @@ export function weekdayDate(day: EpochDay, locale: UiLocale): string {
   return format(day, locale, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-/** 'Monday' to 'Sunday' in `locale`, as labels. */
+const WEEKDAY_NAMES = new Map<UiLocale, string[]>();
+
+/** 'Monday' to 'Sunday' in `locale`, as labels; never mutate them. */
 export function weekdayNames(locale: UiLocale): string[] {
-  // 2024-01-01 was a Monday.
-  const monday = Date.UTC(2024, 0, 1) / DAY_MS;
-  return Array.from({ length: 7 }, (_, i) => format(monday + i, locale, { weekday: 'long' }));
+  let names = WEEKDAY_NAMES.get(locale);
+  if (!names) {
+    // 2024-01-01 was a Monday.
+    const monday = Date.UTC(2024, 0, 1) / DAY_MS;
+    names = Array.from({ length: 7 }, (_, i) => format(monday + i, locale, { weekday: 'long' }));
+    WEEKDAY_NAMES.set(locale, names);
+  }
+  return names;
 }
 
 export function capitalize(text: string): string {
