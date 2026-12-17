@@ -78,7 +78,7 @@ export function routeMapData(
   const lines: LngLat[][] = [];
   for (const shape of shapes) {
     const points = decodePolyline(data.shapes![shape]);
-    if (points?.length) lines.push(points.map(([lat, lon]): LngLat => [lon, lat]));
+    if (points?.length) lines.push(points);
   }
   for (const pattern of sequences) {
     const path = data.patterns[pattern].stops.map((stop) => point(data.stops.id[stop])).filter((p): p is LngLat => p !== null);
