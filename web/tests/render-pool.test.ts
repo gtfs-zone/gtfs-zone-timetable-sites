@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { type Job, type Outcome, runPool } from '../render/pool';
@@ -41,4 +45,14 @@ describe('runPool', () => {
     expect(outcomes.get('/a/')?.type).toBe('done');
     expect(outcomes.get('/b/')?.type).toBe('done');
   });
+});
+
+describe('the runner', () => {
+  // Node runs render/*.ts by stripping types: syntax it cannot strip fails only there.
+  it.each(readdirSync(new URL('../render/', import.meta.url)).filter((name) => name.endsWith('.ts')))(
+    'render/%s runs in strip-only mode',
+    (name) => {
+      execFileSync(process.execPath, ['--check', fileURLToPath(new URL(`../render/${name}`, import.meta.url))]);
+    },
+  );
 });

@@ -152,17 +152,23 @@ function part(path: string, name: string, value: unknown): string {
   return '\0';
 }
 
-/** The current hash of an input key, from `reader`; memoized, so each document is read once. */
+/**
+ * The current hash of an input key, from `reader`; memoized, so each document
+ * is read once. A site's index.json is not kept once its hash is known: a run
+ * reads thousands.
+ */
 export function currentInputs(reader: DataReader): (key: string) => Promise<string> {
   const memo = new Map<string, Promise<string>>();
-  const docs = new Map<string, Promise<unknown>>();
+  const docs = new Map<string, Promise<{ value: unknown; hash: string } | undefined>>();
   const doc = (path: string) => {
+    const read = () => reader.read(path).then((d) => d && { value: d.value, hash: d.hash });
+    if (path.endsWith('/index.json')) return read();
     let found = docs.get(path);
     if (!found) {
-      found = reader.read(path).then((d) => d && { value: d.value, hash: d.hash });
+      found = read();
       docs.set(path, found);
     }
-    return found as Promise<{ value: unknown; hash: string } | undefined>;
+    return found;
   };
   return (key) => {
     let found = memo.get(key);
