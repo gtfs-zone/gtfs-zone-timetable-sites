@@ -225,7 +225,9 @@ S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... uv run dagster dev -m gtfs_z
 ```
 
 Environment: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`
-(default `sites.gtfs.zone`, the bucket's name), `S3_REGION` (default `garage`), `GATUS_URL`,
+(default `globe.gtfs.zone`, the bucket's name), `S3_REGION` (default `garage`),
+`SITES_BUCKET_URL` (the bucket's public origin for links in run metadata, default
+`https://globe.gtfs.zone`), `GATUS_URL`,
 `GATUS_TOKEN`, `INDEXNOW_KEY` (as the page server's), `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
 (default 4), `TIMETABLE_SITES_WORKER_MEMORY` (address space per worker in bytes,
 default 2500000000), `TIMETABLE_SITES_WORKER_TIMEOUT` (seconds per site, in the
