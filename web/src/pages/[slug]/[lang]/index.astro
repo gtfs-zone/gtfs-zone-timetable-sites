@@ -1,6 +1,7 @@
 ---
 import FeedPage from '../../../components/FeedPage.astro';
-import { rootData, siteData, siteFiles, siteSlugs } from '../../../data';
+import { rootCountry, siteData, siteFiles, siteSlugs } from '../../../data';
+import { feedCountryKey } from '../../../views/feed';
 import { pageSets } from '../../../views/site';
 
 export async function getStaticPaths() {
@@ -16,9 +17,10 @@ export async function getStaticPaths() {
 }
 
 const prefix = `${Astro.params.lang}/`;
-const [site, rootDoc] = await Promise.all([siteData(Astro.params.slug!), rootData()]);
+const site = await siteData(Astro.params.slug!);
 const sets = site ? pageSets(site.summary, site.catalog) : [];
 const set = sets.slice(1).find((s) => s.prefix === prefix);
 if (!site || !set) return new Response(null, { status: 404 });
+const country = await rootCountry(feedCountryKey(site));
 ---
-<FeedPage site={site} rootDoc={rootDoc} sets={sets} set={set} />
+<FeedPage site={site} country={country} sets={sets} set={set} />

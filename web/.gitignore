@@ -1,3 +1,4 @@
 .astro/
 .data/
 dist/
+.preview/

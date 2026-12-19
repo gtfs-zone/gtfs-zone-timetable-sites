@@ -3,7 +3,7 @@
 // overlaps, feed card and footer. A feed without a site has only the h1,
 // feed card, overlaps and footer. Everything in the HTML is date-free but a
 // stub's robots tag.
-import type { RootData } from '../../../schema/site-data';
+import type { RootCountry } from '../../../schema/site-data';
 import { dataUrl, type SiteData } from '../data';
 import { feedPage } from '../views/feed';
 import type { PageSet } from '../views/site';
@@ -17,13 +17,13 @@ import TimetableIsland from './TimetableIsland.astro';
 
 interface Props {
   site: SiteData;
-  rootDoc: RootData;
+  country: RootCountry | undefined;
   sets: PageSet[];
   set: PageSet;
 }
 
-const { site, rootDoc, sets, set } = Astro.props;
-const page = feedPage(site, rootDoc, sets, set);
+const { site, country, sets, set } = Astro.props;
+const page = feedPage(site, country, sets, set);
 const { text, root } = page;
 const { t } = text;
 const routes = page.groups.flatMap((group) =>

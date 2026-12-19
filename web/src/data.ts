@@ -16,11 +16,20 @@ import type {
 } from '../../schema/site-data';
 import { DATA_SCHEMA } from '../../schema/site-data';
 import { DATA_PREFIX, dataReader } from './server/config';
+import { partHash, partKey, recordInput } from './render/inputs';
 import { recordRead } from './server/reader';
 
-/** A data file's URL from a page: the page server proxies /_data/. */
+// Where the browser finds the data: the site's own origin unless set.
+let publicBase = '/';
+
+/** Points data URLs in pages at `base` (an origin or path ending in `/`). */
+export function setPublicDataBase(base: string): void {
+  publicBase = base.endsWith('/') ? base : `${base}/`;
+}
+
+/** A data file's URL from a page: the same origin serves `/_data/` unless set otherwise. */
 export function dataUrl(path: string): string {
-  return `/${DATA_PREFIX}${path}`;
+  return `${publicBase}${DATA_PREFIX}${path}`;
 }
 
 /** A slug or path segment a URL may name: no dots, slashes or empty parts. */
@@ -28,14 +37,24 @@ export function isSegment(value: string | undefined): value is string {
   return !!value && /^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*$/u.test(value) && !value.includes('..');
 }
 
-async function loadDoc<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<{ value: T; etag: string } | undefined> {
+async function readDoc(path: string) {
   const doc = await dataReader().read(path);
   recordRead(path, doc);
-  if (!doc) return undefined;
-  const value = doc.value as T;
+  return doc;
+}
+
+function checkKind(path: string, value: { schema: number; kind: string }, kind: string): void {
   if (value.schema !== DATA_SCHEMA || value.kind !== kind) {
     throw new Error(`${path}: schema ${value.schema} ${value.kind}, want ${DATA_SCHEMA} ${kind}`);
   }
+}
+
+async function loadDoc<T extends { schema: number; kind: string }>(path: string, kind: string): Promise<{ value: T; etag: string } | undefined> {
+  const doc = await readDoc(path);
+  recordInput(path, doc?.hash ?? '');
+  if (!doc) return undefined;
+  const value = doc.value as T;
+  checkKind(path, value, kind);
   return { value, etag: doc.etag };
 }
 
@@ -55,6 +74,19 @@ export async function rootData(): Promise<RootData> {
   return (await load<RootData>('root.json', 'root')) ?? EMPTY_ROOT;
 }
 
+/**
+ * root.json's entry for the country `key` (lower case), undefined when it has
+ * none. A page that reads only this renders again only when the entry changes.
+ */
+export async function rootCountry(key: string): Promise<RootCountry | undefined> {
+  const doc = await readDoc('root.json');
+  const root = doc?.value as RootData | undefined;
+  if (root) checkKind('root.json', root, 'root');
+  const country = root?.countries.find((c) => c.key === key);
+  recordInput(partKey('root.json', `country/${key}`), partHash(country));
+  return country;
+}
+
 export function countrySites(country: RootCountry): RootSite[] {
   return country.subdivisions.flatMap((group) => group.sites);
 }
@@ -72,6 +104,16 @@ export async function globeData(): Promise<GlobeData | undefined> {
 /** redirects.json's aliases, none when there is none. */
 export async function redirectsData(): Promise<RedirectsData['aliases']> {
   return (await load<RedirectsData>('redirects.json', 'redirects'))?.aliases ?? {};
+}
+
+/** redirects.json's entry for the old slug `old`, undefined when it has none. */
+export async function redirectAlias(old: string): Promise<RedirectsData['aliases'][string] | undefined> {
+  const doc = await readDoc('redirects.json');
+  const data = doc?.value as RedirectsData | undefined;
+  if (data) checkKind('redirects.json', data, 'redirects');
+  const alias = data && Object.hasOwn(data.aliases, old) ? data.aliases[old] : undefined;
+  recordInput(partKey('redirects.json', `alias/${old}`), partHash(alias));
+  return alias;
 }
 
 /** pages.json's pages, undefined when there is none; the same array while the file is unchanged. */

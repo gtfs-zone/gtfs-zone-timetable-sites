@@ -19,6 +19,9 @@ import { siteFaresPages } from './views/fares-paths';
 
 // A hash of the render code, set by astro.config.mjs: pages on disk from other code are dropped.
 declare const __RENDER_VERSION__: string | undefined;
+// Set by astro.config.mjs: false in the render step's build, which renders
+// pages one by one and must not cache, proxy or prewarm.
+declare const __PAGE_SERVER__: boolean | undefined;
 
 let proxy: DataProxy | undefined;
 let pages: PageCache | undefined;
@@ -76,7 +79,7 @@ async function renders(slug: string, path: string): Promise<boolean> {
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  if (context.isPrerendered) return next();
+  if (context.isPrerendered || (typeof __PAGE_SERVER__ === 'boolean' && !__PAGE_SERVER__)) return next();
   const { pathname } = context.url;
   const config = currentConfig();
   // Made on the first request of any kind, so the first readiness probe starts

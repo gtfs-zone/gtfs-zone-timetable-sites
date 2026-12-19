@@ -1,7 +1,7 @@
 // A feed page per page set: head, facts paragraph, route sections by mode,
 // about card, feed card, overlaps and footer, from one site's data. Only a
 // stub's robots tag reads the date.
-import type { CatalogView, FeedSummary, Place, RootData } from '../../../schema/site-data';
+import type { CatalogView, FeedSummary, Place, RootCountry } from '../../../schema/site-data';
 import type { SiteData } from '../data';
 import { countryName, FALLBACK, joinAnd, joinSentences, longDate, text as pageText, type Key, type Text } from '../i18n';
 import type { Crumb } from '../jsonld';
@@ -232,7 +232,13 @@ export function downTooLong(since: string, today: Date): boolean {
   return !!start && (today.getTime() - start) / DAY_MS > NOINDEX_DOWN_DAYS;
 }
 
-export function feedPage(site: SiteData, rootDoc: RootData, sets: PageSet[], set: PageSet): FeedPageView {
+/** The key of the country a site's feed is in, lower case; "" for none. */
+export function feedCountryKey({ catalog, summary }: Pick<SiteData, 'catalog' | 'summary'>): string {
+  return (catalog.feed?.countryCode ?? summary?.place?.countryCode ?? '').toLowerCase();
+}
+
+/** A site's feed page in one page set; `country` is root.json's entry for its feedCountryKey. */
+export function feedPage(site: SiteData, country: RootCountry | undefined, sets: PageSet[], set: PageSet): FeedPageView {
   const text = pageText(set.locale);
   const { t, locale } = text;
   const { catalog, summary, slug } = site;
@@ -286,9 +292,8 @@ export function feedPage(site: SiteData, rootDoc: RootData, sets: PageSet[], set
   // Root, the feed's country page, the feed.
   const home = ROOT_PATHS[locale];
   const trail: Crumb[] = [{ name: ROOT_TITLE, path: home }];
-  const code = (feed?.countryCode ?? summary?.place?.countryCode ?? '').toLowerCase();
+  const code = feedCountryKey(site);
   if (code) {
-    const country = rootDoc.countries.find((c) => c.key === code);
     const codes = country ? countryLanguages(country) : [FALLBACK];
     trail.push({ name: countryName(code, locale, country?.name ?? feed?.country ?? undefined), path: countryPath(code, locale, codes) });
   }

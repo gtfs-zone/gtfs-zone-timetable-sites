@@ -9,7 +9,9 @@
     "build": "astro build",
     "check": "astro check && vitest run",
     "test": "vitest run",
-    "pull-data": "node scripts/pull-data.ts"
+    "pull-data": "node scripts/pull-data.ts",
+    "render": "node render/run.ts",
+    "preview:pages": "node render/preview.ts"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

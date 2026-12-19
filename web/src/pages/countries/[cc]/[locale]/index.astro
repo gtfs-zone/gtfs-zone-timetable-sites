@@ -1,6 +1,6 @@
 ---
 import CountryPage from '../../../../components/CountryPage.astro';
-import { rootData } from '../../../../data';
+import { rootCountry, rootData } from '../../../../data';
 import { countryLanguages } from '../../../../paths';
 
 export async function getStaticPaths() {
@@ -11,7 +11,7 @@ export async function getStaticPaths() {
   );
 }
 
-const country = (await rootData()).countries.find((c) => c.key === Astro.params.cc);
+const country = Astro.params.cc ? await rootCountry(Astro.params.cc) : undefined;
 const locale = country && countryLanguages(country).slice(1).find((code) => code === Astro.params.locale);
 if (!country || !locale) return new Response(null, { status: 404 });
 ---
