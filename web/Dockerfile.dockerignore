@@ -1,4 +1,4 @@
-# Only what the page server's build reads belongs in the build context.
+# Only what the UI code location's build reads belongs in the build context.
 *
 !package.json
 !pnpm-workspace.yaml
@@ -8,3 +8,9 @@
 web/node_modules
 web/dist
 web/.data
+web/.astro
+web/.preview
+web/pipeline/.venv
+web/pipeline/.pytest_cache
+web/pipeline/.ruff_cache
+**/__pycache__
