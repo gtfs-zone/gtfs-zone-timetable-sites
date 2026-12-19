@@ -1,7 +1,8 @@
 """Route lines: shapes and stop sequences simplified by Douglas-Peucker on a
-local plane, parts that retrace a line dropped, Google encoded polylines, and
-the feed's lines as GeoJSONSeq for the root globe with their bounding box. No
-I/O."""
+local plane, parts that retrace a line dropped, spike vertices dropped from
+shapes, shapes that only join their stops told apart, Google encoded
+polylines, and the feed's lines as GeoJSONSeq for the root globe with their
+bounding box. No I/O."""
 
 import json
 import math
@@ -27,6 +28,28 @@ type Point = tuple[float, float]
 NULL_ISLAND_DEGREES = 3
 # Degrees a bounding box is rounded outward to: about 1 km.
 BOX_DIGITS = 2
+
+# A shape vertex is a spike, a typo rather than a place the vehicle goes,
+# when it is over SPIKE_METRES from both neighbours and over SPIKE_RATIO
+# times the distance between them.
+SPIKE_METRES = 2_000.0
+SPIKE_RATIO = 10.0
+# A shape never further than this from the lines through its trips' stops
+# draws nothing the stops do not.
+STOP_SHAPE_METRES = 20.0
+# Grid cell for looking up stop segments near a point: at least 4/3 of
+# STOP_SHAPE_METRES, so the cells around a point's cell hold every segment
+# within reach (segments are filed every half cell along their length), and
+# larger for long stop lines, so a coach route is filed in about
+# STOP_GRID_CELLS cells rather than one every 100 m across a continent.
+STOP_GRID_METRES = 100.0
+STOP_GRID_CELLS = 500
+# A part of a shape segment this short is close enough when both its ends are.
+STOP_SHAPE_STEP = 1.0
+# Route types whose real path is a straight line between stops: ferry, aerial
+# lift, funicular, and the extended water, aerial and funicular ranges.
+STRAIGHT_ROUTE_TYPES = frozenset({4, 6, 7})
+STRAIGHT_ROUTE_RANGES = ((1000, 1100), (1200, 1500))
 
 
 def kept(points: Sequence[Point], tolerance: float) -> list[bool]:
@@ -71,6 +94,173 @@ def shape_points(path: Sequence[Point]) -> list[bool]:
         return []
     kx = math.cos(math.radians(path[0][0])) * M_PER_DEG
     return kept([(lon * kx, lat * M_PER_DEG) for lat, lon in path], ROUTE_TOLERANCE)
+
+
+def metres(a: Point, b: Point) -> float:
+    """Ground distance between (lat, lon) points on an equirectangular plane
+    at their mean latitude, the short way around in longitude."""
+    dlon = (b[1] - a[1] + 180) % 360 - 180
+    kx = math.cos(math.radians((a[0] + b[0]) / 2))
+    return math.hypot(dlon * kx, b[0] - a[0]) * M_PER_DEG
+
+
+def spike_free(path: Sequence[Point]) -> list[bool]:
+    """Which (lat, lon) points of a shape are not spikes, each judged against
+    the last point kept and the next one, so a spike right after another is
+    judged from the point before both."""
+    keep = [True] * len(path)
+    # Points whose latitude and longitude differences sum to no more than
+    # this are under SPIKE_METRES apart: no trigonometry for nearly every
+    # vertex.
+    close = SPIKE_METRES / M_PER_DEG
+    last = 0
+    for i in range(1, len(path) - 1):
+        a, p, b = path[last], path[i], path[i + 1]
+        if abs(p[0] - b[0]) + abs(p[1] - b[1]) <= close:
+            last = i
+            continue
+        out, back = metres(a, p), metres(p, b)
+        if out > SPIKE_METRES and back > SPIKE_METRES:
+            across = SPIKE_RATIO * metres(a, b)
+            if out > across and back > across:
+                keep[i] = False
+                continue
+        last = i
+    return keep
+
+
+def straight_route_type(route_type: int) -> bool:
+    return route_type in STRAIGHT_ROUTE_TYPES or any(
+        low <= route_type < high for low, high in STRAIGHT_ROUTE_RANGES
+    )
+
+
+type Segment = tuple[float, float, float, float]
+
+
+def segment_distance(x: float, y: float, segment: Segment) -> float:
+    ax, ay, bx, by = segment
+    dx, dy = bx - ax, by - ay
+    length2 = dx * dx + dy * dy
+    t = 0.0 if length2 == 0 else ((x - ax) * dx + (y - ay) * dy) / length2
+    t = min(1.0, max(0.0, t))
+    return math.hypot(x - ax - t * dx, y - ay - t * dy)
+
+
+def along_stops(
+    shape: Sequence[Point],
+    stop_paths: Sequence[Sequence[Point]],
+    reach: float = STOP_SHAPE_METRES,
+) -> bool:
+    """Whether every point of the (lat, lon) shape, its vertices and the
+    segments between them, is within `reach` metres of a line through
+    consecutive stops of one of `stop_paths`, on a plane at the shape's mean
+    latitude. False without a stop."""
+    if not shape or not any(stop_paths):
+        return False
+    lats = [lat for lat, _ in shape]
+    kx = math.cos(math.radians((min(lats) + max(lats)) / 2)) * M_PER_DEG
+    distinct: dict[Segment, None] = {}
+    for path in stop_paths:
+        plane = [(lon * kx, lat * M_PER_DEG) for lat, lon in path]
+        if len(plane) == 1:
+            plane.append(plane[0])
+        distinct.update(((*a, *b), None) for a, b in pairwise(plane))
+    segments = list(distinct)
+    length = sum(math.hypot(bx - ax, by - ay) for ax, ay, bx, by in segments)
+    size = max(STOP_GRID_METRES, length / STOP_GRID_CELLS)
+    grid: dict[tuple[int, int], list[int]] = {}
+    for index, (ax, ay, bx, by) in enumerate(segments):
+        for cell in cells((ax, ay), (bx, by), size):
+            grid.setdefault(cell, []).append(index)
+
+    def near(x: float, y: float) -> set[int]:
+        cx, cy = math.floor(x / size), math.floor(y / size)
+        return {
+            index
+            for i in (cx - 1, cx, cx + 1)
+            for j in (cy - 1, cy, cy + 1)
+            for index in grid.get((i, j), ())
+            if segment_distance(x, y, segments[index]) <= reach
+        }
+
+    def covered(a: Point, b: Point, near_a: set[int], near_b: set[int]) -> bool:
+        # The distance to one segment is convex along a to b, so a segment
+        # near both ends is near every point between them.
+        if near_a & near_b or math.dist(a, b) <= STOP_SHAPE_STEP:
+            return True
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        near_mid = near(*mid)
+        return bool(near_mid) and (
+            covered(a, mid, near_a, near_mid) and covered(mid, b, near_mid, near_b)
+        )
+
+    points = [(lon * kx, lat * M_PER_DEG) for lat, lon in shape]
+    current = near(*points[0])
+    if not current:
+        return False
+    for a, b in pairwise(points):
+        shared = {i for i in current if segment_distance(*b, segments[i]) <= reach}
+        if shared:
+            current = shared
+            continue
+        near_b = near(*b)
+        if not near_b or not covered(a, b, current, near_b):
+            return False
+        current = near_b
+    return True
+
+
+class ShapeReader:
+    """Reads a feed's shapes for site data: spikes dropped (counted in
+    `spikes`), each shape judged whole against its trips' stops (the ids of
+    those that only join them in `stop_shapes`) and thinned by
+    `shape_points`. `start` is the reader's shape filter factory."""
+
+    def __init__(self) -> None:
+        self.spikes = 0
+        self.stop_shapes: set[str] = set()
+        self.stop_paths: dict[str, list[tuple[Point, ...]]] = {}
+        self.exempt: set[str] = set()
+
+    def start(self, feed: Feed) -> Callable[[str, Sequence[Point]], list[bool]]:
+        sequences: dict[str, dict[tuple[str, ...], None]] = {}
+        for trip in feed.trips.values():
+            if not trip.shape_id:
+                continue
+            route = feed.routes.get(trip.route_id)
+            if route is not None and straight_route_type(route.route_type):
+                self.exempt.add(trip.shape_id)
+            stops = tuple(st.stop_id for st in feed.stop_times.get(trip.trip_id, ()))
+            sequences.setdefault(trip.shape_id, {})[stops] = None
+        for shape_id, seen in sequences.items():
+            if shape_id in self.exempt:
+                continue
+            self.stop_paths[shape_id] = [
+                tuple(
+                    (p.lat, p.lon)
+                    for stop_id in sequence
+                    if (p := feed.stops.get(stop_id)) is not None
+                    and p.lat is not None
+                    and p.lon is not None
+                )
+                for sequence in seen
+            ]
+        return self.read
+
+    def read(self, shape_id: str, path: Sequence[Point]) -> list[bool]:
+        """Which points of the shape to keep. A shape whose rows are split
+        across shapes.txt comes once per run and once more, already thinned,
+        when all are read; the last judgement holds."""
+        keep = spike_free(path)
+        self.spikes += keep.count(False)
+        points = [p for p, k in zip(path, keep, strict=True) if k]
+        if along_stops(points, self.stop_paths.get(shape_id, ())):
+            self.stop_shapes.add(shape_id)
+        else:
+            self.stop_shapes.discard(shape_id)
+        thin = iter(shape_points(points))
+        return [k and next(thin) for k in keep]
 
 
 def tolerance(paths: Sequence[Sequence[Point]], floor: float, share: float) -> float:
@@ -157,11 +347,11 @@ def feed_lines(
 ) -> bytes:
     """GeoJSONSeq of the lines of `routes` ((route_id, RRGGBB, last service
     date) triples) over all of the feed's trips: each route's distinct shapes
-    (`s` 1), then the distinct stop sequences of its trips without one (`s`
-    0), as [lon, lat] at DIGITS places. Properties: `f` the feed id, `c` the
-    #RRGGBB color, `z` the route's last service date as an integer YYYYMMDD
-    when it has one. A line with fewer than two distinct points is left
-    out."""
+    (`s` 1, or 0 for one in `feed.stop_shapes`), then the distinct stop
+    sequences of its trips without one (`s` 0), as [lon, lat] at DIGITS
+    places. Properties: `f` the feed id, `c` the #RRGGBB color, `z` the
+    route's last service date as an integer YYYYMMDD when it has one. A line
+    with fewer than two distinct points is left out."""
     trips_by_route: dict[str, list[str]] = {}
     for trip in feed.trips.values():
         trips_by_route.setdefault(trip.route_id, []).append(trip.trip_id)
@@ -179,7 +369,10 @@ def feed_lines(
             else:
                 stops = tuple(st.stop_id for st in feed.stop_times.get(trip_id, ()))
                 sequences[stops] = None
-        paths = [(feed.shapes[shape_id], 1) for shape_id in shape_ids]
+        paths = [
+            (feed.shapes[shape_id], 0 if shape_id in feed.stop_shapes else 1)
+            for shape_id in shape_ids
+        ]
         for sequence in sequences:
             points = (feed.stops.get(stop_id) for stop_id in sequence)
             path = tuple(
@@ -209,8 +402,9 @@ def feed_lines(
 
 
 def lines_kind(lines: bytes) -> str:
-    """Of `feed_lines` output: "shapes" when a line comes from shapes.txt,
-    "stops" when every line is stop-to-stop, "" with no line."""
+    """Of `feed_lines` output: "shapes" when a line comes from shapes.txt and
+    goes beyond its stops, "stops" when every line is stop-to-stop, "" with
+    no line."""
     if not lines:
         return ""
     # feed_lines writes compact JSON, so a shape line holds `"s":1`.
