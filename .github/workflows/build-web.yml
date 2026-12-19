@@ -1,9 +1,9 @@
 name: Build web
 
-# On a web-v* tag: runs the check workflow, builds the page server's image
-# (web/Dockerfile) and pushes it to ghcr.io/<owner>/<repo>-web tagged with the
-# tag and latest. Then records the digest in gtfs-zone-infra, which ArgoCD
-# rolls out to globe.gtfs.zone.
+# On a web-v* tag: runs the check workflow, builds the UI code location's
+# image (web/Dockerfile) and pushes it to ghcr.io/<owner>/<repo>-web tagged
+# with the tag and latest. Then records the digest in gtfs-zone-infra, which
+# ArgoCD rolls out; the new build renders globe.gtfs.zone's pages.
 #
 # Requires:
 #   Secrets:

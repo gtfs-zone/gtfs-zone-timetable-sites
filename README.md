@@ -6,8 +6,9 @@ Timetable websites generated from GTFS, served at
 [globe.gtfs.zone](https://globe.gtfs.zone). One site per agency, listed in
 `sites.yaml` or taken from the gtfs.zone feed catalog: a feed page with every
 route's printed-style timetables per direction and service day, and a system
-map. A Dagster pipeline turns each feed into site data in a bucket; the page
-server in `web/` (Astro) renders every page from that data on request.
+map. A Dagster pipeline turns each feed into site data in a bucket; a second
+Dagster code location built from `web/` (Astro) renders every page from that
+data into the website bucket whenever the data or the frontend changes.
 Maps use MapLibre GL JS and OpenFreeMap tiles, loaded from their CDNs when a
 map scrolls into view, and show live vehicles when the catalog feed has a
 working vehicle positions URL. With a working trip updates URL, timetables
@@ -33,54 +34,69 @@ uv run timetable-sites routes                                # tile dist/_lines/
 `--cache`, feeds.json and the slugs and aliases assigned to catalog feeds are
 kept there too.
 
-### The page server (`web/`)
+### The pages (`web/`)
 
-An Astro page server (`@astrojs/node`, standalone) that renders every page on
-request from site data (`docs/frontend-rewrite.md`), deployed to
-globe.gtfs.zone as in [docs/deploy.md](docs/deploy.md). It
-needs Node 22.23.4 or later. Pages read `_data/v<DATA_SCHEMA>/` through
-`web/src/data.ts`: from the bucket over HTTP when `DATA_ORIGIN` is set, else
-from `web/.data/` (or `DATA_DIR`), which holds what is under that prefix:
-`root.json` for the root and country pages, `sources.json` for the sources
-page, `redirects.json` for old slugs, `pages.json` for the sitemap and the prewarm, and `<slug>/` per site (its fares pages
-from `fares.json`). The server also answers `/_data/` (the bucket's files with
-their ETag, Cache-Control and Content-Type, 304s passed on; the bucket's origin
-never appears in a page) and `/_health` (200 when `root.json` can be read,
-else 503).
+Astro pages rendered from site data (`docs/frontend-rewrite.md`) by the UI
+step, a Dagster code location of its own (`web/pipeline/`,
+[ADR 0001](docs/adr/0001-pages-rendered-by-a-ui-step.md)), into the website
+bucket served at globe.gtfs.zone ([docs/deploy.md](docs/deploy.md)). It needs
+Node 24. Pages read `_data/v<DATA_SCHEMA>/` through `web/src/data.ts`: over
+HTTP from `DATA_ORIGIN` when set, else from `web/.data/` (or `DATA_DIR`), which
+holds what is under that prefix: `root.json` for the root and country pages,
+`sources.json` for the sources page, `redirects.json` for old slugs,
+`pages.json` for the list of pages and the sitemap, and `<slug>/` per site (its
+fares pages from `fares.json`). In the browser pages ask for data at
+`/_data/v<DATA_SCHEMA>/` on their own origin.
+
+`pnpm build` makes the render build (`render/integration.mjs`): Astro's server
+output with an entry (`src/render/entry.ts`) that renders one page per call in
+the calling process, and `dist/build.json`, the build's hash. `render/run.ts`
+plans a run against the last manifest (`src/render/plan.ts`: every page of
+pages.json, the sources and error pages and old slugs' redirect pages, each
+rendered again only when the build or something it read changed), renders on
+worker threads with a heap and a time cap per thread (`render/pool.ts`; a page
+over either is skipped and reported) and leaves the changed pages, sitemaps,
+robots.txt, the IndexNow key file, the new manifest and a report under
+`--out`. The Dagster asset `site_pages` (`web/pipeline/`) runs it and uploads
+the result: hashed assets first, then pages, then the rest, removals and the
+manifest.
 
 | Variable | Default | |
 |---|---|---|
-| `DATA_ORIGIN` | unset | the bucket's origin, e.g. `https://bucket.example`; unset reads `DATA_DIR` |
+| `DATA_ORIGIN` | unset | where the renderer reads data: an origin serving `_data/v<N>/`; unset reads `DATA_DIR` |
+| `DATA_HOST` | unset | Host header for a plain-HTTP `DATA_ORIGIN`: Garage's website endpoint reached by its service name |
 | `DATA_DIR` | `web/.data` | site data on disk, without `DATA_ORIGIN` |
-| `DATA_MAX_AGE` | `60` | seconds a data file is used before a conditional GET asks the bucket again |
-| `DATA_CACHE_MB` | `256` | bound on cached data files (their response bytes) |
-| `PAGE_CACHE_MB` | `128` | bound on cached rendered pages, each kept while the ETags of the data it read are unchanged |
-| `PAGE_CACHE_DIR` | unset | keeps rendered pages on disk here across restarts (only pages of the same render code are reused); a page whose data changed is served as it was while one render runs in the background, and every page in `pages.json` is rendered after start and after `pages.json` changes, one at a time. Unset keeps pages in memory only |
-| `PAGE_CACHE_DISK_MB` | `2048` | bound on the pages under `PAGE_CACHE_DIR`, least recently used out first |
-| `PAGE_PREWARM` | `1` | `0` turns the prewarm off |
-| `HOST`, `PORT` | `localhost`, `4321` | where the built server listens |
-| `PAGES_OUTPUT` | unset | `static` at build time writes every page into `web/dist/` instead (pages from `DATA_DIR` or `DATA_ORIGIN`) |
+| `DATA_PUBLIC_BASE` | `/` | where pages send the browser for data (an origin or path ending in `/`) |
+| `DATA_CACHE_MB` | `64` | bound on the data documents each render thread keeps (their response bytes) |
+| `PAGES_WORKERS` | `4` | render threads |
+| `PAGES_WORKER_HEAP_MB` | `1024` | heap cap per render thread |
+| `PAGES_PAGE_TIMEOUT` | `300` | seconds a page may take |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION` | `S3_BUCKET` `globe.gtfs.zone`, `S3_REGION` `garage` | the website bucket `site_pages` writes |
+| `PAGES_PREFIX` | unset | key prefix for everything `site_pages` writes |
+| `PAGES_WEB_DIR` | `web/` | where `site_pages` finds `dist/` and `render/` |
+| `PAGES_OUTPUT` | `render` | at build time: `server` builds the page server below, `static` every page into `web/dist/` |
 
 ```bash
 pnpm install
-pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta   # root.json and a site's data from the bucket at sites.gtfs.zone/_data/v<N>/
-pnpm --filter gtfs-zone-timetable-sites-web dev              # dev server with hot reload (no page cache)
-pnpm --filter gtfs-zone-timetable-sites-web build            # the server into web/dist/, assets in _app/
-DATA_ORIGIN=https://bucket.example HOST=0.0.0.0 PORT=4321 node web/dist/server/entry.mjs
-PAGES_OUTPUT=static pnpm --filter gtfs-zone-timetable-sites-web build   # static pages into web/dist/
-pnpm --filter gtfs-zone-timetable-sites-web check            # types and tests
-pnpm run check:js                                            # typecheck schema/site-data.ts
+pnpm --filter gtfs-zone-timetable-sites-web build                        # the render build into web/dist/, assets in _app/
+pnpm --filter gtfs-zone-timetable-sites-web preview:pages mbta greyhound # those feeds and the site-wide pages from live data, served on :4322
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta               # root.json and a site's data from sites.gtfs.zone/_data/v<N>/ into web/.data
+pnpm --filter gtfs-zone-timetable-sites-web render --out /tmp/pages --only mbta   # a run's objects, manifest and report
+pnpm --filter gtfs-zone-timetable-sites-web dev                          # dev server with hot reload
+pnpm --filter gtfs-zone-timetable-sites-web check                        # types and tests
+(cd web/pipeline && uv run pytest)                                       # the code location's tests
+pnpm run check:js                                                        # typecheck schema/site-data.ts
 ```
 
-Built in server mode (the default), the page server also answers
-`robots.txt`, `sitemap.xml` (from `pages.json`; an index over
-`sitemaps/<n>.xml` past 50,000 URLs), the IndexNow key file `/<key>.txt` and
-old slugs' pages with a 301 from `redirects.json`. `INDEXNOW_KEY` is the
-pipeline's IndexNow key (default the one in `pipeline/indexnow.py`); set it
-the same on both.
+The build warns that `getStaticPaths()` is ignored in each dynamic page: those
+are for `PAGES_OUTPUT=static`.
 
-The server build warns that `getStaticPaths()` is ignored in each dynamic
-page: those are for `PAGES_OUTPUT=static`.
+The page server (`PAGES_OUTPUT=server`, `@astrojs/node`, `src/server/`'s proxy,
+page caches and prewarm, wired in `src/middleware.ts`) stays until
+globe.gtfs.zone is served from the bucket; the render build turns its
+middleware off. Its settings were `DATA_MAX_AGE`, `PAGE_CACHE_MB`,
+`PAGE_CACHE_DIR`, `PAGE_CACHE_DISK_MB`, `PAGE_PREWARM`, `INDEXNOW_KEY`,
+`HOST` and `PORT`.
 
 ### Page text
 
