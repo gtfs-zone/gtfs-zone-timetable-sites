@@ -1,10 +1,12 @@
 ---
 // An old slug's feed and fares pages, sending the browser to the same page
-// under the current slug (redirects.json): built by a static build, rendered
-// by the render step, which serves no 301s. The page server answers these
-// with a 301 in middleware first.
-import { redirectAlias, redirectsData } from '../../data';
+// under the current slug (redirects.json). A static build makes them from
+// getStaticPaths; on request the [slug] pages answer for a one-segment path
+// and this route for the rest. The page server answers these with a 301 in
+// middleware first.
+import { redirectsData } from '../../data';
 import { BASE_URL } from '../../paths';
+import { aliasOrNotFound } from '../../views/redirect';
 
 export async function getStaticPaths() {
   return Object.entries(await redirectsData()).flatMap(([old, { to, paths }]) =>
@@ -15,16 +17,8 @@ export async function getStaticPaths() {
   );
 }
 
-async function target(alias: string | undefined): Promise<string | undefined> {
-  const [old, ...rest] = (alias ?? '').split('/');
-  if (!old) return undefined;
-  const found = await redirectAlias(old);
-  const path = rest.length ? `${rest.join('/')}/` : '';
-  return found?.paths.includes(path) ? `${BASE_URL}/${found.to}/${path}` : undefined;
-}
-
-const url = (Astro.props as { url?: string }).url ?? (await target(Astro.params.alias));
-if (!url) return new Response(null, { status: 404 });
+const url = (Astro.props as { url?: string }).url;
+if (!url) return aliasOrNotFound(Astro.url.pathname);
 ---
 <!doctype html>
 <html>

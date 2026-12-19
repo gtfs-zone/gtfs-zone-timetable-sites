@@ -3,6 +3,7 @@ import FeedPage from '../../../components/FeedPage.astro';
 import { rootCountry, siteData, siteFiles, siteSlugs } from '../../../data';
 import { feedCountryKey } from '../../../views/feed';
 import { pageSets } from '../../../views/site';
+import { aliasOrNotFound } from '../../../views/redirect';
 
 export async function getStaticPaths() {
   const paths = [];
@@ -20,7 +21,7 @@ const prefix = `${Astro.params.lang}/`;
 const site = await siteData(Astro.params.slug!);
 const sets = site ? pageSets(site.summary, site.catalog) : [];
 const set = sets.slice(1).find((s) => s.prefix === prefix);
-if (!site || !set) return new Response(null, { status: 404 });
+if (!site || !set) return aliasOrNotFound(Astro.url.pathname);
 const country = await rootCountry(feedCountryKey(site));
 ---
 <FeedPage site={site} country={country} sets={sets} set={set} />
