@@ -144,7 +144,7 @@ def drawn(lines: bytes) -> list[dict]:
     return [json.loads(row) for row in gzip.decompress(lines).splitlines()]
 
 
-def test_stop_to_stop_shapes_are_written_as_stops_but_ferries_are_not():
+def test_stop_to_stop_shapes_are_written_as_stops_but_ferries_and_flights_are_not():
     zipped = gtfs(
         {
             "BUS": ("r", 3, densified(ROAD)),
@@ -152,12 +152,14 @@ def test_stop_to_stop_shapes_are_written_as_stops_but_ferries_are_not():
             "FERRY": ("r", 4, densified(ROAD)),
             "WATER": ("r", 1200, densified(ROAD)),
             "LIFT": ("r", 1300, densified(ROAD)),
+            "AIR": ("r", 1100, densified(ROAD)),
         }
     )
     feed = whole_feed(zipped, SITE)
     assert feed.stop_shapes == {"BUS"}
     out = site_output(zipped, SITE)
-    assert sorted(row["properties"]["s"] for row in drawn(out.lines)) == [0, 1, 1, 1, 1]
+    shaped = sorted(row["properties"]["s"] for row in drawn(out.lines))
+    assert shaped == [0, 1, 1, 1, 1, 1]
     assert lines_kind(gzip.decompress(out.lines)) == "shapes"
     assert out.content["stopShapes"] == 1
     assert json.loads(out.files["summary.json"])["lines"] == "shapes"

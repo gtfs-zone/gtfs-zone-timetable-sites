@@ -47,9 +47,9 @@ STOP_GRID_CELLS = 500
 # A part of a shape segment this short is close enough when both its ends are.
 STOP_SHAPE_STEP = 1.0
 # Route types whose real path is a straight line between stops: ferry, aerial
-# lift, funicular, and the extended water, aerial and funicular ranges.
+# lift, funicular, and the extended water, air, aerial and funicular ranges.
 STRAIGHT_ROUTE_TYPES = frozenset({4, 6, 7})
-STRAIGHT_ROUTE_RANGES = ((1000, 1100), (1200, 1500))
+STRAIGHT_ROUTE_RANGES = ((1000, 1500),)
 
 
 def kept(points: Sequence[Point], tolerance: float) -> list[bool]:
