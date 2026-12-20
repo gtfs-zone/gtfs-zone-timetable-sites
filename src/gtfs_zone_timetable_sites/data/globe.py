@@ -36,11 +36,13 @@ EARTH_M = 6_378_137.0
 MAX_LAT = 85.051_128_78
 # Web Mercator metres, so lines merge and simplify as the tiles show them.
 SIMPLIFY_M = 10.0
-CELL_M = 25.0
+# A cell's neighbours reach up to about three cells: kept well under the 80 m
+# between parallel city streets, so one street never stands in for the next.
+CELL_M = 8.0
 STEP_M = CELL_M / 2
-# Samples a line must run along drawn pieces before it is dropped there:
-# shorter runs are where it crosses or briefly touches another line.
-MIN_RUN = 8
+# Samples a line must run along drawn pieces before it is dropped there
+# (100 m): shorter runs are where it crosses or briefly touches another line.
+MIN_RUN = round(100 / STEP_M)
 BLOCK_M = 250_000.0
 NO_DATE = 99_999_999
 

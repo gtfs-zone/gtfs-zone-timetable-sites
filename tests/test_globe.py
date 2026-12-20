@@ -120,6 +120,14 @@ def test_a_line_another_feed_runs_along_is_drawn_once_with_both():
     assert rows[0]["properties"]["c"] == "#aa0000"
 
 
+def test_a_parallel_street_nearby_is_drawn_on_its_own():
+    # 26 m of latitude at 50 degrees is about 40 Web Mercator metres.
+    rows, doc = drawn(
+        [("a", lines(row(east()))), ("b", lines(row(east(lat=50 + 26 * M))))]
+    )
+    assert sorted(feeds_on(r, doc) for r in rows) == [["a"], ["b"]]
+
+
 def test_only_the_shared_stretch_carries_both_feeds():
     # b runs along the second half of a, then turns north on its own.
     half = east(start=10.015)
