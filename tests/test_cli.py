@@ -7,6 +7,7 @@ from conftest import fixture_zip
 from gtfs_zone_timetable_sites import cli
 from gtfs_zone_timetable_sites.cli import main
 from gtfs_zone_timetable_sites.data.schema import data_path
+from gtfs_zone_timetable_sites.pipeline import routes
 
 
 @pytest.fixture(autouse=True)
@@ -50,20 +51,24 @@ def test_data_for_a_config_site(tmp_path):
 def test_routes_tiles_every_sites_lines(tmp_path, monkeypatch):
     feature = {
         "type": "Feature",
-        "properties": {"f": "f-0123456789"},
-        "geometry": {"type": "LineString", "coordinates": [[11, 12], [13, 14]]},
+        "properties": {"f": "f-0123456789", "c": "#ff0000", "s": 1},
+        "geometry": {"type": "LineString", "coordinates": [[11, 12], [11.01, 12]]},
     }
     lines = tmp_path / "_lines" / "metro.geojsonl.gz"
     lines.parent.mkdir()
     body = json.dumps(feature, separators=(",", ":")).encode()
     lines.write_bytes(gzip.compress(body + b"\n"))
-    tiled = {}
 
-    def tile(rows, out):
-        tiled[out] = b"".join(rows)
+    def tile(rows, out, command):
+        out.write_bytes(b"".join(rows))
 
-    monkeypatch.setattr(cli, "tile", tile)
+    monkeypatch.setattr(routes, "tile", tile)
     main(["routes", "--dir", str(tmp_path)])
-    (out,) = tiled
-    assert out == tmp_path / data_path("routes.pmtiles")
-    assert json.loads(tiled[out])["properties"]["f"] == "metro"
+    pointer = json.loads((tmp_path / data_path("globe.json")).read_bytes())
+    row = json.loads((tmp_path / data_path(pointer["tiles"])).read_bytes())
+    tags = json.loads((tmp_path / data_path(pointer["tags"])).read_bytes())
+    assert tags["feeds"] == ["metro"]
+    assert row["properties"]["k"] == 0
+    assert sorted(p.name for p in (tmp_path / data_path("globe")).iterdir()) == sorted(
+        p.removeprefix("globe/") for p in (pointer["tiles"], pointer["tags"])
+    )

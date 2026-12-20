@@ -53,7 +53,9 @@ export type DataKind =
   | 'root'
   | 'sources'
   | 'redirects'
-  | 'pages';
+  | 'pages'
+  | 'globe'
+  | 'globe-tags';
 
 interface DataFile<K extends DataKind> {
   schema: typeof DATA_SCHEMA;
@@ -603,6 +605,30 @@ export interface PagesData extends DataFile<'pages'> {
   pages: PageEntry[];
 }
 
+// globe.json
+
+/**
+ * The root globe's current files, paths from `_data/v<DATA_SCHEMA>/`. Both
+ * are named by their content and never change, so a page may keep them; this
+ * file is what moves.
+ */
+export interface GlobeData extends DataFile<'globe'> {
+  /** routes.pmtiles: layer `routes`, a line per piece of route drawn once, `k` its tag's number in `tags`, `c` its color, `z` the latest last service date (YYYYMMDD, 99999999 with none) of any part on it and `zs` of any shape part (absent with none). */
+  tiles: string;
+  /** The tag table, a GlobeTagsDoc. */
+  tags: string;
+}
+
+/** The feeds on each of the globe's lines, by the line's `k`. */
+export interface GlobeTagsDoc extends DataFile<'globe-tags'> {
+  /** Feed slugs. */
+  feeds: string[];
+  /** [feed number, s (1 a line from shapes.txt, 0 from stop positions), latest last service date as YYYYMMDD or null with none]. */
+  parts: [number, 0 | 1, number | null][];
+  /** Per `k`, its parts' numbers, ascending. */
+  tags: number[][];
+}
+
 export type SiteDataFile =
   | DataIndex
   | FeedSummary
@@ -613,4 +639,6 @@ export type SiteDataFile =
   | RootData
   | SourcesData
   | RedirectsData
-  | PagesData;
+  | PagesData
+  | GlobeData
+  | GlobeTagsDoc;

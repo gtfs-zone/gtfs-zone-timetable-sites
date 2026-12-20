@@ -7,13 +7,14 @@ import obstore
 import pytest
 from obstore.store import MemoryStore
 
+from gtfs_zone_timetable_sites.data.schema import data_path
 from gtfs_zone_timetable_sites.pipeline import definitions
-from gtfs_zone_timetable_sites.pipeline.bucket import Bucket, BucketSettings
-from gtfs_zone_timetable_sites.pipeline.publish import ROUTES, lines_key
+from gtfs_zone_timetable_sites.pipeline.bucket import IMMUTABLE, Bucket, BucketSettings
+from gtfs_zone_timetable_sites.pipeline.publish import lines_key
 from gtfs_zone_timetable_sites.pipeline.routes import (
+    GLOBE,
     lines_slug,
     publish_routes,
-    relabel,
     tile,
 )
 
@@ -28,11 +29,11 @@ COPY = [
 ]
 
 
-def feature(feed_id, coords=((11.0, 12.0), (13.0, 14.0))):
+def feature(feed_id, coords=((11.0, 12.0), (11.01, 12.0)), color="#ff0000"):
     return json.dumps(
         {
             "type": "Feature",
-            "properties": {"f": feed_id, "c": "#ff0000", "s": 1, "z": 20261231},
+            "properties": {"f": feed_id, "c": color, "s": 1, "z": 20261231},
             "geometry": {"type": "LineString", "coordinates": coords},
         },
         separators=(",", ":"),
@@ -43,54 +44,23 @@ def lines(*features):
     return gzip.compress("".join(f"{f}\n" for f in features).encode())
 
 
-def test_relabel_sets_every_feature_to_the_slug():
-    out = relabel(
-        lines(feature("f-1"), feature("f-1", ((15.0, 16.0), (17.0, 18.0)))), "mbta"
-    )
-    rows = [json.loads(row) for row in out.splitlines()]
-    assert [row["properties"]["f"] for row in rows] == ["mbta", "mbta"]
-    assert rows[1]["geometry"]["coordinates"] == [[15.0, 16.0], [17.0, 18.0]]
-    assert relabel(gzip.compress(b""), "mbta") == b""
-
-
-def test_relabel_splits_lines_at_null_island():
-    out = relabel(
-        lines(
-            feature(
-                "f-1",
-                ((11.0, 12.0), (13.0, 14.0), (0.0, 0.0), (15.0, 16.0), (17.0, 18.0)),
-            ),
-            feature("f-1", ((11.0, 12.0), (13.0, 14.0), (-0.0, 0.0))),
-            feature("f-1", ((0.0, 0.0), (13.0, 14.0), (15.0, 16.0), (0.0, 0.0))),
-            feature("f-1", ((13.36, 49.74), (13.4, 49.75), (-1.0, -1.0))),
-            feature("f-1", ((15.0, 16.0), (2.99, -2.5), (1e-05, 0.5), (17.0, 18.0))),
-            feature("f-1", ((3.0, 0.0), (0.0, -3.0), (-9.0, 0.5))),
-        ),
-        "mbta",
-    )
-    rows = [json.loads(row) for row in out.splitlines()]
-    assert [row["geometry"]["coordinates"] for row in rows] == [
-        [[11.0, 12.0], [13.0, 14.0]],
-        [[15.0, 16.0], [17.0, 18.0]],
-        [[11.0, 12.0], [13.0, 14.0]],
-        [[13.0, 14.0], [15.0, 16.0]],
-        [[13.36, 49.74], [13.4, 49.75]],
-        [[3.0, 0.0], [0.0, -3.0], [-9.0, 0.5]],
-    ]
-    assert {row["properties"]["f"] for row in rows} == {"mbta"}
-    assert rows[1]["properties"] == {"f": "mbta", "c": "#ff0000", "s": 1, "z": 20261231}
+def globe(bucket):
+    """globe.json, the tiles' rows and the tag table."""
+    pointer = json.loads(bucket.get(GLOBE))
+    rows = [json.loads(r) for r in bucket.get(data_path(pointer["tiles"])).splitlines()]
+    return pointer, rows, json.loads(bucket.get(data_path(pointer["tags"])))
 
 
 def test_publish_routes_tiles_lines_without_null_island(tmp_path):
     bucket = Bucket(SETTINGS, store=MemoryStore())
     bucket.put(
         lines_key("a"),
-        lines(feature("f-1", ((11.0, 12.0), (13.0, 14.0), (15.0, 16.0), (0.0, 0.0)))),
+        lines(feature("f-1", ((11.0, 12.0), (11.01, 12.0), (11.02, 12.0), (0.0, 0.0)))),
     )
     publish_routes(bucket, tmp_path, COPY)
-    rows = [json.loads(row) for row in bucket.get(ROUTES).splitlines()]
+    _, rows, _ = globe(bucket)
     assert [row["geometry"]["coordinates"] for row in rows] == [
-        [[11.0, 12.0], [13.0, 14.0], [15.0, 16.0]]
+        [[11.0, 12.0], [11.02, 12.0]]
     ]
 
 
@@ -98,29 +68,66 @@ def test_lines_slug_inverts_lines_key():
     assert lines_slug(lines_key("tokyo-metro")) == "tokyo-metro"
 
 
-def test_publish_routes_tiles_every_site_and_uploads(tmp_path):
+def test_publish_routes_names_the_pair_by_content_and_points_at_it(tmp_path):
     store = MemoryStore()
     bucket = Bucket(SETTINGS, store=store)
     bucket.put(lines_key("a"), lines(feature("f-1")))
-    bucket.put(lines_key("b"), lines(feature("f-2"), feature("f-2")))
+    bucket.put(lines_key("b"), lines(feature("f-2", ((11.0, 13.0), (11.01, 13.0)))))
     bucket.put("a/index.html", b"page")
     stats = publish_routes(bucket, tmp_path, COPY)
-    body = bucket.get(ROUTES)
-    assert [json.loads(row)["properties"]["f"] for row in body.splitlines()] == [
-        "a",
-        "b",
-        "b",
-    ]
+    pointer, rows, tags = globe(bucket)
+    assert pointer["kind"] == "globe"
+    assert pointer["tiles"].startswith("globe/routes-")
+    assert pointer["tiles"].endswith(".pmtiles")
+    assert pointer["tags"] == pointer["tiles"].replace("routes-", "tags-").replace(
+        ".pmtiles", ".json"
+    )
+    assert tags["feeds"] == ["a", "b"]
+    assert sorted(
+        tags["feeds"][tags["parts"][i][0]]
+        for row in rows
+        for i in tags["tags"][row["properties"]["k"]]
+    ) == ["a", "b"]
     assert stats["sites"] == 2
-    assert stats["lines_bytes"] == stats["pmtiles_bytes"] == len(body)
-    attributes = obstore.get(store, ROUTES).attributes
-    assert attributes["Content-Type"] == "application/vnd.pmtiles"
+    assert stats["changed"] == 1
+    tiles = obstore.get(store, data_path(pointer["tiles"])).attributes
+    assert tiles["Content-Type"] == "application/vnd.pmtiles"
+    assert tiles["Cache-Control"] == IMMUTABLE
+    assert (
+        obstore.get(store, data_path(pointer["tags"])).attributes["Cache-Control"]
+        == IMMUTABLE
+    )
+    assert obstore.get(store, GLOBE).attributes["Cache-Control"] != IMMUTABLE
+
+
+def test_publish_routes_keeps_the_pair_it_replaces_and_deletes_older(tmp_path):
+    bucket = Bucket(SETTINGS, store=MemoryStore())
+    bucket.put(lines_key("a"), lines(feature("f-1")))
+    publish_routes(bucket, tmp_path, COPY)
+    first, _, _ = globe(bucket)
+    bucket.put(data_path("routes.pmtiles"), b"old tiles")
+
+    assert publish_routes(bucket, tmp_path, COPY)["changed"] == 0
+    assert globe(bucket)[0] == first
+
+    bucket.put(lines_key("a"), lines(feature("f-1", color="#00ff00")))
+    publish_routes(bucket, tmp_path, COPY)
+    second, _, _ = globe(bucket)
+    assert second != first
+    bucket.put(lines_key("a"), lines(feature("f-1", color="#0000ff")))
+    publish_routes(bucket, tmp_path, COPY)
+    third, _, _ = globe(bucket)
+    assert bucket.list_keys(data_path("globe/")) == {
+        data_path(p)
+        for p in (second["tiles"], second["tags"], third["tiles"], third["tags"])
+    }
+    assert bucket.get(data_path("routes.pmtiles")) == b"old tiles"
 
 
 def test_publish_routes_leaves_tiles_alone_without_lines(tmp_path):
     bucket = Bucket(SETTINGS, store=MemoryStore())
     assert publish_routes(bucket, tmp_path, COPY) == {"sites": 0}
-    assert bucket.get(ROUTES) is None
+    assert bucket.get(GLOBE) is None
 
 
 def test_tile_raises_with_the_tools_error(tmp_path):

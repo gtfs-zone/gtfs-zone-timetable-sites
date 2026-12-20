@@ -3,8 +3,8 @@ store, the content report entries and the failed list.
 
 `slugs.json` pins each catalog feed's slug and `aliases.json` maps a renamed
 site's old slugs to its feed id. Each site's route lines for the root globe,
-`_lines/<slug>.geojsonl.gz`, are written by `site_data` (`data.py`); the daily
-`routes.pmtiles` is tiled from all of them (`routes.py`). A feed that failed
+`_lines/<slug>.geojsonl.gz`, are written by `site_data` (`data.py`); the
+globe's tiles are built from all of them daily (`routes.py`). A feed that failed
 for any reason is not downloaded again until its catalog HEAD facts or the
 timetable-sites version change, or RETRY_DAYS pass.
 """
@@ -30,7 +30,6 @@ from gtfs_zone_feed_fetch.store import (
 from gtfs_zone_timetable_sites.config import Site
 from gtfs_zone_timetable_sites.data.root import UNUSABLE
 from gtfs_zone_timetable_sites.data.routes import EmptyFeed
-from gtfs_zone_timetable_sites.data.schema import data_path
 from gtfs_zone_timetable_sites.facts import sniff
 from gtfs_zone_timetable_sites.gtfs.reader import MissingFiles
 
@@ -43,8 +42,6 @@ SLUGS = "slugs.json"
 ALIASES = "aliases.json"
 # Each built site's route lines, `_lines/<slug>.geojsonl.gz`.
 LINES_PREFIX = "_lines/"
-# The root globe's tiles, rewritten daily from every site's lines.
-ROUTES = data_path("routes.pmtiles")
 # Outcomes that are the feed's fault, or that a retry alone with the whole
 # memory cap could not fix; behind sites with these do not hold back the
 # heartbeat.
