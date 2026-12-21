@@ -10,7 +10,8 @@ sources.json, search.json, regions, the content report index and pages.json,
 `pipeline/index.py`), pings IndexNow with the pages whose lastmod moved, pushes
 the Gatus heartbeat once nearly every site's data was made in the last day
 (not counting feeds known to be unusable), and tiles every site's route lines
-into the root globe's routes.pmtiles (`routes_tiles`).
+into the root globe's tiles and tag table, named in globe.json
+(`routes_tiles`).
 """
 
 import functools
@@ -85,7 +86,7 @@ from gtfs_zone_timetable_sites.pipeline.publish import (
     read_json,
     stored_entries,
 )
-from gtfs_zone_timetable_sites.pipeline.routes import ROUTES, publish_routes
+from gtfs_zone_timetable_sites.pipeline.routes import GLOBE, publish_routes
 from gtfs_zone_timetable_sites.pipeline.worker import publish_data_one
 
 CONFIG = load_config(
@@ -253,12 +254,12 @@ def site_index(context: AssetExecutionContext) -> MaterializeResult:
 
 @asset(deps=[site_data])
 def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
-    """Tile every built site's route lines into the root's routes.pmtiles."""
+    """Tile every built site's route lines for the root's globe."""
     bucket = Bucket(BucketSettings.from_env())
     with tempfile.TemporaryDirectory() as work:
         stats = publish_routes(bucket, Path(work))
     return MaterializeResult(
-        metadata=stats | {"routes": MetadataValue.url(f"{BUCKET_URL}/{ROUTES}")}
+        metadata=stats | {"globe": MetadataValue.url(f"{BUCKET_URL}/{GLOBE}")}
     )
 
 

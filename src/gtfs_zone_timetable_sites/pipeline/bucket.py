@@ -17,6 +17,8 @@ if TYPE_CHECKING:
 
 # Pages refresh daily, so browsers and proxies may keep them only briefly.
 CACHE_CONTROL = "public, max-age=600"
+# Objects named by their content never change.
+IMMUTABLE = "public, max-age=31536000, immutable"
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -102,12 +104,12 @@ def s3_store(settings: BucketSettings) -> ObjectStore:
     )
 
 
-def attributes(key: str) -> dict[str, str]:
+def attributes(key: str, cache_control: str = CACHE_CONTROL) -> dict[str, str]:
     return {
         "Content-Type": CONTENT_TYPES.get(
             PurePosixPath(key).suffix, "application/octet-stream"
         ),
-        "Cache-Control": CACHE_CONTROL,
+        "Cache-Control": cache_control,
     }
 
 
@@ -150,14 +152,21 @@ class Bucket:
         body.seek(0)
         return body
 
-    def put(self, key: str, body: bytes) -> None:
+    def put(self, key: str, body: bytes, cache_control: str = CACHE_CONTROL) -> None:
+        """Upload `body`; IMMUTABLE for a key named by its content."""
         obstore.put(
-            self._store, key, body, use_multipart=False, attributes=attributes(key)
+            self._store,
+            key,
+            body,
+            use_multipart=False,
+            attributes=attributes(key, cache_control),
         )
 
-    def put_file(self, key: str, path: Path) -> None:
+    def put_file(
+        self, key: str, path: Path, cache_control: str = CACHE_CONTROL
+    ) -> None:
         """Upload a file from disk, in parts when large."""
-        obstore.put(self._store, key, path, attributes=attributes(key))
+        obstore.put(self._store, key, path, attributes=attributes(key, cache_control))
 
     def delete(self, keys: set[str]) -> None:
         # obstore sends S3 bulk deletes of up to 1000 keys each.

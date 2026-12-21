@@ -5,6 +5,7 @@ import type {
   CatalogView,
   FeedFares,
   FeedSummary,
+  GlobeData,
   PagesData,
   RedirectsData,
   RouteData,
@@ -61,6 +62,11 @@ export function countrySites(country: RootCountry): RootSite[] {
 /** sources.json, or undefined when there is none. */
 export async function sourcesData(): Promise<SourcesData | undefined> {
   return load<SourcesData>('sources.json', 'sources');
+}
+
+/** globe.json: the globe's current tiles and tag table, or undefined when there is none. */
+export async function globeData(): Promise<GlobeData | undefined> {
+  return load<GlobeData>('globe.json', 'globe');
 }
 
 /** redirects.json's aliases, none when there is none. */

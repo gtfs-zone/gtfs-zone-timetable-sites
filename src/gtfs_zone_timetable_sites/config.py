@@ -32,6 +32,9 @@ USER_AGENT = "gtfs-zone-timetable-sites (+https://globe.gtfs.zone)"
 UPLOAD_WORKERS = 8
 # Parallel puts for the root pages, from the uncapped step process.
 ROOT_UPLOAD_WORKERS = 32
+# Processes drawing the globe's lines; the densest block (Paris) peaks near
+# 650 MB in one.
+GLOBE_WORKERS = 4
 
 SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 FEED_PATTERN = r"^f-[0-9a-f]{10}$"

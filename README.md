@@ -25,7 +25,7 @@ and groups its agencies by the region holding each feed's stops.
 uv sync
 uv run timetable-sites data --zip feed.zip                   # a zip's site data into dist/_data/v<DATA_SCHEMA>/<slug>/
 uv run timetable-sites data --site columbia-county --cache .cache/feeds   # a site's data and lines with its catalog entry
-uv run timetable-sites routes                                # tile dist/_lines/ into dist/_data/v<DATA_SCHEMA>/routes.pmtiles (needs tippecanoe)
+uv run timetable-sites routes                                # tile dist/_lines/ for the globe under dist/_data/v<DATA_SCHEMA>/globe/, named in globe.json (needs tippecanoe)
 ```
 
 `data --site` resolves a site's `feed:` id to its download URL through
@@ -211,9 +211,12 @@ Once every `site_data` shard has been materialized since the last
 indexable page with the date its data last changed), uploading only files
 whose bytes changed. It pings IndexNow with the pages whose date moved and
 pushes a Gatus heartbeat once 95% of sites' data was made in the last day,
-not counting feeds known to be unusable. `routes_tiles` pipes every site's
-lines, with `f` set to the site's slug, through tippecanoe (z0-z10) and
-uploads `_data/v<DATA_SCHEMA>/routes.pmtiles` for the root page's globe. The
+not counting feeds known to be unusable. `routes_tiles` draws every site's
+lines once per piece, each piece tagged with every feed on it (`k`, a number
+in the tag table), pipes them through tippecanoe (z0-z14) and uploads the
+tiles and tag table under `_data/v<DATA_SCHEMA>/globe/`, named by their
+content and immutable, then points `_data/v<DATA_SCHEMA>/globe.json` at them;
+the pair before is kept, older ones deleted. The
 image builds tippecanoe from source.
 
 ```bash
