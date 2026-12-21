@@ -22,7 +22,7 @@ import {
   tagFilter,
 } from './globe-tags';
 import { linesMap } from './lines-map';
-import { maplibreWithPmtiles } from './maplibre';
+import { maplibreWithPmtiles, pmtilesMetadata } from './maplibre';
 import { whenNear } from './text';
 import { type Box, overlaps } from './view-box';
 import type { GlobeData, GlobeTagsDoc } from '../../../schema/site-data';
@@ -135,6 +135,18 @@ async function initGlobe(el: HTMLElement): Promise<void> {
     void loadTags();
   });
 
+  // The first zoom whose tiles have every line: tippecanoe's metadata lists
+  // per zoom what it did to fit tiles under the cap
+  let whole: number | undefined;
+  void pmtilesMetadata(files.tiles).then(
+    (m) => {
+      const s = (m as { strategies?: Record<string, number>[] } | undefined)?.strategies;
+      if (!Array.isArray(s)) return;
+      whole = s.reduce((z, d, i) => (Object.keys(d ?? {}).some((k) => k.startsWith('dropped')) ? i + 1 : z), 0);
+    },
+    () => undefined
+  );
+
   const lines = linesMap(map, {
     id: 'routes',
     source: 'routes',
@@ -169,10 +181,10 @@ async function initGlobe(el: HTMLElement): Promise<void> {
         .map((i) => c.feeds[i].feedId)
         .sort();
     },
-    // Tiles below the source's max zoom drop lines where they crowd
+    // Tiles below the source's max zoom may drop lines where they crowd
     complete: () => {
       const max = map.getSource('routes')?.maxzoom;
-      return max != null && map.getZoom() >= max;
+      return max != null && map.getZoom() >= Math.min(whole ?? max, max);
     },
     cap: el.querySelector('.map-cap'),
     text: { more: 'root.more', clickOpen: 'root.click_open', clickList: 'root.click_list' },

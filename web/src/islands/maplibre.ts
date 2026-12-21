@@ -28,12 +28,24 @@ export function maplibre(): Promise<MapLibre> {
 }
 
 let withPmtiles: Promise<MapLibre> | undefined;
+let pmtilesLib: any;
+let protocol: any;
 /** MapLibre with the `pmtiles://` protocol added. */
 export function maplibreWithPmtiles(): Promise<MapLibre> {
   withPmtiles ??= (async () => {
     const [L, pmtiles] = await Promise.all([maplibre(), import(PMTILES)]);
-    L.addProtocol('pmtiles', new pmtiles.Protocol().tile);
+    pmtilesLib = pmtiles;
+    protocol = new pmtiles.Protocol();
+    L.addProtocol('pmtiles', protocol.tile);
     return L;
   })();
   return withPmtiles;
+}
+
+/** The metadata of the archive a `pmtiles://${url}` source reads, from the
+ * protocol's own copy so it is fetched once. */
+export async function pmtilesMetadata(url: string): Promise<unknown> {
+  await maplibreWithPmtiles();
+  if (!protocol.get(url)) protocol.add(new pmtilesLib.PMTiles(url));
+  return protocol.get(url).getMetadata();
 }

@@ -213,7 +213,7 @@ whose bytes changed. It pings IndexNow with the pages whose date moved and
 pushes a Gatus heartbeat once 95% of sites' data was made in the last day,
 not counting feeds known to be unusable. `routes_tiles` draws every site's
 lines once per piece, each piece tagged with every feed on it (`k`, a number
-in the tag table), pipes them through tippecanoe (z0-z10) and uploads the
+in the tag table), pipes them through tippecanoe (z0-z14) and uploads the
 tiles and tag table under `_data/v<DATA_SCHEMA>/globe/`, named by their
 content and immutable, then points `_data/v<DATA_SCHEMA>/globe.json` at them;
 the pair before is kept, older ones deleted. The

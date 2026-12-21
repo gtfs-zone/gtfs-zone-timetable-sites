@@ -1,6 +1,6 @@
 """The root globe's tiles: every built site's route lines, each piece drawn
 once and tagged with every feed on it (`data/globe.py`), tiled by tippecanoe
-at z0-z10, with the tag table beside them.
+at z0-z14, with the tag table beside them.
 
 Both files are named by a hash of their content and uploaded immutable under
 `globe/`; `globe.json` names the current pair and is the only object that
@@ -37,7 +37,9 @@ GLOBE_DIR = "globe/"
 TIPPECANOE = (
     "tippecanoe",
     "--layer=routes",
-    "--maximum-zoom=10",
+    # Past the last zoom a map reclips that zoom's whole tile for every view
+    # tile it covers, which is slow when the tile holds a city's lines.
+    "--maximum-zoom=14",
     # The cap is on gzipped bytes; lines gzip about 1.7 to 1 here, so this
     # keeps every tile under 500 KB once the browser has unpacked it.
     "--maximum-tile-bytes=200000",
