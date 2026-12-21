@@ -1,3 +1,19 @@
+## v0.38.0 (2026-12-22)
+
+### Feat
+
+- **web**: filter and hover the globe by its tag table
+- **globe**: draw each piece of line once, tagged with every feed on it
+
+### Fix
+
+- **globe**: drop the shortest pieces first when a tile is too big, so long lines stay whole
+- **globe**: merge lines only within about 8 m so a nearby street is still drawn
+
+### Perf
+
+- **globe**: tile to z14 so zooming in past z10 no longer reclips a whole city tile per view tile
+
 ## v0.37.0 (2026-12-18)
 
 ### Feat
