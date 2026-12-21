@@ -44,7 +44,9 @@ TIPPECANOE = (
     # Neighbouring pieces with one tag become one feature.
     "--coalesce",
     "--reorder",
-    "--drop-densest-as-needed",
+    # Shortest pieces first: dropping by density takes pieces out of long
+    # lines across the whole zoom level and leaves them dashed.
+    "--drop-smallest-as-needed",
     "--extend-zooms-if-still-dropping",
     "--include=k",
     "--include=c",
