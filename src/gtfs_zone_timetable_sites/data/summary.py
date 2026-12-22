@@ -48,7 +48,8 @@ class GroupFacts(NamedTuple):
 
 def group_paths(feed: Feed, facts: GroupFacts) -> tuple[list[tuple[Point, ...]], bool]:
     """The group's distinct shapes as (lat, lon), or the stop sequences of its
-    trips without one, and whether any came from shapes.txt."""
+    trips without one, and whether any came from shapes.txt and goes beyond
+    its stops."""
     paths = [feed.shapes[shape_id] for shape_id in facts.shapes]
     sequences: dict[tuple[str, ...], None] = {}
     for trip_id in facts.group.trip_ids:
@@ -65,7 +66,8 @@ def group_paths(feed: Feed, facts: GroupFacts) -> tuple[list[tuple[Point, ...]],
         )
         if path:
             paths.append(path)
-    return [p for p in paths if p], bool(facts.shapes)
+    shaped = any(shape_id not in feed.stop_shapes for shape_id in facts.shapes)
+    return [p for p in paths if p], shaped
 
 
 def lines_kind(feed: Feed, facts: list[GroupFacts]) -> str:

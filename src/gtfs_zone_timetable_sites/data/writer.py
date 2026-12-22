@@ -7,6 +7,7 @@ I/O beyond reading the zip and `localities`."""
 
 import gzip
 import hashlib
+from dataclasses import replace
 from typing import NamedTuple
 
 from gtfs_zone_feed_fetch.facts import zip_digest
@@ -16,7 +17,7 @@ from gtfs_zone_feed_fetch.places import Located
 from gtfs_zone_timetable_sites.colors import route_color
 from gtfs_zone_timetable_sites.config import RouteFilter, Site
 from gtfs_zone_timetable_sites.data.fares import feed_fares, group_fares, uses_zones
-from gtfs_zone_timetable_sites.data.lines import feed_lines, polyline, shape_points
+from gtfs_zone_timetable_sites.data.lines import ShapeReader, feed_lines, polyline
 from gtfs_zone_timetable_sites.data.routes import (
     EmptyFeed,
     RouteGroup,
@@ -59,11 +60,16 @@ REQUIRED = {"id", "pattern", "profile", "start", "service", "direction"}
 
 
 def whole_feed(source: ZipSource, site: Site) -> Feed:
-    """Every trip of the routes the site's filter accepts, shapes thinned."""
-    return read_feed(
+    """Every trip of the routes the site's filter accepts, shapes read by
+    `ShapeReader`."""
+    shapes = ShapeReader()
+    feed = read_feed(
         source,
         keep_route=lambda r: site.routes.accepts(r.route_id, r.route_type),
-        thin_shapes=shape_points,
+        shape_filter=shapes.start,
+    )
+    return replace(
+        feed, stop_shapes=frozenset(shapes.stop_shapes), spikes=shapes.spikes
     )
 
 
@@ -511,6 +517,10 @@ def site_output(
     content = feed_facts(source, feed, site.routes != RouteFilter(), stations, digest)
     if feed.fares.error:
         content["faresError"] = feed.fares.error
+    if feed.spikes:
+        content["spikes"] = feed.spikes
+    if feed.stop_shapes:
+        content["stopShapes"] = len(feed.stop_shapes)
     return SiteOutput(
         data_files(feed, site, digest[1], stations),
         site_lines(feed, site),

@@ -31,6 +31,8 @@ from gtfs_zone_feed_fetch.reader import (
 type Point = tuple[float, float]
 # Which of a path's points to keep.
 type PathFilter = Callable[[Sequence[Point]], Sequence[bool]]
+# Which of a shape's points to keep, given its shape_id.
+type ShapeFilter = Callable[[str, Sequence[Point]], Sequence[bool]]
 
 log = logging.getLogger(__name__)
 
@@ -305,6 +307,10 @@ class Feed:
     # by date.
     route_services: dict[str, frozenset[str]] = field(default_factory=dict)
     trip_count: int = 0
+    # Shapes that only join their trips' stops, and the spike vertices
+    # dropped from shapes, when read for site data.
+    stop_shapes: frozenset[str] = frozenset()
+    spikes: int = 0
 
     def timezone(self, route: Route) -> str:
         agency = self.agencies.get(route.agency_id)
@@ -551,7 +557,7 @@ def read_stop_times(
 
 
 def read_shapes(
-    archive: Archive, shape_ids: set[str], thin: PathFilter | None = None
+    archive: Archive, shape_ids: set[str], thin: ShapeFilter | None = None
 ) -> dict[str, tuple[Point, ...]]:
     """shape_id -> (lat, lon) points in sequence order, each run of a shape's
     rows passed through `thin` as it ends, and again once all are read when
@@ -562,15 +568,17 @@ def read_shapes(
     sequences: dict[str, array[int]] = {}
     split: dict[str, list[tuple[int, float, float]]] = {}
 
-    def thinned(rows: list[tuple[int, float, float]]) -> list[tuple[int, float, float]]:
+    def thinned(
+        shape_id: str, rows: list[tuple[int, float, float]]
+    ) -> list[tuple[int, float, float]]:
         rows.sort()
         if thin is None:
             return rows
-        keep = thin([(lat, lon) for _, lat, lon in rows])
+        keep = thin(shape_id, [(lat, lon) for _, lat, lon in rows])
         return [row for row, kept in zip(rows, keep, strict=True) if kept]
 
     def end_run(shape_id: str, run: list[tuple[int, float, float]]) -> None:
-        rows = thinned(run)
+        rows = thinned(shape_id, run)
         if shape_id in split:
             split[shape_id] += rows
         elif shape_id in shapes:
@@ -603,7 +611,7 @@ def read_shapes(
         end_run(current, run)
     sequences.clear()
     for shape_id, rows in split.items():
-        shapes[shape_id] = tuple((lat, lon) for _, lat, lon in thinned(rows))
+        shapes[shape_id] = tuple((lat, lon) for _, lat, lon in thinned(shape_id, rows))
     return shapes
 
 
@@ -1004,6 +1012,7 @@ def read_feed(
     keep_route: Callable[[Route], bool] | None = None,
     keep_services: Callable[[Feed], Collection[str]] | None = None,
     thin_shapes: PathFilter | None = None,
+    shape_filter: Callable[[Feed], ShapeFilter] | None = None,
 ) -> Feed:
     """Parse a GTFS zip, keeping only routes accepted by `keep_route`.
 
@@ -1011,7 +1020,9 @@ def read_feed(
     service_ids, then, from the feed without trips (calendars of every
     service), `keep_services` names the services whose trips, stop_times,
     frequencies and shapes are read. `thin_shapes` drops shape points as
-    they are read."""
+    they are read; `shape_filter`, given the feed with its trips and
+    stop_times but no shapes, returns a filter that does so with the
+    shape_id."""
     with open_zip(source) as raw:
         archive = Archive(raw)
         if missing := archive.missing():
@@ -1055,10 +1066,20 @@ def read_feed(
         if keep_services is not None:
             trips = read_trips(archive, set(routes), set(keep_services(feed)))
         shape_ids = {t.shape_id for t in trips.values()} - {""}
+        feed = replace(
+            feed, trips=trips, stop_times=read_stop_times(archive, set(trips))
+        )
+        thin: ShapeFilter | None = None
+        if shape_filter is not None:
+            thin = shape_filter(feed)
+        elif thin_shapes is not None:
+            path_filter = thin_shapes
+
+            def thin(_: str, path: Sequence[Point]) -> Sequence[bool]:
+                return path_filter(path)
+
         return replace(
             feed,
-            trips=trips,
-            stop_times=read_stop_times(archive, set(trips)),
-            shapes=read_shapes(archive, shape_ids, thin_shapes),
+            shapes=read_shapes(archive, shape_ids, thin),
             frequencies=read_frequencies(archive, set(trips)),
         )

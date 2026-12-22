@@ -9,7 +9,7 @@ from gtfs_zone_timetable_sites.pipeline.bucket import (
 
 SETTINGS = BucketSettings(
     endpoint="http://garage:3900",
-    bucket="sites.gtfs.zone",
+    bucket="globe.gtfs.zone",
     access_key="key",
     secret_key="secret",
     region="garage",
@@ -38,8 +38,19 @@ def test_put_sets_content_type_and_cache_control():
     assert attributes["Cache-Control"] == "public, max-age=600"
 
 
+def test_put_file_sets_a_given_cache_control(tmp_path):
+    store = MemoryStore()
+    path = tmp_path / "routes.pmtiles"
+    path.write_bytes(b"PMTiles")
+    immutable = "public, max-age=31536000, immutable"
+    Bucket(SETTINGS, store=store).put_file("t/routes.ab12.pmtiles", path, immutable)
+    attributes = obstore.get(store, "t/routes.ab12.pmtiles").attributes
+    assert attributes["Content-Type"] == "application/vnd.pmtiles"
+    assert attributes["Cache-Control"] == immutable
+
+
 def test_s3_store_builds_from_settings():
-    assert Bucket(SETTINGS).name == "sites.gtfs.zone"
+    assert Bucket(SETTINGS).name == "globe.gtfs.zone"
 
 
 def test_localities_read_with_the_zips_keys(monkeypatch):

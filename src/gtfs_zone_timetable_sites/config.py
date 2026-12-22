@@ -1,5 +1,6 @@
 """Pydantic models for sites.yaml: defaults plus per-site overrides."""
 
+import os
 from typing import Annotated, Any, Literal, Self
 
 import yaml
@@ -13,8 +14,8 @@ TimeFormat = Literal["12h", "24h"]
 
 DATA_URL = "https://data.gtfs.zone"
 BASE_URL = "https://globe.gtfs.zone"
-# The site data bucket's public origin, not the site.
-BUCKET_URL = "https://sites.gtfs.zone"
+# The site data bucket's public origin, for links in run metadata.
+BUCKET_URL = os.environ.get("SITES_BUCKET_URL", BASE_URL)
 FEEDS_URL = f"{DATA_URL}/feeds.json"
 # Every catalog row, and each row's last endpoint check.
 SOURCES_URL = f"{DATA_URL}/sources.json"

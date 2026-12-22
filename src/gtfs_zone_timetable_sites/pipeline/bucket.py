@@ -1,4 +1,4 @@
-"""The sites.gtfs.zone bucket over the S3 API."""
+"""The site data bucket over the S3 API."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from gtfs_zone_feed_fetch.localities import Localities
     from obstore.store import ObjectStore
 
-# Pages refresh daily, so browsers and proxies may keep them only briefly.
+# Data refreshes daily, so browsers may keep it only briefly.
 CACHE_CONTROL = "public, max-age=600"
 # Objects named by their content never change.
 IMMUTABLE = "public, max-age=31536000, immutable"
@@ -45,7 +45,7 @@ class BucketSettings:
     def from_env(cls) -> BucketSettings:
         return cls(
             endpoint=os.environ["S3_ENDPOINT"],
-            bucket=os.environ.get("S3_BUCKET", "sites.gtfs.zone"),
+            bucket=os.environ.get("S3_BUCKET", "globe.gtfs.zone"),
             access_key=os.environ["S3_ACCESS_KEY"],
             secret_key=os.environ["S3_SECRET_KEY"],
             region=os.environ.get("S3_REGION", "garage"),
