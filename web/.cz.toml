@@ -15,4 +15,6 @@ annotated_tag = true
 bump_message = "chore(release): bump web version $current_version -> $new_version"
 pre_bump_hooks = [
     "bash -c 'branch=$(git branch --show-current); [ \"$branch\" = \"main\" ] || { echo \"Error: cz bump must be run on main (currently on \\\"$branch\\\")\"; exit 1; }'",
+    # Before the commit hook, whose `uv run` would rewrite a stale lock and fail it.
+    "uv lock --project pipeline",
 ]
