@@ -1,6 +1,6 @@
 [project]
 name = "gtfs-zone-timetable-sites-pages"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.13"
 description = "The UI step of globe.gtfs.zone: a Dagster code location rendering its pages from published site data"
 license = "AGPL-3.0-or-later"
