@@ -229,7 +229,7 @@ describe('PageCache on a site page', () => {
 
 describe('health', () => {
   it('is up with root.json and down without it or on an error', async () => {
-    const doc = { value: {}, etag: '"r"' };
+    const doc = { value: {}, etag: '"r"', hash: '' };
     expect((await health({ read: async () => doc })).status).toBe(200);
     expect((await health({ read: async () => undefined })).status).toBe(503);
     expect((await health({ read: async () => { throw new Error('x'); } })).status).toBe(503);

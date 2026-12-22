@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
-# The page server (web/). Build from the repo root:
+# The UI code location (web/): Dagster (pipeline/) over the render step's
+# runner (render/) and the frontend build, rendering pages in process with
+# Node. Build from the repo root:
 #   docker build -f web/Dockerfile .
-FROM node:24-slim AS builder
+FROM node:24-bookworm-slim AS web
 
 WORKDIR /app
 
@@ -18,21 +20,44 @@ RUN pnpm --filter gtfs-zone-timetable-sites-web run build
 
 # ---
 
-FROM node:24-slim
+FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS pipeline
+
+# The venv's scripts name their interpreter by path: built where it runs.
+WORKDIR /app/web/pipeline
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
+COPY web/pipeline/pyproject.toml web/pipeline/uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
+
+COPY web/pipeline/src/ ./src/
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable
+
+# ---
+
+# Debian rather than alpine: Dagster's dependencies ship manylinux wheels only.
+FROM python:3.13-slim-bookworm
 
 WORKDIR /app
 
-COPY --from=builder /app/web/dist ./dist
+RUN groupadd -r pages && useradd -r -g pages pages
 
-# PAGE_CACHE_DIR's usual place: the server runs as node and writes its pages there.
-RUN mkdir /app/page-cache && chown node:node /app/page-cache
+COPY --from=web /usr/local/bin/node /usr/local/bin/node
+COPY --from=pipeline /app/web/pipeline/.venv /app/web/pipeline/.venv
+COPY --from=web /app/web/dist /app/web/dist
+COPY --from=web /app/web/render /app/web/render
 
-ENV NODE_ENV=production \
-    HOST=0.0.0.0 \
-    PORT=4321
+ENV PATH="/app/web/pipeline/.venv/bin:$PATH" \
+    DAGSTER_HOME=/app/dagster_home \
+    PAGES_WEB_DIR=/app/web \
+    NODE_ENV=production
 
-USER node
+# DAGSTER_HOME must exist and be writable by the runtime user.
+RUN mkdir -p /app/dagster_home && chown pages:pages /app/dagster_home
 
-EXPOSE 4321
+USER pages
 
-CMD ["node", "dist/server/entry.mjs"]
+CMD ["dagster", "api", "grpc", "-h", "0.0.0.0", "-p", "4000", "-m", "gtfs_zone_timetable_sites_pages.definitions"]

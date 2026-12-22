@@ -12,6 +12,8 @@ export interface DataDoc {
   /** Parsed JSON, shared by every reader of the path: never mutate it. */
   value: unknown;
   etag: string;
+  /** sha256 of the body, hex: what a site's index.json lists for the file. */
+  hash: string;
 }
 
 export interface DataReader {
@@ -49,16 +51,17 @@ export interface HttpReaderOptions {
   /** Bound on the cached documents' response bytes. */
   maxBytes?: number;
   now?: () => number;
+  userAgent?: string;
 }
 
 export function httpReader(options: HttpReaderOptions): DataReader {
-  const { base, maxAge = 60_000, maxBytes = 256 << 20, now = Date.now } = options;
+  const { base, maxAge = 60_000, maxBytes = 256 << 20, now = Date.now, userAgent = USER_AGENT } = options;
   const fetchFn = options.fetch ?? globalThis.fetch;
   const cache = new Lru<Entry>(maxBytes);
   const pending = new Map<string, Promise<DataDoc | undefined>>();
 
   async function refresh(path: string, entry: Entry | undefined): Promise<DataDoc | undefined> {
-    const headers: Record<string, string> = { 'User-Agent': USER_AGENT };
+    const headers: Record<string, string> = { 'User-Agent': userAgent };
     if (entry?.doc) headers['If-None-Match'] = entry.doc.etag;
     let response: Response;
     try {
@@ -81,7 +84,8 @@ export function httpReader(options: HttpReaderOptions): DataReader {
       throw new Error(`${path}: HTTP ${response.status}`);
     }
     const body = await response.text();
-    const doc = { value: JSON.parse(body), etag: response.headers.get('ETag') ?? hashTag(body) };
+    const hash = sha256(body);
+    const doc = { value: JSON.parse(body), etag: response.headers.get('ETag') ?? hashTag(hash), hash };
     // A site's index.json goes up after its other files and its hash covers them:
     // once it changes, the site's cached files are asked for again, so a page
     // cached against index.json alone never pairs a new index with old files.
@@ -116,8 +120,12 @@ export function httpReader(options: HttpReaderOptions): DataReader {
   };
 }
 
-function hashTag(body: string): string {
-  return `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`;
+export function sha256(body: string | Uint8Array): string {
+  return createHash('sha256').update(body).digest('hex');
+}
+
+function hashTag(hash: string): string {
+  return `"${Buffer.from(hash, 'hex').toString('base64url').slice(0, 22)}"`;
 }
 
 export interface DiskReaderOptions {
@@ -141,7 +149,8 @@ export function diskReader(dir: string, options: DiskReaderOptions = {}): DataRe
       const etag = `"${Math.trunc(info.mtimeMs).toString(36)}-${info.size.toString(36)}"`;
       const cached = cache.get(path);
       if (cached?.etag === etag) return cached;
-      const doc = { value: JSON.parse(await readFile(file, 'utf8')), etag };
+      const body = await readFile(file);
+      const doc = { value: JSON.parse(body.toString('utf8')), etag, hash: sha256(body) };
       cache.set(path, doc, info.size);
       return doc;
     },

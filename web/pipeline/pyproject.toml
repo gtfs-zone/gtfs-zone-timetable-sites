@@ -1,0 +1,45 @@
+[project]
+name = "gtfs-zone-timetable-sites-pages"
+version = "0.3.0"
+requires-python = ">=3.13"
+description = "The UI step of globe.gtfs.zone: a Dagster code location rendering its pages from published site data"
+license = "AGPL-3.0-or-later"
+# dagster pinned to feed-catalog's: this is a code location in its instance.
+dependencies = [
+    "dagster==1.13.24",
+    "dagster-postgres==0.29.24",
+    "obstore>=0.12",
+]
+
+[dependency-groups]
+dev = [
+    "dagster-webserver==1.13.24",
+    "deptry>=0.25.1",
+    "pytest>=8.0",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gtfs_zone_timetable_sites_pages"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "TC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+
+[tool.deptry]
+per_rule_ignores.DEP002 = [
+    "dagster-postgres",  # run storage, named in the infra dagster.yaml
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

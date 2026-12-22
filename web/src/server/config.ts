@@ -2,6 +2,7 @@
 import { join } from 'node:path';
 
 import { DATA_SCHEMA } from '../../../schema/site-data';
+import { INDEXNOW_KEY } from '../sitemap';
 import { type DataReader, diskReader, httpReader } from './reader';
 
 /** Where this schema's data sits under the bucket root and the server's root. */
@@ -23,9 +24,6 @@ export interface ServerConfig {
   indexnowKey: string;
 }
 
-// The pipeline pings IndexNow with the same key (pipeline/indexnow.py): keep
-// the default and INDEXNOW_KEY the same on both.
-const INDEXNOW_KEY = '23c63a4f9e2ddd584a4e284b82473960';
 
 function number(value: string | undefined, fallback: number): number {
   const parsed = Number(value);

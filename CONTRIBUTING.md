@@ -96,8 +96,9 @@ Release cadence:
 - Release when a change is ready. Site data does not depend on the build date
   or version, so a release uploads only the data files whose bytes it changes
   (and tries failed feeds again).
-- Preview page changes locally first with the page server in `web/` over a
-  few feeds' data (see [README.md](README.md)).
+- Preview page changes locally first with `pnpm --filter
+  gtfs-zone-timetable-sites-web preview:pages <slug>...`, which renders a few
+  feeds from live data and serves them (see [README.md](README.md)).
 
 When you're ready to release, run on `main`:
 

@@ -8,7 +8,7 @@ import { DATA_SCHEMA } from '../../schema/site-data';
 import { dataUrl, rootData, siteData, siteFiles, siteSlugs } from '../src/data';
 import { DATA_PREFIX, serverConfig, setDataReader } from '../src/server/config';
 import { Lru } from '../src/server/lru';
-import { checkPath, diskReader, httpReader, trackReads } from '../src/server/reader';
+import { checkPath, diskReader, httpReader, sha256, trackReads } from '../src/server/reader';
 
 const BASE = 'https://bucket.test/_data/v1/';
 
@@ -69,7 +69,7 @@ describe('httpReader', () => {
     const bucket = fakeBucket({ 'root.json': { body: '{"a":1}', etag: '"e1"' } });
     let now = 0;
     const reader = httpReader({ base: BASE, fetch: bucket.fetch, maxAge: 1000, now: () => now });
-    expect(await reader.read('root.json')).toEqual({ value: { a: 1 }, etag: '"e1"' });
+    expect(await reader.read('root.json')).toEqual({ value: { a: 1 }, etag: '"e1"', hash: sha256('{"a":1}') });
     now = 500;
     await reader.read('root.json');
     expect(bucket.requests).toHaveLength(1);
@@ -79,7 +79,7 @@ describe('httpReader', () => {
     expect(doc?.value).toEqual({ a: 1 });
     bucket.docs['root.json'] = { body: '{"a":2}', etag: '"e2"' };
     now = 3000;
-    expect(await reader.read('root.json')).toEqual({ value: { a: 2 }, etag: '"e2"' });
+    expect(await reader.read('root.json')).toEqual({ value: { a: 2 }, etag: '"e2"', hash: sha256('{"a":2}') });
   });
 
   it('caches a missing document as undefined', async () => {

@@ -1,6 +1,7 @@
 ---
 import FaresPage from '../../../../components/FaresPage.astro';
 import { faresPages, siteFaresPages } from '../../../../views/fares-paths';
+import { aliasOrNotFound } from '../../../../views/redirect';
 
 export async function getStaticPaths() {
   return (await faresPages())
@@ -10,6 +11,6 @@ export async function getStaticPaths() {
 
 const prefix = `${Astro.params.lang}/`;
 const props = (await siteFaresPages(Astro.params.slug!)).find(({ set }) => set.prefix && set.prefix === prefix);
-if (!props) return new Response(null, { status: 404 });
+if (!props) return aliasOrNotFound(Astro.url.pathname);
 ---
 <FaresPage {...props} />
