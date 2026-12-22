@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { DATA_PREFIX } from '../server/config';
 import { type DataReader, diskReader, httpReader } from '../server/reader';
+import { INDEXNOW_KEY } from '../sitemap';
 import { hostFetch } from './host-fetch';
 
 export const RENDER_USER_AGENT =
@@ -18,6 +19,8 @@ export interface RenderConfig {
   dataCacheBytes: number;
   /** Where pages send the browser for data: "/" for the pages' own origin. */
   publicDataBase: string;
+  /** Written at /<key>.txt for IndexNow. */
+  indexnowKey: string;
 }
 
 function number(value: string | undefined, fallback: number): number {
@@ -32,6 +35,7 @@ export function renderConfig(env: NodeJS.ProcessEnv = process.env): RenderConfig
     dataDir: env.DATA_DIR ?? join(process.cwd(), '.data'),
     dataCacheBytes: number(env.DATA_CACHE_MB, 64) * 2 ** 20,
     publicDataBase: env.DATA_PUBLIC_BASE || '/',
+    indexnowKey: env.INDEXNOW_KEY || INDEXNOW_KEY,
   };
 }
 

@@ -68,6 +68,7 @@ manifest.
 | `DATA_DIR` | `web/.data` | site data on disk, without `DATA_ORIGIN` |
 | `DATA_PUBLIC_BASE` | `/` | where pages send the browser for data (an origin or path ending in `/`) |
 | `DATA_CACHE_MB` | `64` | bound on the data documents each render thread keeps (their response bytes) |
+| `INDEXNOW_KEY` | the pipeline's default | the IndexNow key written at `/<key>.txt`; set it the same as the pipeline's |
 | `PAGES_WORKERS` | `4` | render threads |
 | `PAGES_WORKER_HEAP_MB` | `1024` | heap cap per render thread |
 | `PAGES_PAGE_TIMEOUT` | `300` | seconds a page may take |
@@ -242,7 +243,7 @@ S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... uv run dagster dev -m gtfs_z
 
 Environment: `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`
 (default `sites.gtfs.zone`, the bucket's name), `S3_REGION` (default `garage`), `GATUS_URL`,
-`GATUS_TOKEN`, `INDEXNOW_KEY` (as the page server's), `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
+`GATUS_TOKEN`, `INDEXNOW_KEY` (as the UI step's), `TIMETABLE_SITES_CONFIG` (default `sites.yaml`), `TIMETABLE_SITES_WORKERS`
 (default 4), `TIMETABLE_SITES_WORKER_MEMORY` (address space per worker in bytes,
 default 2500000000), `TIMETABLE_SITES_WORKER_TIMEOUT` (seconds per site, in the
 shared workers or alone, before its worker is killed and the site fails as `timeout`,

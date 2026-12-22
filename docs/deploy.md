@@ -57,7 +57,8 @@ the data code location (`DAGSTER_HOME`, `DATABASE_URL`, the mounted
   endpoint `http://garage:3902` with `DATA_HOST=globe.gtfs.zone`.
 - Optional: `DATA_PUBLIC_BASE` (default `/`, the pages' own origin),
   `PAGES_PREFIX`, `PAGES_WORKERS`, `PAGES_WORKER_HEAP_MB`,
-  `PAGES_PAGE_TIMEOUT`, `DATA_CACHE_MB` (README.md).
+  `PAGES_PAGE_TIMEOUT`, `DATA_CACHE_MB`, and `INDEXNOW_KEY` when the data code
+  location sets one (README.md).
 
 The bucket's website config: index document `index.html`, error document
 `error.html`. The secret `INFRA_DEPLOY_KEY` is the same write deploy key on

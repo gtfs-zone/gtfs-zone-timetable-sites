@@ -8,15 +8,17 @@ import type { PageEntry, RedirectsData } from '../../../schema/site-data';
 import { setPublicDataBase } from '../data';
 import { setDataReader } from '../server/config';
 import type { DataReader } from '../server/reader';
-import { INDEXNOW_KEY, ROBOTS_TXT, sitemapFiles } from '../sitemap';
 import { renderConfig, renderReader } from './config';
+import { siteFiles } from './files';
 import { trackInputs } from './inputs';
-import { currentInputs, foldInputs, indexReader, type Manifest, type PageJob, pageJobs, plan, urlPath } from './plan';
+import { currentInputs, foldInputs, indexReader, type Manifest, type PageJob, pageJobs, plan } from './plan';
 
+export { absentPaths } from './files';
 export { EMPTY_MANIFEST, type Manifest, type ManifestPage, type PageJob, type Plan } from './plan';
 
 const app = createApp({ streaming: false });
 let reader: DataReader | undefined;
+let indexnowKey = '';
 
 /** Reads data as the environment says (render/config.ts); call once per thread before rendering. */
 export function setup(env: NodeJS.ProcessEnv = process.env): void {
@@ -24,6 +26,7 @@ export function setup(env: NodeJS.ProcessEnv = process.env): void {
   reader = renderReader(config);
   setDataReader(reader);
   setPublicDataBase(config.publicDataBase);
+  indexnowKey = config.indexnowKey;
 }
 
 function current(): DataReader {
@@ -78,15 +81,7 @@ export async function planRun(manifest: Manifest, build: string, today: Date, on
   return { ...result, remove: only ? [] : result.remove, pages: jobs.length };
 }
 
-/**
- * The sitemaps of `today`, robots.txt and the IndexNow key file, by key.
- * A page whose path is in `absent` (pages.json lists it, but it did not
- * render) is left out of the sitemaps, with its other languages.
- */
+/** The sitemaps of `today`, robots.txt and the IndexNow key file, by key (files.ts). */
 export async function otherFiles(today: Date, absent: Set<string>): Promise<Map<string, string>> {
-  const pages = (await pagesJson()).filter((page) => !page.paths.some(([, path]) => absent.has(urlPath(path))));
-  const files = new Map<string, string>([...sitemapFiles(pages, today)]);
-  files.set('robots.txt', ROBOTS_TXT);
-  files.set(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
-  return files;
+  return siteFiles(await pagesJson(), today, absent, indexnowKey);
 }

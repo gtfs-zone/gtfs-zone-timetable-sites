@@ -47,6 +47,7 @@ interface Entry {
     today: Date,
     only?: Set<string>,
   ): Promise<{ render: PageJob[]; keep: Manifest['pages']; remove: string[]; pages: number }>;
+  absentPaths(pages: Manifest['pages'], tried: Iterable<string>): Set<string>;
   otherFiles(today: Date, absent: Set<string>): Promise<Map<string, string>>;
 }
 
@@ -180,7 +181,7 @@ async function main(): Promise<void> {
     onOutcome,
   });
 
-  const absent = new Set(Object.entries(pages).filter(([, page]) => page.status !== 200).map(([path]) => path));
+  const absent = entry.absentPaths(pages, byPath.keys());
   const files: Manifest['files'] = {};
   const others = new Map<string, string | Uint8Array>([...(await entry.otherFiles(today, absent))]);
   for (const [key, body] of await publicFiles(join(dist, 'client'))) others.set(key, body);
