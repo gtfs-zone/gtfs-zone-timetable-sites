@@ -3,14 +3,14 @@
 // feeds on it, filtered to the catalog search's results. Lines from stop
 // positions and of expired routes (last service date before today in the
 // browser) show only when their toggle is on. The tiles and their tag table
-// are named in globe.json (data-index) unless the page names them (data-tiles,
-// data-tags); until the tag table is loaded, lines are filtered by their own
-// latest dates and the search waits. Hover, clicks and the view are the
-// shared lines map's (lines-map.ts).
+// are found by globe-files.ts; until the tag table is loaded, lines are
+// filtered by their own latest dates and the search waits. Hover, clicks and
+// the view are the shared lines map's (lines-map.ts).
 
 import { onTheme, styleUrl } from './basemap';
 import { type Catalog, feedHref, loadCatalog, SHAPE_LINES } from './catalog';
 import { type Matches, matches, settleGlobe, spot, view } from './feed-filters';
+import { globeFiles } from './globe-files';
 import {
   feedsMatch,
   feedsOn,
@@ -25,7 +25,7 @@ import { linesMap } from './lines-map';
 import { maplibreWithPmtiles, pmtilesMetadata } from './maplibre';
 import { whenNear } from './text';
 import { type Box, overlaps } from './view-box';
-import type { GlobeData, GlobeTagsDoc } from '../../../schema/site-data';
+import type { GlobeTagsDoc } from '../../../schema/site-data';
 
 function todayNumber(): number {
   const d = new Date();
@@ -34,23 +34,6 @@ function todayNumber(): number {
 
 const foundSlugs = (found: Matches): Set<string> | null =>
   found ? new Set(found.found.map((i) => found.catalog.feeds[i].feedId).filter(Boolean)) : null;
-
-interface GlobeFiles {
-  tiles: string;
-  tags: string;
-}
-
-// The tiles and tag table the page names, else globe.json's
-async function globeFiles(el: HTMLElement): Promise<GlobeFiles> {
-  const { tiles, tags, index } = el.dataset;
-  if (tiles && tags) return { tiles: new URL(tiles, location.href).href, tags: new URL(tags, location.href).href };
-  const src = new URL(index!, location.href);
-  const response = await fetch(src);
-  if (!response.ok) throw new Error(`${src}: HTTP ${response.status}`);
-  const doc = (await response.json()) as GlobeData;
-  if (doc.schema !== 1 || doc.kind !== 'globe') throw new Error(`${src}: schema ${doc.schema} ${doc.kind}`);
-  return { tiles: new URL(doc.tiles, src).href, tags: new URL(doc.tags, src).href };
-}
 
 async function fetchTags(src: string): Promise<GlobeTags> {
   const response = await fetch(src);
@@ -80,7 +63,7 @@ function fitZoom(map: { getContainer(): HTMLElement; getVerticalFieldOfView(): n
 }
 
 async function initGlobe(el: HTMLElement): Promise<void> {
-  const [L, files] = await Promise.all([maplibreWithPmtiles(), globeFiles(el)]);
+  const [L, files] = await Promise.all([maplibreWithPmtiles(), globeFiles(el.dataset, location.href)]);
   const root = el.dataset.root ?? '';
   const map = new L.Map({
     container: el.querySelector('.area-map'),
