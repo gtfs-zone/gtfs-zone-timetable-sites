@@ -107,6 +107,16 @@ def test_new_data_schema_rereads_the_zip_and_uploads_only_changed_bytes(
     assert again["entry"]["key"]["schema"] == 2
 
 
+def test_a_key_of_another_data_revision_rebuilds_the_site_once():
+    store = FakeStore()
+    zips = FakeZips({"gtfs/abc.zip": fixture_zip("blocks")})
+    entry = publish(store, zips)["entry"]
+    unrevised = {k: v for k, v in entry["key"].items() if k != "revision"}
+    rebuilt = publish(store, zips, previous=entry | {"key": unrevised})
+    assert rebuilt["parsed"] and rebuilt["entry"] == entry
+    assert not publish(store, zips, previous=rebuilt["entry"])["parsed"]
+
+
 def test_route_filter_change_deletes_dropped_routes():
     store = FakeStore()
     zips = FakeZips({"gtfs/abc.zip": fixture_zip("blocks")})

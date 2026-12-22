@@ -100,10 +100,16 @@ def data_prefix(slug: str) -> str:
     return data_path(f"{slug}/")
 
 
+# Raised when the same zip gives different site data in the same
+# DATA_SCHEMA, so every site is built again.
+DATA_REVISION = 1
+
+
 def skip_key(site: Site, sha256: str) -> dict:
     """What a site's data is a function of, besides its catalog view."""
     return {
         "schema": DATA_SCHEMA,
+        "revision": DATA_REVISION,
         "sha256": sha256,
         "routes": site.routes.model_dump(mode="json"),
     }
