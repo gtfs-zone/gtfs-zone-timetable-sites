@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
 import type { DataIndex, PageEntry } from '../../schema/site-data';
-import { partHash } from '../src/render/inputs';
+import { globeData, rootData } from '../src/data';
+import { partHash, trackInputs } from '../src/render/inputs';
 import {
   currentInputs,
   DOWN_INPUT,
@@ -14,6 +15,7 @@ import {
   plan,
   siteKey,
 } from '../src/render/plan';
+import { setDataReader } from '../src/server/config';
 import type { DataDoc, DataReader } from '../src/server/reader';
 
 const TODAY = new Date('2026-12-20T00:00:00Z');
@@ -151,5 +153,32 @@ describe('plan', () => {
     expect(render).toContain('/old-stub/');
     expect(render).toContain('/sources/');
     expect(result.remove).toEqual(['gone/index.html']);
+  });
+});
+
+describe('the globe pointer', () => {
+  const data = (globe: string) =>
+    reader({
+      'root.json': { schema: 1, kind: 'root', countries: [] },
+      'globe.json': { schema: 1, kind: 'globe', tiles: `globe/routes-${globe}.pmtiles`, tags: `globe/tags-${globe}.json` },
+    });
+
+  it('is an input of the pages naming its files, so a new one renders them again', async () => {
+    const inputs = new Map<string, string>();
+    setDataReader(data('a'));
+    const globe = await trackInputs(inputs, async () => {
+      await rootData();
+      return globeData();
+    });
+    setDataReader(undefined);
+    expect(globe?.tiles).toBe('globe/routes-a.pmtiles');
+    const page = { build: 'b1', status: 200, inputs: Object.fromEntries(inputs), html: 'h' };
+    const manifest: Manifest = { schema: 1, files: {}, pages: { '/': page, '/lang/fr/': page } };
+    const jobs = pageJobs([PAGES[0]], {}, TODAY).filter((job) => job.path in manifest.pages);
+
+    const same = await plan(jobs, manifest, 'b1', currentInputs(data('a')));
+    expect(same.render).toEqual([]);
+    const moved = await plan(jobs, manifest, 'b1', currentInputs(data('b')));
+    expect(moved.render.map((job) => job.path)).toEqual(['/', '/lang/fr/']);
   });
 });
