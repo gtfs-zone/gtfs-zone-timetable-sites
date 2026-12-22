@@ -6,6 +6,7 @@ from itertools import pairwise
 from conftest import make_zip
 
 from gtfs_zone_timetable_sites.config import Site
+from gtfs_zone_timetable_sites.data.globe import GlobeIndex, globe_lines
 from gtfs_zone_timetable_sites.data.lines import (
     along_stops,
     lines_kind,
@@ -189,3 +190,31 @@ def test_spikes_are_dropped_from_lines_and_route_files_and_counted():
         json.loads(body) for p, body in out.files.items() if p.startswith("routes/")
     )
     assert route["shapes"] == [polyline(feed.shapes["K"])]
+
+
+def test_globe_and_map_draw_no_spike_and_no_shape_that_joins_its_stops():
+    arc = curved(RIVER_VALLEY[::3], steps=10)
+    zipped = gtfs(
+        {
+            "BUS": ("r", 3, densified(ROAD)),
+            "K": ("k", 3, [*arc[:5], TYPO, *arc[5:12], SLIP, *arc[12:]]),
+        }
+    )
+    clean = gtfs({"BUS": ("r", 3, densified(ROAD)), "K": ("k", 3, arc)})
+    out = site_output(zipped, SITE)
+    assert out.files["map.json"] == site_output(clean, SITE).files["map.json"]
+
+    index = GlobeIndex()
+    rows = [
+        json.loads(row)
+        for row in globe_lines([("s", gzip.decompress(out.lines))], index)
+    ]
+    bus, shaped = [], []
+    for row in rows:
+        (bus if row["geometry"]["coordinates"][0][0] > -80 else shaped).append(row)
+    assert bus and all("zs" not in row["properties"] for row in bus)
+    assert shaped and all("zs" in row["properties"] for row in shaped)
+    assert all(
+        lon < -87.8 for row in shaped for lon, _ in row["geometry"]["coordinates"]
+    )
+    assert {s for _, s, _ in json.loads(index.data())["parts"]} == {0, 1}
