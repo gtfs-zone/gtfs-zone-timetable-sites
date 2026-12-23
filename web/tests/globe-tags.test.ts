@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { GlobeTagsDoc } from '../../schema/site-data';
-import { feedsMatch, feedsOn, propsFilter, readTags, shown, tagFilter, type Want } from '../src/islands/globe-tags';
+import { feedsOn, propsFilter, readTags, shown, tagFilter, type Want } from '../src/islands/globe-tags';
 
 const TODAY = 20261220;
 
@@ -25,10 +25,6 @@ const tags = readTags(DOC);
 const want = (w: Partial<Want>): Want => ({ feeds: null, noShapes: false, expired: false, today: TODAY, ...w });
 
 describe('readTags', () => {
-  it('lists each feed tags once', () => {
-    expect(tags.feedTags).toEqual([[0, 1, 3], [1, 2, 3], [2]]);
-  });
-
   it('refuses another schema', () => {
     expect(() => readTags({ ...DOC, kind: 'globe' as 'globe-tags' })).toThrow();
   });
@@ -56,24 +52,12 @@ describe('tagFilter', () => {
   });
 });
 
-describe('feedsOn and feedsMatch', () => {
+describe('feedsOn', () => {
   it('names the feeds whose parts show on a line', () => {
     const s = shown(tags, want({ expired: true }));
     expect(feedsOn(tags, s, 1)).toEqual(['a', 'b']);
     expect(feedsOn(tags, shown(tags, want({})), 1)).toEqual(['a']);
     expect(feedsOn(tags, s, 99)).toEqual([]);
-  });
-
-  it('matches the lines with a showing part of a feed', () => {
-    expect(feedsMatch(tags, shown(tags, want({})), ['b'])).toEqual(['match', ['get', 'k'], [3], true, false]);
-    expect(feedsMatch(tags, shown(tags, want({ expired: true })), ['b', 'c'])).toEqual([
-      'match',
-      ['get', 'k'],
-      [1, 2, 3],
-      true,
-      false,
-    ]);
-    expect(feedsMatch(tags, shown(tags, want({})), ['zz'])).toEqual(['==', 1, 0]);
   });
 });
 
