@@ -28,6 +28,8 @@ export interface RouteSection {
   /** RRGGBB background and text. */
   colors: [string, string];
   mode: Mode;
+  /** GTFS route_type. */
+  type: number;
   modeLabel: string;
   /** GTFS route_ids of the group. */
   ids: string[];
@@ -159,6 +161,7 @@ export function routeSection(
     title,
     colors: [color, routeTextColor(`#${color}`, route.textColor ?? undefined).slice(1).toUpperCase()],
     mode,
+    type: route.type,
     modeLabel: modeLabel(text, mode),
     ids: route.ids,
     intro,
