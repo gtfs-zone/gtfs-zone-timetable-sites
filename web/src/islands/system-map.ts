@@ -46,6 +46,7 @@ export async function initSystemMap(el: HTMLElement): Promise<void> {
     id: 'sys-lines',
     source: 'lines',
     color: ['get', 'color'],
+    sortKey: ['get', 'sort'],
     itemsOf: (p) =>
       String(p.rs)
         .split(',')

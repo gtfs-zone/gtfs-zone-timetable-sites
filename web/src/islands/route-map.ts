@@ -73,8 +73,9 @@ function circleImage(radius: number, fill: string, stroke: string) {
 }
 
 // Every stop is a small white dot; a numbered mark covers it where it does
-// not overlap a mark of lower rank, at every zoom
-function addRouteLayers(map: MapLibre, data: RouteData): void {
+// not overlap a mark of lower rank, at every zoom. drawLabels adds the
+// route's name between the lines and the stops, the GTFS editor's order
+function addRouteLayers(map: MapLibre, data: RouteData, drawLabels: () => void): void {
   const color = lineColor(data.color);
   const text = onColor(color, data.text);
   const isLine = ['==', ['get', 'kind'], 'line'];
@@ -100,6 +101,7 @@ function addRouteLayers(map: MapLibre, data: RouteData): void {
     layout: { ...layout, visibility: 'none' },
     paint: { 'line-color': color, 'line-width': SIZE.line * 2 },
   });
+  drawLabels();
   map.addLayer({
     id: 'stops',
     type: 'circle',
@@ -195,8 +197,7 @@ function pointerHandlers(map: MapLibre, card: Element, marks: Marks, title: stri
     },
     miss: () => marks.clear(),
   });
-  // The line widens while it or its label is hovered; the label takes the
-  // pointer over stops and vehicles under it
+  // The line widens while it or its label is hovered
   let onLabel = false;
   let onLine = false;
   const widen = () => {
@@ -447,8 +448,7 @@ function buildInsets(
     let vehicles: Drawer | null = null;
     const draw = () => {
       quietBasemap(map);
-      addRouteLayers(map, data);
-      drawLabels();
+      addRouteLayers(map, data, drawLabels);
       vehicles?.draw();
     };
     const mapCap = document.createElement('p');
@@ -534,8 +534,7 @@ export async function initRouteMap(card: Element, data: RouteMapData): Promise<v
   const rings: LngLat[][] = [];
   const draw = () => {
     quietBasemap(map);
-    addRouteLayers(map, data);
-    drawLabels();
+    addRouteLayers(map, data, drawLabels);
     if (rings.length) drawBoxes(map, rings);
     vehicles?.draw();
   };

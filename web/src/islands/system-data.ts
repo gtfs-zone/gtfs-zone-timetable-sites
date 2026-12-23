@@ -2,6 +2,7 @@
 // stop names in the page set's language, and the GeoJSON drawn from it.
 // Free of the DOM and MapLibre, so it is tested in node.
 
+import { routeSortKey } from 'gtfs-zone-web-common/gtfs/route-sort';
 import { decodePolyline } from 'gtfs-zone-web-common/util/polyline';
 import { DATA_SCHEMA, type MapData } from '../../../schema/site-data';
 
@@ -21,6 +22,8 @@ export interface SystemRoute {
   text: string | null;
   /** Mode the chips filter by. */
   mode: string;
+  /** GTFS route_type, for the paint order; none for a route the page did not pass. */
+  type?: number;
   /** GTFS route_ids, to match live vehicles. */
   ids: string[];
 }
@@ -40,7 +43,10 @@ export interface SystemMapConfig {
 /** map.json ready to draw: routes by map.json's indexes, lines and stops as [lon, lat]. */
 export interface SystemData {
   routes: SystemRoute[];
+  /** `r`: the routes on a line, the topmost first. */
   lines: { r: number[]; c: LngLat[] }[];
+  /** Each route's paint order, higher on top, by the GTFS editor's rule: its mode, then its number of lines. */
+  keys: number[];
   /** Stops served by two or more routes: [lon, lat, name, route indexes]. */
   stops: [number, number, string, number[]][];
 }
@@ -56,6 +62,11 @@ export function stopName(map: MapData, stopId: string, lang: string): string {
 const hex = (color: string | null): string | null =>
   color && /^[0-9a-f]{6}$/i.test(color) ? `#${color}` : color;
 
+/** Route indexes from the top of the map down; of two with the same key the later is on top. */
+export function topFirst(owners: number[], keys: number[]): number[] {
+  return [...owners].sort((a, b) => keys[b] - keys[a] || b - a);
+}
+
 /** Joins map.json with the page's routes; a route the page did not pass is named by its key. */
 export function systemData(map: MapData, routes: SystemRoute[], lang: string): SystemData {
   if (map.schema !== DATA_SCHEMA || map.kind !== 'map') {
@@ -64,14 +75,20 @@ export function systemData(map: MapData, routes: SystemRoute[], lang: string): S
   const byKey = new Map(
     routes.map((r) => [r.key, { ...r, color: hex(r.color), text: hex(r.text) }])
   );
+  const joined = map.routes.map(
+    (key) => byKey.get(key) ?? { key, badge: key, title: key, color: null, text: null, mode: '', ids: [] }
+  );
+  const lines = map.lines.flatMap(({ r, c }) => {
+    const points = decodePolyline(c);
+    return points?.length ? [{ r, c: points }] : [];
+  });
+  const count = joined.map(() => 0);
+  for (const line of lines) for (const i of line.r) count[i]++;
+  const keys = joined.map((r, i) => routeSortKey(r.type, count[i]));
   return {
-    routes: map.routes.map(
-      (key) => byKey.get(key) ?? { key, badge: key, title: key, color: null, text: null, mode: '', ids: [] }
-    ),
-    lines: map.lines.flatMap(({ r, c }) => {
-      const points = decodePolyline(c);
-      return points?.length ? [{ r, c: points }] : [];
-    }),
+    routes: joined,
+    lines: lines.map(({ r, c }) => ({ r: topFirst(r, keys), c })),
+    keys,
     stops: map.stops.map(([lat, lon, owners, id]) => [lon, lat, stopName(map, id, lang), owners]),
   };
 }
@@ -80,7 +97,7 @@ export function systemData(map: MapData, routes: SystemRoute[], lang: string): S
 const modesOf = (data: SystemData, owners: number[]) =>
   `,${[...new Set(owners.map((i) => data.routes[i].mode))].join(',')},`;
 
-/** The lines and transfer stops as GeoJSON; colorOf gives a route color, or ink for none. */
+/** The lines and transfer stops as GeoJSON, a line several routes share drawn as the top one; colorOf gives a route color, or ink for none. */
 export function systemGeojson(data: SystemData, colorOf: (color: string | null) => string) {
   const features = data.lines.map((line) => ({
     type: 'Feature',
@@ -88,6 +105,7 @@ export function systemGeojson(data: SystemData, colorOf: (color: string | null) 
       rs: `,${line.r.join(',')},`,
       ms: modesOf(data, line.r),
       color: colorOf(data.routes[line.r[0]].color),
+      sort: data.keys[line.r[0]],
     },
     geometry: { type: 'LineString', coordinates: line.c.length > 1 ? line.c : [line.c[0], line.c[0]] },
   }));

@@ -1,7 +1,7 @@
 // A map of lines that belong to items (the globe: feeds, a feed page's system
 // map: routes), drawn and handled the same on both. Hovering lines or their
 // labels widens the lines and names their items in the map's caption; a label
-// takes the pointer over anything under it; a click opens the item
+// takes the pointer over the lines under it; a click opens the item
 // when it is the only one there, else sets the spot filter until the map
 // moves; once some listed item has no line in view, the view filter holds the
 // items with lines in view, or below a complete zoom the items whose boxes
@@ -42,6 +42,8 @@ export interface LinesOptions {
   sourceLayer?: string;
   /** Line color, as an expression. */
   color: unknown;
+  /** Paint order of the lines, higher on top, as an expression; the source's order without. */
+  sortKey?: unknown;
   /** Items a line belongs to, of those shown. */
   itemsOf(props: Props): string[];
   /** A filter matching the lines of any of ids. */
@@ -100,7 +102,8 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
       type: 'line',
       ...(filter != null && { filter }),
     };
-    const layout = { 'line-cap': 'round', 'line-join': 'round' };
+    const sort = o.sortKey != null && { 'line-sort-key': o.sortKey };
+    const layout = { 'line-cap': 'round', 'line-join': 'round', ...sort };
     map.addLayer({ ...layer, id: casing, layout, paint: { 'line-color': paper(), 'line-width': width(CASING) } });
     map.addLayer({ ...layer, id: o.id, layout, paint: { 'line-color': o.color, 'line-width': width(1) } });
     map.addLayer({
@@ -112,6 +115,7 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
     map.addLayer({
       ...layer,
       id: hit,
+      layout: { ...sort },
       paint: { 'line-color': 'transparent', 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 },
     });
     setHover();
@@ -125,8 +129,9 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
     setHover();
   };
 
+  // Topmost line's items first, as queryRenderedFeatures gives them
   const itemsAt = (features: { properties: Props }[]): string[] =>
-    [...new Set(features.flatMap((f) => o.itemsOf(f.properties)))].sort();
+    [...new Set(features.flatMap((f) => o.itemsOf(f.properties)))];
   // Items with lines in the whole view
   const inViewItems = (): string[] =>
     map.getLayer(hit) ? itemsAt(map.queryRenderedFeatures({ layers: [hit] })) : [];
@@ -138,7 +143,7 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
 
   const pick = async (ids: string[]) => {
     if (ids.length === 1 && (await o.open(ids[0]))) return;
-    o.spot.set(ids);
+    o.spot.set([...ids].sort());
   };
   setCaption(map, o.cap);
   // Hovered lines widen; their items are named once their names are known
@@ -186,7 +191,7 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
     const shown = new Set(ids);
     const listed = o.listed();
     if (listed && [...listed].every((id) => shown.has(id))) return null;
-    return ids;
+    return ids.sort();
   };
   // After moves, tile loads and filter changes
   map.on('idle', () => o.view.set(inView()));
