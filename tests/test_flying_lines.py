@@ -1,6 +1,8 @@
 import gzip
+import io
 import json
 import math
+import zipfile
 from itertools import pairwise
 
 from conftest import make_zip
@@ -138,6 +140,11 @@ def gtfs(shapes: dict[str, tuple[str, int, list[tuple[float, float]]]]) -> bytes
     return make_zip(files)
 
 
+def unzipped(body: bytes) -> dict[str, str]:
+    with zipfile.ZipFile(io.BytesIO(body)) as archive:
+        return {name: archive.read(name).decode() for name in archive.namelist()}
+
+
 SITE = Site(slug="s", feed="f-0123456789")
 
 
@@ -145,7 +152,7 @@ def drawn(lines: bytes) -> list[dict]:
     return [json.loads(row) for row in gzip.decompress(lines).splitlines()]
 
 
-def test_stop_to_stop_shapes_are_written_as_stops_but_ferries_and_flights_are_not():
+def test_stop_to_stop_shapes_are_written_as_stops_but_ferries_and_lifts_are_not():
     zipped = gtfs(
         {
             "BUS": ("r", 3, densified(ROAD)),
@@ -153,7 +160,7 @@ def test_stop_to_stop_shapes_are_written_as_stops_but_ferries_and_flights_are_no
             "FERRY": ("r", 4, densified(ROAD)),
             "WATER": ("r", 1200, densified(ROAD)),
             "LIFT": ("r", 1300, densified(ROAD)),
-            "AIR": ("r", 1100, densified(ROAD)),
+            "CABLE": ("r", 6, densified(ROAD)),
         }
     )
     feed = whole_feed(zipped, SITE)
@@ -164,6 +171,40 @@ def test_stop_to_stop_shapes_are_written_as_stops_but_ferries_and_flights_are_no
     assert lines_kind(gzip.decompress(out.lines)) == "shapes"
     assert out.content["stopShapes"] == 1
     assert json.loads(out.files["summary.json"])["lines"] == "shapes"
+
+
+def test_a_trolleybus_or_tram_shape_through_its_stops_is_written_as_stops():
+    # Like Saint-Etienne's S3, whose shapes have a vertex per stop and no other.
+    zipped = gtfs({"S3": ("k", 11, RIVER_VALLEY[::3]), "T1": ("k", 0, RIVER_VALLEY)})
+    assert whole_feed(zipped, SITE).stop_shapes == {"S3", "T1"}
+
+
+def test_every_flight_shape_is_written_as_stops():
+    zipped = gtfs(
+        {
+            "DIRECT": ("r", 1100, [ROAD[0], ROAD[-1]]),
+            "ARC": ("r", 1102, curved(ROAD)),
+            "LAST": ("r", 1199, curved(ROAD)),
+        }
+    )
+    assert whole_feed(zipped, SITE).stop_shapes == {"DIRECT", "ARC", "LAST"}
+    out = site_output(zipped, SITE)
+    rows = drawn(out.lines)
+    assert rows and {row["properties"]["s"] for row in rows} == {0}
+    assert json.loads(out.files["summary.json"])["lines"] == "stops"
+
+
+def test_a_flight_with_no_stop_times_is_written_as_stops():
+    files = unzipped(gtfs({"JFK": ("r", 1100, [ROAD[0], ROAD[-1]])}))
+    files["stop_times.txt"] = files["stop_times.txt"].splitlines()[0] + "\n"
+    assert whole_feed(make_zip(files), SITE).stop_shapes == {"JFK"}
+
+
+def test_a_shape_a_bus_shares_with_a_flight_is_judged_by_its_stops():
+    files = unzipped(gtfs({"ARC": ("r", 1100, curved(ROAD))}))
+    files["routes.txt"] += "BUS,BUS,3\n"
+    files["trips.txt"] += "BUS,D,tBUS,ARC\n"
+    assert whole_feed(make_zip(files), SITE).stop_shapes == frozenset()
 
 
 def test_a_feed_whose_every_shape_joins_its_stops_counts_as_stops():

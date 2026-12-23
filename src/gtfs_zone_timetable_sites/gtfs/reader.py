@@ -307,8 +307,8 @@ class Feed:
     # by date.
     route_services: dict[str, frozenset[str]] = field(default_factory=dict)
     trip_count: int = 0
-    # Shapes that only join their trips' stops, and the spike vertices
-    # dropped from shapes, when read for site data.
+    # Shapes that only join their trips' stops or that only flights use, and
+    # the spike vertices dropped from shapes, when read for site data.
     stop_shapes: frozenset[str] = frozenset()
     spikes: int = 0
 
