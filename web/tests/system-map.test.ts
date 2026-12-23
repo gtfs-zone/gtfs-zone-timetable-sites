@@ -81,6 +81,12 @@ describe('systemGeojson', () => {
     });
   });
 
+  it("gives a line its index as the feature's id, for hover states", () => {
+    const data = systemData(MAP, ROUTES, 'en');
+    data.lines.push({ r: [2], c: [[1, 2], [3, 4]] });
+    expect(systemGeojson(data, () => 'x').lines.features.map((f) => f.id)).toEqual([0, 1]);
+  });
+
   it('draws a one-point line as a zero-length segment', () => {
     const data = systemData(MAP, ROUTES, 'en');
     data.lines[0].c = [[1, 2]];

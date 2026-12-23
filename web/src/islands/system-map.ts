@@ -50,7 +50,6 @@ export async function initSystemMap(el: HTMLElement): Promise<void> {
       String(p.rs)
         .split(',')
         .filter((i) => i && enabled.has(data.routes[+i].mode)),
-    match: (ids) => ['any', ...ids.map((i) => ['in', `,${i},`, ['get', 'rs']])],
     names: (ids) => ids.map((i) => data.routes[+i].title),
     open: (i) => {
       openRoute(data.routes[+i].key);

@@ -25,18 +25,22 @@ export const sameItems = (a: Items, b: Items): boolean =>
 const WIDTH = [0, 0.7, 6, 1.2, 10, 2.5];
 const CASING = 1.8;
 const HOVER = 2;
-const width = (k: number) => [
+const width = (k: number, at: (px: number) => unknown = (px) => px) => [
   'interpolate',
   ['linear'],
   ['zoom'],
-  ...WIDTH.map((v, i) => (i % 2 ? v * k : v)),
+  ...WIDTH.map((v, i) => (i % 2 ? at(v * k) : v)),
 ];
+// The hover layer draws every line at no width until its feature state is set:
+// a filter or layout change would lay out every tile of the source again
+const HOVER_WIDTH = width(HOVER, (px) => ['case', ['boolean', ['feature-state', 'hover'], false], px, 0]);
 
 type Props = Record<string, unknown>;
 
 export interface LinesOptions {
   /** Id of the lines layer; the others add -casing, -hover and -hit. */
   id: string;
+  /** Its features have ids, for the hover state; those with the same id have the same items. */
   source: string;
   /** The vector tiles' layer, for a vector source. */
   sourceLayer?: string;
@@ -44,8 +48,6 @@ export interface LinesOptions {
   color: unknown;
   /** Items a line belongs to, of those shown. */
   itemsOf(props: Props): string[];
-  /** A filter matching the lines of any of ids. */
-  match(ids: string[]): unknown;
   /** Names of ids for the caption; null while not known. */
   names(ids: string[]): string[] | null;
   /** Opens one item; false when it cannot be opened. */
@@ -75,8 +77,6 @@ export interface Lines {
   setFilter(filter: unknown): void;
 }
 
-const both = (a: unknown, b: unknown): unknown => (a == null ? b : ['all', a, b]);
-
 export function linesMap(map: MapLibre, o: LinesOptions): Lines {
   const casing = `${o.id}-casing`;
   const hover = `${o.id}-hover`;
@@ -86,14 +86,49 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
   let hovered: string[] = [];
   let labelHovered: string[] = [];
   let lineHovered: string[] = [];
+  // Feature ids drawn wide
+  let wide = new Set<number>();
+  // Feature ids of the lines in view by item; undefined when it may have changed
+  let inView: Map<string, Set<number>> | undefined;
+  // Whether the view filter is set from what is in view
+  let settled = false;
+  const changed = () => {
+    inView = undefined;
+    settled = false;
+  };
 
+  // Reads every line in view, so only once until the map changes
+  const linesInView = () => {
+    if (inView) return inView;
+    inView = new Map();
+    for (const f of map.queryRenderedFeatures({ layers: [hit] }) as { id: number; properties: Props }[]) {
+      for (const item of o.itemsOf(f.properties)) {
+        const ids = inView.get(item);
+        if (ids) ids.add(f.id);
+        else inView.set(item, new Set([f.id]));
+      }
+    }
+    return inView;
+  };
+
+  // Only lines in view: an item can have tens of thousands of others
   const setHover = () => {
     if (!map.getLayer(hover)) return;
-    map.setLayoutProperty(hover, 'visibility', hovered.length ? 'visible' : 'none');
-    if (hovered.length) map.setFilter(hover, both(filter, o.match(hovered)));
+    const next = new Set(hovered.flatMap((item) => [...(linesInView().get(item) ?? [])]));
+    const set = (id: number, on: boolean) =>
+      map.setFeatureState(
+        { source: o.source, ...(o.sourceLayer && { sourceLayer: o.sourceLayer }), id },
+        { hover: on }
+      );
+    for (const id of wide) if (!next.has(id)) set(id, false);
+    for (const id of next) if (!wide.has(id)) set(id, true);
+    wide = next;
   };
 
   const draw = () => {
+    // A new style's source has no feature states
+    wide = new Set();
+    changed();
     const layer = {
       source: o.source,
       ...(o.sourceLayer && { 'source-layer': o.sourceLayer }),
@@ -106,8 +141,8 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
     map.addLayer({
       ...layer,
       id: hover,
-      layout: { ...layout, visibility: 'none' },
-      paint: { 'line-color': o.color, 'line-width': width(HOVER) },
+      layout,
+      paint: { 'line-color': o.color, 'line-width': HOVER_WIDTH },
     });
     map.addLayer({
       ...layer,
@@ -119,7 +154,8 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
 
   const setFilter = (next: unknown) => {
     filter = next;
-    for (const id of [casing, o.id, hit]) {
+    changed();
+    for (const id of [casing, o.id, hover, hit]) {
       if (map.getLayer(id)) map.setFilter(id, filter);
     }
     setHover();
@@ -129,7 +165,7 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
     [...new Set(features.flatMap((f) => o.itemsOf(f.properties)))].sort();
   // Items with lines in the whole view
   const inViewItems = (): string[] =>
-    map.getLayer(hit) ? itemsAt(map.queryRenderedFeatures({ layers: [hit] })) : [];
+    map.getLayer(hit) ? [...linesInView().keys()].sort() : [];
   // Items of the lines, or of the labels, under point
   const linesAt = (point: unknown): string[] =>
     map.getLayer(hit) ? itemsAt(map.queryRenderedFeatures(point, { layers: [hit] })) : [];
@@ -179,7 +215,7 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
 
   // The view filter is on once some listed item has no line in view: by the
   // rendered lines where the lines at this zoom are all there, else by boxes
-  const inView = (): Items => {
+  const viewItems = (): Items => {
     if (!map.getLayer(hit)) return null;
     const ids = o.complete() ? inViewItems() : (o.boxed?.() ?? null);
     if (!ids) return null;
@@ -188,8 +224,18 @@ export function linesMap(map: MapLibre, o: LinesOptions): Lines {
     if (listed && [...listed].every((id) => shown.has(id))) return null;
     return ids;
   };
-  // After moves, tile loads and filter changes
-  map.on('idle', () => o.view.set(inView()));
+  // After moves, tile loads and filter changes, not after a hover's repaint
+  map.on('move', changed);
+  map.on('sourcedata', (e: { sourceId?: string }) => {
+    if (e.sourceId === o.source) changed();
+  });
+  map.on('idle', () => {
+    if (settled) return;
+    // While the list is not known, asked again at the next idle
+    settled = o.listed() != null;
+    if (hovered.length) setHover();
+    o.view.set(viewItems());
+  });
 
   return { draw, setFilter };
 }

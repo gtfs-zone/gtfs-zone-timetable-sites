@@ -12,7 +12,6 @@ import { type Catalog, feedHref, loadCatalog, SHAPE_LINES } from './catalog';
 import { type Matches, matches, settleGlobe, spot, view } from './feed-filters';
 import { globeFiles } from './globe-files';
 import {
-  feedsMatch,
   feedsOn,
   type GlobeTags,
   propsFilter,
@@ -136,7 +135,6 @@ async function initGlobe(el: HTMLElement): Promise<void> {
     sourceLayer: 'routes',
     color: ['get', 'c'],
     itemsOf: (p) => (tags && state ? feedsOn(tags, state, Number(p.k)) : []),
-    match: (slugs) => (tags && state ? feedsMatch(tags, state, slugs) : ['==', 1, 0]),
     names: (slugs) =>
       loaded
         ? slugs.flatMap((s) => {
@@ -195,7 +193,7 @@ async function initGlobe(el: HTMLElement): Promise<void> {
   };
   const draw = () => {
     map.setProjection({ type: 'globe' });
-    map.addSource('routes', { type: 'vector', url: `pmtiles://${files.tiles}` });
+    map.addSource('routes', { type: 'vector', url: `pmtiles://${files.tiles}`, promoteId: 'k' });
     refilter();
     lines.draw();
   };

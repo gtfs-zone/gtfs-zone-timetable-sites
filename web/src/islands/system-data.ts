@@ -82,8 +82,9 @@ const modesOf = (data: SystemData, owners: number[]) =>
 
 /** The lines and transfer stops as GeoJSON; colorOf gives a route color, or ink for none. */
 export function systemGeojson(data: SystemData, colorOf: (color: string | null) => string) {
-  const features = data.lines.map((line) => ({
+  const features = data.lines.map((line, id) => ({
     type: 'Feature',
+    id,
     properties: {
       rs: `,${line.r.join(',')},`,
       ms: modesOf(data, line.r),

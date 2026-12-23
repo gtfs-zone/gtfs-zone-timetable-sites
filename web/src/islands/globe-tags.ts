@@ -8,14 +8,12 @@
 
 import type { GlobeTagsDoc } from '../../../schema/site-data';
 
-/** A tag table, with its feeds' numbers and each feed's tags. */
+/** A tag table, with its feeds' numbers. */
 export interface GlobeTags {
   feeds: string[];
   parts: GlobeTagsDoc['parts'];
   tags: number[][];
   feedIndex: Map<string, number>;
-  /** Tag numbers per feed number. */
-  feedTags: number[][];
 }
 
 export interface Want {
@@ -37,21 +35,11 @@ const NO_DATE = 99999999;
 
 export function readTags(doc: GlobeTagsDoc): GlobeTags {
   if (doc.schema !== 1 || doc.kind !== 'globe-tags') throw new Error(`globe tags: schema ${doc.schema} ${doc.kind}`);
-  const feedTags: number[][] = doc.feeds.map(() => []);
-  doc.tags.forEach((ids, k) => {
-    const seen = new Set<number>();
-    for (const id of ids) {
-      const feed = doc.parts[id][0];
-      if (!seen.has(feed)) feedTags[feed].push(k);
-      seen.add(feed);
-    }
-  });
   return {
     feeds: doc.feeds,
     parts: doc.parts,
     tags: doc.tags,
     feedIndex: new Map(doc.feeds.map((slug, i) => [slug, i])),
-    feedTags,
   };
 }
 
@@ -100,19 +88,6 @@ export function feedsOn(t: GlobeTags, s: Shown, k: number): string[] {
   const ids = t.tags[k];
   if (!ids) return [];
   return [...new Set(ids.filter((id) => s.part[id] === 1).map((id) => t.feeds[t.parts[id][0]]))];
-}
-
-/** The filter for the lines with a showing part of any of `slugs`. */
-export function feedsMatch(t: GlobeTags, s: Shown, slugs: string[]): unknown {
-  const on = new Set<number>();
-  for (const slug of slugs) {
-    const feed = t.feedIndex.get(slug);
-    if (feed == null) continue;
-    for (const k of t.feedTags[feed]) {
-      if (t.tags[k].some((id) => s.part[id] === 1 && t.parts[id][0] === feed)) on.add(k);
-    }
-  }
-  return on.size ? ['match', ['get', 'k'], [...on].sort((a, b) => a - b), true, false] : ['==', 1, 0];
 }
 
 /** The filter before the tag table is loaded, by each line's latest date (z) and latest shape date (zs). */
