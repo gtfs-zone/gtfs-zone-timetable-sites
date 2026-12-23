@@ -23,7 +23,7 @@
     "daisyui": "5.7.46",
     "gtfs-zone-web-common": "github:gtfs-zone/gtfs-zone-web-common#8f928266f686b962519b589decde8b97d78e7556",
     "tailwindcss": "4.3.5",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
