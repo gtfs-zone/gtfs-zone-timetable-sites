@@ -9,6 +9,8 @@ dependencies = [
     "dagster==1.13.24",
     "dagster-postgres==0.29.24",
     "obstore>=0.12",
+    # 2.1 reads postgresql:// as psycopg; dagster-postgres ships psycopg2.
+    "sqlalchemy<2.1",
 ]
 
 [dependency-groups]
@@ -39,6 +41,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "TC", "RUF"]
 [tool.deptry]
 per_rule_ignores.DEP002 = [
     "dagster-postgres",  # run storage, named in the infra dagster.yaml
+    "sqlalchemy",  # only its version is ours, Dagster uses it
 ]
 
 [tool.pytest.ini_options]
