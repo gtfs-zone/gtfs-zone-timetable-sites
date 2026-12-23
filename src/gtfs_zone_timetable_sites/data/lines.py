@@ -1,8 +1,8 @@
 """Route lines: shapes and stop sequences simplified by Douglas-Peucker on a
 local plane, parts that retrace a line dropped, spike vertices dropped from
-shapes, shapes that only join their stops told apart, Google encoded
-polylines, and the feed's lines as GeoJSONSeq for the root globe with their
-bounding box. No I/O."""
+shapes, shapes that only join their stops and those of flights told apart,
+Google encoded polylines, and the feed's lines as GeoJSONSeq for the root
+globe with their bounding box. No I/O."""
 
 import json
 import math
@@ -47,9 +47,12 @@ STOP_GRID_CELLS = 500
 # A part of a shape segment this short is close enough when both its ends are.
 STOP_SHAPE_STEP = 1.0
 # Route types whose real path is a straight line between stops: ferry, aerial
-# lift, funicular, and the extended water, air, aerial and funicular ranges.
+# lift, funicular, and the extended water, aerial and funicular ranges.
 STRAIGHT_ROUTE_TYPES = frozenset({4, 6, 7})
-STRAIGHT_ROUTE_RANGES = ((1000, 1500),)
+STRAIGHT_ROUTE_RANGES = ((1000, 1100), (1200, 1500))
+# The extended air range. A schedule cannot know the path a flight takes, so
+# its shape is only a drawn line between airports.
+AIR_ROUTE_RANGE = (1100, 1200)
 
 
 def kept(points: Sequence[Point], tolerance: float) -> list[bool]:
@@ -135,6 +138,11 @@ def straight_route_type(route_type: int) -> bool:
     )
 
 
+def air_route_type(route_type: int) -> bool:
+    low, high = AIR_ROUTE_RANGE
+    return low <= route_type < high
+
+
 type Segment = tuple[float, float, float, float]
 
 
@@ -214,27 +222,35 @@ def along_stops(
 class ShapeReader:
     """Reads a feed's shapes for site data: spikes dropped (counted in
     `spikes`), each shape judged whole against its trips' stops (the ids of
-    those that only join them in `stop_shapes`) and thinned by
-    `shape_points`. `start` is the reader's shape filter factory."""
+    those that only join them, and of every shape only flights use, in
+    `stop_shapes`) and thinned by `shape_points`. `start` is the reader's
+    shape filter factory."""
 
     def __init__(self) -> None:
         self.spikes = 0
         self.stop_shapes: set[str] = set()
         self.stop_paths: dict[str, list[tuple[Point, ...]]] = {}
         self.exempt: set[str] = set()
+        self.air: set[str] = set()
 
     def start(self, feed: Feed) -> Callable[[str, Sequence[Point]], list[bool]]:
         sequences: dict[str, dict[tuple[str, ...], None]] = {}
+        ground: set[str] = set()
         for trip in feed.trips.values():
             if not trip.shape_id:
                 continue
             route = feed.routes.get(trip.route_id)
             if route is not None and straight_route_type(route.route_type):
                 self.exempt.add(trip.shape_id)
+            if route is not None and air_route_type(route.route_type):
+                self.air.add(trip.shape_id)
+            else:
+                ground.add(trip.shape_id)
             stops = tuple(st.stop_id for st in feed.stop_times.get(trip.trip_id, ()))
             sequences.setdefault(trip.shape_id, {})[stops] = None
+        self.air -= ground
         for shape_id, seen in sequences.items():
-            if shape_id in self.exempt:
+            if shape_id in self.exempt or shape_id in self.air:
                 continue
             self.stop_paths[shape_id] = [
                 tuple(
@@ -255,7 +271,9 @@ class ShapeReader:
         keep = spike_free(path)
         self.spikes += keep.count(False)
         points = [p for p, k in zip(path, keep, strict=True) if k]
-        if along_stops(points, self.stop_paths.get(shape_id, ())):
+        if shape_id in self.air or along_stops(
+            points, self.stop_paths.get(shape_id, ())
+        ):
             self.stop_shapes.add(shape_id)
         else:
             self.stop_shapes.discard(shape_id)
