@@ -3,7 +3,7 @@
 # runner (render/) and the frontend build, rendering pages in process with
 # Node. Build from the repo root:
 #   docker build -f web/Dockerfile .
-FROM node:24-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 
 WORKDIR /app
 
