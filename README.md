@@ -81,7 +81,7 @@ manifest.
 pnpm install
 pnpm --filter gtfs-zone-timetable-sites-web build                        # the render build into web/dist/, assets in _app/
 pnpm --filter gtfs-zone-timetable-sites-web preview:pages mbta greyhound # those feeds and the site-wide pages from live data, served on :4322
-pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta               # root.json and a site's data from sites.gtfs.zone/_data/v<N>/ into web/.data
+pnpm --filter gtfs-zone-timetable-sites-web pull-data mbta               # root.json and a site's data from globe.gtfs.zone/_data/v<N>/ into web/.data
 pnpm --filter gtfs-zone-timetable-sites-web render --out /tmp/pages --only mbta   # a run's objects, manifest and report
 pnpm --filter gtfs-zone-timetable-sites-web dev                          # dev server with hot reload
 pnpm --filter gtfs-zone-timetable-sites-web check                        # types and tests

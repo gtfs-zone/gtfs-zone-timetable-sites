@@ -4,7 +4,7 @@
 //
 //   pnpm build && pnpm preview:pages mbta greyhound [--port 4322]
 //
-// DATA_ORIGIN picks the data (default https://sites.gtfs.zone); DATA_DIR
+// DATA_ORIGIN picks the data (default https://globe.gtfs.zone); DATA_DIR
 // reads a directory instead, as `pnpm pull-data` fills it.
 import { execFileSync } from 'node:child_process';
 import { cpSync, createReadStream, existsSync, rmSync, statSync } from 'node:fs';
@@ -23,7 +23,7 @@ const web = fileURLToPath(new URL('..', import.meta.url));
 const preview = join(web, '.preview');
 const site = join(preview, 'site');
 const env = { ...process.env };
-if (!env.DATA_DIR && !env.DATA_ORIGIN) env.DATA_ORIGIN = 'https://sites.gtfs.zone';
+if (!env.DATA_DIR && !env.DATA_ORIGIN) env.DATA_ORIGIN = 'https://globe.gtfs.zone';
 const origin = env.DATA_ORIGIN?.replace(/\/+$/, '');
 
 rmSync(preview, { recursive: true, force: true });
