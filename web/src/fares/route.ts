@@ -210,6 +210,7 @@ function v1RouteFares(data: RouteData, agencies: Set<string>): RouteFares {
   const order = zoneOrder(trips, zoneOf);
   const index = new Map(order.map((zone, k) => [zone, k]));
   const size = order.length;
+  const range = Array.from({ length: size }, (_, k) => k);
   let anywhere = new Set<string>();
   const pairs = new Map<string, Set<string>>();
   const addPair = (i: number, j: number, id: string) => pairs.set(`${i} ${j}`, (pairs.get(`${i} ${j}`) ?? new Set()).add(id));
@@ -233,7 +234,6 @@ function v1RouteFares(data: RouteData, agencies: Set<string>): RouteFares {
       continue;
     }
     if ((origin && !index.has(origin)) || (destination && !index.has(destination))) continue;
-    const range = Array.from({ length: size }, (_, k) => k);
     for (const i of origin ? [index.get(origin)!] : range) {
       for (const j of destination ? [index.get(destination)!] : range) {
         addPair(i, j, fareId);
@@ -368,7 +368,11 @@ function v2RouteFares(data: RouteData, networks: string[]): RouteFares {
   const timeframe = (rule: LegRule) => ruleTimeframe(v2, rule);
   const indexes = ruleSets.map((rules) => {
     const byFrom = new Map<string, LegRule[]>();
-    for (const rule of rules) byFrom.set(rule[2], [...(byFrom.get(rule[2]) ?? []), rule]);
+    for (const rule of rules) {
+      const listed = byFrom.get(rule[2]);
+      if (listed) listed.push(rule);
+      else byFrom.set(rule[2], [rule]);
+    }
     return byFrom;
   });
   const trips = routeTrips(data);

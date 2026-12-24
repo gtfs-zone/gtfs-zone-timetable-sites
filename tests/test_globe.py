@@ -264,3 +264,14 @@ def test_a_short_run_joined_to_its_neighbour_does_not_recolor_it():
     assert (first, last) == (0, 505)
     assert {p.feed for p in tag} == {"a", "b"}
     assert topmost(tag) == a
+
+
+def test_an_expired_line_never_colors_a_piece_it_shares():
+    body = lines(
+        row(east(), z=20250101, c="#aa0000", o=90_000),
+        row(east(), z=20270101, c="#0000bb", o=40_000),
+    )
+    [(_, tag)] = feed_paths(body, "metro", today=20260601)
+    assert tag == (Part("metro", 1, 20270101, "#0000bb", 40_000),)
+    [(_, tag)] = feed_paths(body, "metro", today=20250101)
+    assert tag == (Part("metro", 1, 20270101, "#aa0000", 90_000),)

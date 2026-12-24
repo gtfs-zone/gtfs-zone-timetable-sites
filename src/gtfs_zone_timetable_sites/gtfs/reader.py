@@ -6,7 +6,7 @@ import json
 import logging
 from array import array
 from collections import defaultdict
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
@@ -45,6 +45,15 @@ class FaresError(ValueError):
 
 class FlexError(ValueError):
     """GTFS-Flex files that cannot be read, with the file and field."""
+
+
+class TrimmedArchive(Archive):
+    """An Archive whose values have no spaces around them: feeds pad ids in
+    one file and not in the next, and a padded timezone is not one."""
+
+    def values(self, table: str, columns: tuple[str, ...]) -> Iterator[tuple[str, ...]]:
+        for row in super().values(table, columns):
+            yield tuple(map(str.strip, row))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1024,7 +1033,7 @@ def read_feed(
     stop_times but no shapes, returns a filter that does so with the
     shape_id."""
     with open_zip(source) as raw:
-        archive = Archive(raw)
+        archive = TrimmedArchive(raw)
         if missing := archive.missing():
             raise MissingFiles(f"GTFS zip is missing {', '.join(missing)}")
 

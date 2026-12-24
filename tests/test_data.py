@@ -16,6 +16,7 @@ from gtfs_zone_timetable_sites.config import (
     SharedAgency,
     Site,
 )
+from gtfs_zone_timetable_sites.data.fares import reachable_legs
 from gtfs_zone_timetable_sites.data.lines import polyline
 from gtfs_zone_timetable_sites.data.schema import DATA_SCHEMA
 from gtfs_zone_timetable_sites.data.writer import (
@@ -27,6 +28,7 @@ from gtfs_zone_timetable_sites.data.writer import (
     site_data,
     stub_files,
 )
+from gtfs_zone_timetable_sites.gtfs.reader import FareLegRule, Fares
 
 ROOT = Path(__file__).parent.parent
 SCHEMA = json.loads((ROOT / "schema/site-data.schema.json").read_text())
@@ -263,3 +265,19 @@ def test_a_stub_is_the_same_whatever_the_date_and_keeps_when_its_feed_went_down(
         "down",
         "2026-01-01",
     )
+
+
+def test_a_routes_leg_rules_are_those_its_stops_can_match():
+    def leg(network, start, end, product, priority=None):
+        return FareLegRule("", network, start, end, "", "", product, priority, False)
+
+    fares = Fares(stop_areas={"a": ("A",), "b": ("B",), "c": ("C",), "d": ("D",)})
+    here = [leg("", "a", "b", "p1"), leg("", "", "", "p2")]
+    # The first shows a's rules shadow the empty from_area_id's; the second
+    # says nothing the first does not.
+    away = [leg("", "a", "c", "p3"), leg("", "a", "d", "p4")]
+    network = [leg("n", "c", "d", "p5"), leg("n", "d", "c", "p6")]
+    priority = [leg("", "c", "d", "p7", 1)]
+    legs = [*here, *away, *network, *priority]
+    kept = reachable_legs(fares, legs, ["A", "B"])
+    assert [rule.fare_product_id for rule in kept] == ["p1", "p2", "p3", "p5", "p7"]

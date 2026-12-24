@@ -20,6 +20,7 @@ import time
 from collections.abc import Iterable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Protocol
 
@@ -134,6 +135,7 @@ def build_globe(
     """Tile `feeds` ((slug, `feed_lines` output) pairs) into `work` and name
     the pair by a hash of both."""
     index = GlobeIndex()
+    today = int(date.today().strftime("%Y%m%d"))
     stats = {"sites": 0, "lines_bytes": 0, "pieces": 0}
 
     def counted() -> Iterator[tuple[str, bytes]]:
@@ -143,7 +145,7 @@ def build_globe(
             yield slug, lines
 
     def pieces() -> Iterator[bytes]:
-        for row in globe_lines(counted(), index, workers):
+        for row in globe_lines(counted(), index, workers, today):
             stats["pieces"] += 1
             yield row
 

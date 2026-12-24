@@ -3,6 +3,7 @@
 // web/.data) as `pnpm pull-data` or `timetable-sites data` writes it.
 import type {
   CatalogView,
+  FaresV2,
   FeedFares,
   FeedSummary,
   GlobeData,
@@ -15,6 +16,8 @@ import type {
   SourcesData,
 } from '../../schema/site-data';
 import { DATA_SCHEMA } from '../../schema/site-data';
+import { type RouteFares, routeFares } from './fares/route';
+import { FaresError, siteFares } from './fares/site';
 import { DATA_PREFIX, dataReader } from './server/config';
 import { partHash, partKey, recordInput } from './render/inputs';
 import { recordRead } from './server/reader';
@@ -150,11 +153,46 @@ export async function siteFiles(slug: string): Promise<SiteFiles | undefined> {
   return { slug, catalog, summary: summary ?? null, ...(fares ? { fares } : {}) };
 }
 
-export interface SiteData extends SiteFiles {
-  /** Route files by key, in summary order. */
-  routes: Map<string, RouteData>;
+/** What a route costs: its flat fares and their timeframes, or how its chart is laid out. */
+export type RouteCost =
+  | (Extract<RouteFares, { kind: 'flat' }> & { timeframes: FaresV2['timeframes'] })
+  | { kind: 'zones'; byStop: boolean }
+  | { kind: 'none' }
+  | { kind: 'error'; error: string };
+
+export interface SiteData extends Omit<SiteFiles, 'fares'> {
+  /** Whether the site has a fares page. */
+  faresPage: boolean;
+  /** Route files by key, in summary order, without their fares: a feed's fare tables can be 20 times the rest. */
+  routes: Map<string, Omit<RouteData, 'fares'>>;
+  /** By route key; empty for a feed without fares or whose fares could not be read. */
+  costs: Map<string, RouteCost>;
   /** Each route file's path and ETag, by key: equal while the file is unchanged. */
   routeTags?: Map<string, string>;
+}
+
+/** Whether views/fares.ts `faresPage` has a page for the site, with its fares or why they could not be read. */
+function hasFaresPage({ fares, summary }: SiteFiles): boolean {
+  if (!fares || !summary) return false;
+  if (fares.error) return true;
+  try {
+    return siteFares(fares, summary, new Map()) !== null;
+  } catch (error) {
+    if (!(error instanceof FaresError)) throw error;
+    return true;
+  }
+}
+
+function routeCost(data: RouteData, summary: FeedSummary, network: string): RouteCost {
+  let fares: RouteFares;
+  try {
+    fares = routeFares(data, summary.fares.v2, network, new Set(data.routes.map((route) => route.agency)));
+  } catch (error) {
+    if (!(error instanceof FaresError)) throw error;
+    return { kind: 'error', error: error.message };
+  }
+  if (fares.kind === 'flat') return { ...fares, timeframes: data.fares?.v2?.timeframes ?? {} };
+  return fares.kind === 'zones' ? { kind: 'zones', byStop: fares.byStop } : fares;
 }
 
 // Route files read at once per site: a large feed has hundreds.
@@ -162,10 +200,16 @@ const ROUTE_READS = 8;
 
 /** A site's files and every route file; undefined for no such site. */
 export async function siteData(slug: string): Promise<SiteData | undefined> {
-  const files = await siteFiles(slug);
+  let files = await siteFiles(slug);
   if (!files) return undefined;
-  const keys = (files.summary?.routes ?? []).map((route) => route.key);
-  const loaded: { value: RouteData; etag: string }[] = new Array(keys.length);
+  const { catalog, summary } = files;
+  const faresPage = hasFaresPage(files);
+  // fares.json can be 200 MB: freed before the route files are read.
+  files = undefined;
+  const listed = summary?.routes ?? [];
+  const keys = listed.map((route) => route.key);
+  const priced = !!summary && !summary.fares.error && (summary.fares.v1 || summary.fares.v2);
+  const loaded: { value: Omit<RouteData, 'fares'>; cost?: RouteCost; etag: string }[] = new Array(keys.length);
   const path = (key: string) => `${slug}/routes/${key}.json`;
   let next = 0;
   await Promise.all(
@@ -174,13 +218,19 @@ export async function siteData(slug: string): Promise<SiteData | undefined> {
         const i = next++;
         const doc = await loadDoc<RouteData>(path(keys[i]), 'route');
         if (!doc) throw new Error(`${path(keys[i])}: missing`);
-        loaded[i] = doc;
+        const { fares: _, ...value } = doc.value;
+        const cost = priced ? routeCost(doc.value, summary, listed[i].network ?? '') : undefined;
+        loaded[i] = { value, cost, etag: doc.etag };
       }
     }),
   );
   return {
-    ...files,
+    slug,
+    catalog,
+    summary,
+    faresPage,
     routes: new Map(keys.map((key, i) => [key, loaded[i].value])),
+    costs: new Map(keys.flatMap((key, i) => (loaded[i].cost ? [[key, loaded[i].cost]] : []))),
     routeTags: new Map(keys.map((key, i) => [key, `${path(key)} ${loaded[i].etag}`])),
   };
 }

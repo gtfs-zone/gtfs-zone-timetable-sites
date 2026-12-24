@@ -153,14 +153,43 @@ def v2_fares(
     return doc
 
 
+def reachable_legs(
+    fares: Fares, legs: Iterable[FareLegRule], stop_ids: Collection[str]
+) -> list[FareLegRule]:
+    """`legs` without the rules no ride between two of `stop_ids` can match.
+    A rule's mere presence matters too: naming an area shadows rules with an
+    empty one, a network's rules shadow those of any network, and one priority
+    turns priorities on. So of the rules dropped, the first of each kind stays."""
+    stops = set(stop_ids)
+    here = {area for area, listed in fares.stop_areas.items() if stops & set(listed)}
+    here.add("")
+    seen: set[tuple] = set()
+    out = []
+    for leg in legs:
+        start, end = leg.from_area_id, leg.to_area_id
+        if start not in here or end not in here:
+            kind = (
+                leg.network_id,
+                leg.transfer_only,
+                leg.rule_priority is None,
+                start if start in here else None,
+                end if end in here else None,
+            )
+            if kind in seen:
+                continue
+            seen.add(kind)
+        out.append(leg)
+    return out
+
+
 def group_fares(
     feed: Feed,
     route_ids: Collection[str],
     zones: Collection[str],
-    stop_ids: Iterable[str],
+    stop_ids: Collection[str],
 ) -> dict:
     """A route group's fares: v1 for its routes and its stops' zones, v2 leg
-    rules of its networks or of any network."""
+    rules of its networks or of any network that its stops' areas can match."""
     fares = feed.fares
     out = {}
     if v1 := v1_fares(fares, route_ids, zones):
@@ -171,7 +200,7 @@ def group_fares(
         for leg in fares.leg_rules
         if not leg.network_id or leg.network_id in networks
     ]
-    if v2 := v2_fares(fares, legs, stop_ids):
+    if v2 := v2_fares(fares, reachable_legs(fares, legs, stop_ids), stop_ids):
         out["v2"] = v2
     return out
 
