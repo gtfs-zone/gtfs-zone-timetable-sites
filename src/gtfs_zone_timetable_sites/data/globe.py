@@ -4,15 +4,16 @@ each block drawn in order while a part that runs along a piece already drawn
 is dropped and its feed tagged onto that piece. No I/O.
 
 A piece's tag is its parts: one per feed and `s` on it, each with the latest
-`z` of that feed's lines there (NO_DATE for a route with none), the first
-the line that drew the piece, whose color it has. `GlobeIndex` numbers each
-distinct set of (feed, s, z), the `k` the tiles carry, and writes the table
-the globe reads them back from.
+`z` of that feed's lines there (NO_DATE for a route with none) and the paint
+order `o` and color of the topmost, the first the line that drew the piece.
+A piece has the order and color of its topmost part. `GlobeIndex` numbers
+each distinct set of (feed, s, z), the `k` the tiles carry, and writes the
+table the globe reads them back from.
 
 Lines are drawn shape lines before stop lines, then feeds with the smallest
-box first, so a corridor takes the geometry and color of a feed's own shapes
-over a stop-to-stop guess, and of a local feed over one that crosses the
-country; within a feed, longest line first.
+box first, so a corridor takes the geometry of a feed's own shapes over a
+stop-to-stop guess, and of a local feed over one that crosses the country;
+within a feed, topmost route first, then longest line.
 """
 
 import json
@@ -54,6 +55,7 @@ class Part(NamedTuple):
     s: int
     z: int
     c: str
+    o: int = 0
 
 
 type Tag = tuple[Part, ...]
@@ -62,16 +64,23 @@ type Tag = tuple[Part, ...]
 @lru_cache(maxsize=65_536)
 def combine(a: Tag, b: Tag) -> Tag:
     """`a` with `b`'s parts added: one per (feed, s), the latest z, the
-    color of the one first in `a` then `b`."""
+    order and color of the topmost, of two in one order the first."""
     out = {(p.feed, p.s): p for p in a}
     for p in b:
         key = (p.feed, p.s)
         q = out.get(key)
         if q is None:
             out[key] = p
-        elif p.z > q.z:
-            out[key] = q._replace(z=p.z)
+        else:
+            top = p if p.o > q.o else q
+            out[key] = top._replace(z=max(p.z, q.z))
     return tuple(out.values())
+
+
+def topmost(tag: Tag) -> Part:
+    """The part a piece is drawn as. Shape parts go before stop parts, which
+    the globe hides by default."""
+    return max(tag, key=lambda p: (p.s, p.o))
 
 
 def mercator(lon_lat: np.ndarray) -> np.ndarray:
@@ -105,7 +114,7 @@ def segment_keys(lon_lat: np.ndarray) -> list[int]:
 
 def feed_paths(lines: bytes, slug: str) -> list[tuple[np.ndarray, Tag]]:
     """`feed_lines` output as simplified Mercator paths and their tags, split
-    at vertices near 0,0 (`drawn_parts`), longest first, without the
+    at vertices near 0,0 (`drawn_parts`), topmost then longest first, without the
     segments an earlier line with the same `s` already has. That line's tag
     takes the dropped line's part, so its z is the latest of either."""
     rows = []
@@ -114,10 +123,19 @@ def feed_paths(lines: bytes, slug: str) -> list[tuple[np.ndarray, Tag]]:
             continue
         feature = json.loads(row)
         props = feature["properties"]
-        part = Part(slug, int(props.get("s", 0)), props.get("z", NO_DATE), props["c"])
+        part = Part(
+            slug,
+            int(props.get("s", 0)),
+            props.get("z", NO_DATE),
+            props["c"],
+            # A site not rebuilt since lines have an order has none.
+            props.get("o", 0),
+        )
         for drawn in drawn_parts(feature["geometry"]["coordinates"]):
             rows.append((np.array(drawn, dtype=np.float64), part))
-    rows.sort(key=lambda row: -len(row[0]))
+    # Topmost first: a dropped line's part goes on the whole of the line that
+    # has its segments, so one above it would color it past where they share.
+    rows.sort(key=lambda row: (-row[1].o, -len(row[0])))
     seen: dict[int, dict[int, int]] = {}
     tags: list[Tag] = []
     kept_runs: list[tuple[np.ndarray, int]] = []
@@ -339,21 +357,19 @@ def merged(spans: list[tuple[int, int]]) -> Iterator[tuple[int, int]]:
 def tag_runs(piece: Piece, last: int) -> list[list]:
     """[first, last, tag] runs of a piece's samples 0 to `last`: its own tag
     with the parts of the lines dropped along each run. A feed and `s` along
-    the piece is one part, with its latest z and its first color."""
-    parts: dict[tuple[str, int], Part] = {}
-    spans: dict[tuple[str, int], list[tuple[int, int]]] = {}
+    the piece has its latest z along all of it, and in each run the order and
+    color of its topmost line there."""
+    latest: dict[tuple[str, int], int] = {}
+    spans: dict[Part, list[tuple[int, int]]] = {}
     for lo, hi, tag in piece.along:
         if lo == hi:
             lo, hi = max(lo - 1, 0), min(hi + 1, last)
         for p in tag:
             key = (p.feed, p.s)
-            q = parts.get(key)
-            if q is None:
-                parts[key] = p
-            elif p.z > q.z:
-                parts[key] = q._replace(z=p.z)
-            spans.setdefault(key, []).append((lo, hi))
-    order = list(parts)
+            latest[key] = max(p.z, latest.get(key, 0))
+            spans.setdefault(p._replace(z=0), []).append((lo, hi))
+    order = list(spans)
+    parts = [p._replace(z=latest[p.feed, p.s]) for p in order]
     starts: dict[int, list[int]] = {}
     ends: dict[int, list[int]] = {}
     for i, key in enumerate(order):
@@ -370,26 +386,32 @@ def tag_runs(piece: Piece, last: int) -> list[list]:
         on = tuple(sorted(active))
         tag = tags.get(on)
         if tag is None:
-            tag = tags[on] = combine(piece.tag, tuple(parts[order[i]] for i in on))
+            tag = tags[on] = combine(piece.tag, tuple(parts[i] for i in on))
         runs.append([x, y, tag])
     return runs
+
+
+def absorb(tag: Tag, short: Tag) -> Tag:
+    """`tag` with the parts of a short run joined to it, which leave its
+    order and color as they are."""
+    return combine(tag, tuple(p._replace(o=0) for p in short))
 
 
 def smooth(runs: list[list]) -> list[list]:
     """Sample runs [first, last, tag] with neighbours of one tag joined and a
     run shorter than MIN_RUN joined to the one before it (the first to the
-    one after it) with both tags."""
+    one after it) with both tags (`absorb`)."""
     out: list[list] = []
     for run in runs:
         if out and out[-1][2] == run[2]:
             out[-1][1] = run[1]
         elif out and run[1] - run[0] < MIN_RUN:
-            out[-1] = [out[-1][0], run[1], combine(out[-1][2], run[2])]
+            out[-1] = [out[-1][0], run[1], absorb(out[-1][2], run[2])]
         else:
             out.append(list(run))
     if len(out) > 1 and out[0][1] - out[0][0] < MIN_RUN:
         first = out.pop(0)
-        out[0] = [first[0], out[0][1], combine(out[0][2], first[2])]
+        out[0] = [first[0], out[0][1], absorb(out[0][2], first[2])]
     joined: list[list] = []
     for run in out:
         if joined and joined[-1][2] == run[2]:
@@ -413,7 +435,7 @@ def feed_items(slug: str, lines: bytes) -> list[tuple[tuple[int, int], Item]]:
     area = float(width * height)
     out = []
     for path, tag in paths:
-        order = (-tag[0].s, area, slug, -length(path))
+        order = (-tag[0].s, area, slug, -tag[0].o, -length(path))
         for square, run in cut(path, BLOCK_M):
             out.append((square, (order, run, tag)))
     return out
@@ -456,27 +478,39 @@ class GlobeIndex:
     feeds: dict[str, int] = field(default_factory=dict)
     parts: dict[tuple[str, int, int], int] = field(default_factory=dict)
     tags: dict[tuple[int, ...], int] = field(default_factory=dict)
+    # Per tag, each part's highest order on any piece with it.
+    orders: list[dict[int, int]] = field(default_factory=list)
 
     def key(self, tag: Tag) -> int:
-        ids = set()
+        ids: dict[int, int] = {}
         for part in tag:
             key = (part.feed, part.s, part.z)
             if key not in self.parts:
                 self.feeds.setdefault(part.feed, len(self.feeds))
                 self.parts[key] = len(self.parts)
-            ids.add(self.parts[key])
-        return self.tags.setdefault(tuple(sorted(ids)), len(self.tags))
+            ids[self.parts[key]] = part.o
+        k = self.tags.setdefault(tuple(sorted(ids)), len(self.tags))
+        if k == len(self.orders):
+            self.orders.append(ids)
+        else:
+            had = self.orders[k]
+            for i, o in ids.items():
+                had[i] = max(had[i], o)
+        return k
 
     def feature(self, path: np.ndarray, tag: Tag) -> bytes:
-        """A GeoJSONSeq line for tippecanoe: `k` the tag's number, `c` the
-        first part's color, `z` the latest date of any part and `zs` of any
-        shape part (none without one), so the globe can filter before it has
-        the index."""
+        """A GeoJSONSeq line for tippecanoe: `k` the tag's number, `c` and
+        `o` the topmost part's color and paint order (no `o` for 0), `z` the
+        latest date of any part and `zs` of any shape part (none without one),
+        so the globe can filter before it has the index."""
+        top = topmost(tag)
         props: dict[str, int | str] = {
             "k": self.key(tag),
-            "c": tag[0].c,
+            "c": top.c,
             "z": max(p.z for p in tag),
         }
+        if top.o:
+            props["o"] = top.o
         shapes = [p.z for p in tag if p.s]
         if shapes:
             props["zs"] = max(shapes)
@@ -490,7 +524,7 @@ class GlobeIndex:
     def data(self) -> bytes:
         """The tag table the globe reads (GlobeTagsDoc in schema/site-data.ts):
         `feeds` slugs, `parts` [feed, s, z] with z null for NO_DATE, `tags`
-        part numbers per `k`."""
+        part numbers per `k`, topmost first."""
         return data_file(
             "globe-tags",
             feeds=list(self.feeds),
@@ -498,7 +532,7 @@ class GlobeIndex:
                 [self.feeds[feed], s, None if z == NO_DATE else z]
                 for feed, s, z in self.parts
             ],
-            tags=[list(ids) for ids in self.tags],
+            tags=[sorted(ids, key=lambda i: (-ids[i], i)) for ids in self.orders],
         )
 
 

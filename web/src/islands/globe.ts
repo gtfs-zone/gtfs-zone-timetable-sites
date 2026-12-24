@@ -14,6 +14,7 @@ import { globeFiles } from './globe-files';
 import {
   feedsOn,
   type GlobeTags,
+  ORDER,
   propsFilter,
   readTags,
   type Shown,
@@ -134,6 +135,7 @@ async function initGlobe(el: HTMLElement): Promise<void> {
     source: 'routes',
     sourceLayer: 'routes',
     color: ['get', 'c'],
+    sortKey: ORDER,
     itemsOf: (p) => (tags && state ? feedsOn(tags, state, Number(p.k)) : []),
     names: (slugs) =>
       loaded

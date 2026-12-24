@@ -3,8 +3,9 @@
 // feed and kind of line (s 1 from shapes.txt, 0 from stop positions), the
 // latest last service date (z, YYYYMMDD, null with none). A line shows when
 // any of its parts would: its feed matches the search, and it passes the
-// shape and expired toggles. Its color stays its own (`c`), the color of the
-// line that drew it.
+// shape and expired toggles. Its color (`c`) and paint order (`o`) stay
+// those of its topmost part, whichever parts show; the table lists a tag's
+// parts topmost first.
 
 import type { GlobeTagsDoc } from '../../../schema/site-data';
 
@@ -83,7 +84,7 @@ export function tagFilter(s: Shown): unknown {
   return tagMatch(on, off);
 }
 
-/** The slugs of the feeds on line `k` whose parts show. */
+/** The slugs of the feeds on line `k` whose parts show, in the table's order: the topmost first. */
 export function feedsOn(t: GlobeTags, s: Shown, k: number): string[] {
   const ids = t.tags[k];
   if (!ids) return [];
@@ -95,3 +96,6 @@ export function propsFilter(noShapes: boolean, expired: boolean, today: number):
   if (noShapes) return expired ? null : ['>=', ['get', 'z'], today];
   return expired ? ['has', 'zs'] : ['>=', ['coalesce', ['get', 'zs'], 0], today];
 }
+
+/** The lines' paint order. Tiles built before lines had one have no `o`: all equal, they keep the tiles' order. */
+export const ORDER = ['coalesce', ['get', 'o'], 0];

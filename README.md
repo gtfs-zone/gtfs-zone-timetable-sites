@@ -196,9 +196,10 @@ catalog feed with no timetables (filtered out, or never built) gets stub data.
 The site's route lines go to `_lines/<slug>.geojsonl.gz` with its data,
 uploaded when their sha256 changed; each line carries its route's last service
 date (`z`, YYYYMMDD), and the globe hides it once that is before the browser's
-date. `_data/v<DATA_SCHEMA>/_shards/<nn>.json` keeps each site's skip key,
-source headers, lines sha256, the lines' bounding box (search.json's `b`,
-which narrows the globe's list to the view below the tiles' max zoom),
+date, and its route's paint order (`o`, the GTFS editor's: mode, then number of
+distinct lines; `route_sort.py`). `_data/v<DATA_SCHEMA>/_shards/<nn>.json`
+keeps each site's skip key, source headers, lines sha256, the lines' bounding
+box (search.json's `b`, which narrows the globe's list to the view below the tiles' max zoom),
 content facts and last error. The data of sites
 no longer resolved is deleted unless the site count fell by more than 20%.
 
@@ -230,8 +231,8 @@ whose bytes changed. It pings IndexNow with the pages whose date moved and
 pushes a Gatus heartbeat once 95% of sites' data was made in the last day,
 not counting feeds known to be unusable. `routes_tiles` draws every site's
 lines once per piece, each piece tagged with every feed on it (`k`, a number
-in the tag table), pipes them through tippecanoe (z0-z14) and uploads the
-tiles and tag table under `_data/v<DATA_SCHEMA>/globe/`, named by their
+in the tag table) and drawn in the color and order (`o`) of its topmost
+route, pipes them through tippecanoe (z0-z14) and uploads the tiles and tag table under `_data/v<DATA_SCHEMA>/globe/`, named by their
 content and immutable, then points `_data/v<DATA_SCHEMA>/globe.json` at them;
 the pair before is kept, older ones deleted. The
 image builds tippecanoe from source.

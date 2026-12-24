@@ -16,6 +16,7 @@ from gtfs_zone_timetable_sites.data.lines import (
     spike_free,
 )
 from gtfs_zone_timetable_sites.data.writer import site_output, whole_feed
+from gtfs_zone_timetable_sites.route_sort import route_sort_key
 
 # River Valley Metro route 7: an otherwise straight run near Kankakee with its
 # longitude typed as its latitude, and -86.04 for -87.86.
@@ -259,3 +260,16 @@ def test_globe_and_map_draw_no_spike_and_no_shape_that_joins_its_stops():
         lon < -87.8 for row in shaped for lon, _ in row["geometry"]["coordinates"]
     )
     assert {s for _, s, _ in json.loads(index.data())["parts"]} == {0, 1}
+
+
+def test_lines_carry_their_routes_paint_order_by_mode_and_distinct_lines():
+    shapes = {
+        "BUS": ("r", 3, curved(ROAD)),
+        "METRO": ("r", 1, curved(ROAD, bulge=0.004)),
+    }
+    files = unzipped(gtfs(shapes))
+    # The bus also runs the metro's shape, twice.
+    files["trips.txt"] += "BUS,D,tBUS2,METRO\nBUS,D,tBUS3,METRO\n"
+    out = site_output(make_zip(files), SITE)
+    orders = [row["properties"]["o"] for row in drawn(out.lines)]
+    assert sorted(orders) == [route_sort_key(3, 2)] * 2 + [route_sort_key(1, 1)]
