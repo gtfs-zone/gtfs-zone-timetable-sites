@@ -517,6 +517,7 @@ in all ten catalogs in the step that renders them.
 | `/_data/v<DATA_SCHEMA>/<slug>/` | site data | **new** |
 | `/_app/<name>.<hash>.<ext>` | JS, CSS, logo, fonts by content hash | **new**, `Cache-Control: public, max-age=31536000, immutable` |
 | `/_lines/`, `/routes.pmtiles`, `/search.json`, `/places.json`, `_shards/`, `_content/`, `slugs.json`, `aliases.json` | as now | unchanged |
+| `/dataset.json` | the bucket's datasets for gtfs.zone/data/, written last by the data code location (README.md) | **new** |
 | alias slugs (`/<old>/`) | redirect pages to the new slug | kept for feed pages; their route pages go |
 
 A page links its CSS and islands from `_app/` by their hashed names, and

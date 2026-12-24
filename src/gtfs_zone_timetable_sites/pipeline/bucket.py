@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, BinaryIO
 import obstore
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from gtfs_zone_feed_fetch.localities import Localities
     from obstore.store import ObjectStore
 
@@ -114,7 +116,7 @@ def attributes(key: str, cache_control: str = CACHE_CONTROL) -> dict[str, str]:
 
 
 class Bucket:
-    """list_keys / get / put / delete against one bucket, or against `store`."""
+    """list_keys / stat / get / put / delete against one bucket, or against `store`."""
 
     def __init__(
         self, settings: BucketSettings, store: ObjectStore | None = None
@@ -128,6 +130,15 @@ class Bucket:
             for batch in obstore.list(self._store, prefix=prefix or None)
             for meta in batch
         }
+
+    def stat(self, key: str) -> tuple[int, datetime] | None:
+        """The object's size and when it was last written, or None when there
+        is no such key."""
+        try:
+            meta = obstore.head(self._store, key)
+        except FileNotFoundError:
+            return None
+        return meta["size"], meta["last_modified"]
 
     def get(self, key: str) -> bytes | None:
         """The object's body, or None when there is no such key."""

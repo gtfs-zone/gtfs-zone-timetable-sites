@@ -237,6 +237,24 @@ content and immutable, then points `_data/v<DATA_SCHEMA>/globe.json` at them;
 the pair before is kept, older ones deleted. The
 image builds tippecanoe from source.
 
+Once both are done, `dataset_descriptor` writes
+[`dataset.json`](https://globe.gtfs.zone/dataset.json) at the bucket root, the
+description <https://gtfs.zone/data/> lists the bucket's datasets from:
+`{"version": 1, "datasets": [...]}` with `timetables` and `route-lines`. Each
+has its `id`, `modified` (UTC, when a run last changed the data; rendering the
+pages does not move it), `index`, `files` (path, type, bytes, and sha256 when
+known without a download) and `source`.
+
+- `timetables`: `index` is `slugs.json` (feed id to slug), and a feed's data is
+  at `_data/v<DATA_SCHEMA>/<slug>/index.json`. There is no `feed_url`, since no
+  path takes a feed id. The file listed is `root.json`.
+- `route-lines`: `index` is `globe.json`; the files are it and the tiles and
+  tag table it names. Left out until tiles have been published.
+
+If `site_index` or `routes_tiles` fails, the previous `dataset.json` stays. The
+UI step deletes only pages, files and assets it wrote itself, so it never
+touches this file.
+
 ```bash
 uv sync --extra pipeline
 S3_ENDPOINT=... S3_ACCESS_KEY=... S3_SECRET_KEY=... uv run dagster dev -m gtfs_zone_timetable_sites.pipeline.definitions

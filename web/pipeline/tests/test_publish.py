@@ -113,6 +113,26 @@ def test_assets_first_then_pages_then_files_and_a_rerun_writes_nothing(tmp_path)
     assert bucket.deletes == []
 
 
+def test_the_data_code_locations_root_files_are_left_alone(tmp_path):
+    """dataset.json, slugs.json and aliases.json share the bucket root with the
+    pages but belong to the data code location (README.md, Pipeline)."""
+    owned = {"dataset.json", "slugs.json", "aliases.json"}
+    bucket = Recorder(MemoryStore())
+    for key in owned:
+        bucket.put(key, b"data")
+    bucket.put("_app/old.js", b"o", IMMUTABLE)
+    bucket.puts.clear()
+    web = web_dir(tmp_path, {"a.1.js": "js"})
+    later = TODAY + timedelta(days=KEEP_ASSET_DAYS + 1)
+    for day, pages in ((TODAY, {"a/index.html": "a"}), (later, {"b/index.html": "b"})):
+        runner = fake_runner(pages, ["a/index.html"] if day == later else [], [])
+        publish_pages(bucket, Settings(web, {}), day, runner)
+
+    assert bucket.deletes == ["a/index.html", "_app/old.js"]
+    assert not owned & {key for key, _ in bucket.puts}
+    assert {bucket.get(key) for key in owned} == {b"data"}
+
+
 def test_page_attributes(tmp_path):
     store = MemoryStore()
     Bucket(store).put("mbta/index.html", b"x")

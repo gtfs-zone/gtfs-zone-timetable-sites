@@ -37,7 +37,13 @@ def test_after_catalog_runs_are_heavy_and_on_by_default() -> None:
 
 def test_no_page_build() -> None:
     keys = {key.to_user_string() for key in definitions.defs.resolve_all_asset_keys()}
-    assert keys == {"published_artifacts", "site_data", "site_index", "routes_tiles"}
+    assert keys == {
+        "published_artifacts",
+        "site_data",
+        "site_index",
+        "routes_tiles",
+        "dataset_descriptor",
+    }
 
 
 def test_definitions_load() -> None:
