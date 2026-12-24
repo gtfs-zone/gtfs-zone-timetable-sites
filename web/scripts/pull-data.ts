@@ -4,7 +4,7 @@
 //
 //   pnpm pull-data [slug...]
 //
-// DATA_ORIGIN picks another host (default https://sites.gtfs.zone); DATA_BASE_URL
+// DATA_ORIGIN picks another host (default https://globe.gtfs.zone); DATA_BASE_URL
 // overrides the whole prefix (default <origin>/_data/v<DATA_SCHEMA>/).
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -15,7 +15,7 @@ const DATA_SCHEMA = /DATA_SCHEMA = (\d+)/.exec(
   readFileSync(new URL('../../schema/site-data.ts', import.meta.url), 'utf8'),
 )![1];
 
-const ORIGIN = (process.env.DATA_ORIGIN || 'https://sites.gtfs.zone').replace(/\/+$/, '');
+const ORIGIN = (process.env.DATA_ORIGIN || 'https://globe.gtfs.zone').replace(/\/+$/, '');
 const BASE = process.env.DATA_BASE_URL || `${ORIGIN}/_data/v${DATA_SCHEMA}/`;
 const OUT = process.env.DATA_DIR ?? join(process.cwd(), '.data');
 const USER_AGENT = 'gtfs-zone-timetable-sites pull-data (+https://github.com/gtfs-zone/gtfs-zone-timetable-sites)';
