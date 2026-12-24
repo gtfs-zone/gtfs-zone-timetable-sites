@@ -22,7 +22,7 @@
     "astro": "7.5.1",
     "daisyui": "5.7.46",
     "gtfs-zone-vocab": "github:gtfs-zone/gtfs-zone-vocab#v0.2.0",
-    "gtfs-zone-web-common": "github:gtfs-zone/gtfs-zone-web-common#8f928266f686b962519b589decde8b97d78e7556",
+    "gtfs-zone-web-common": "github:gtfs-zone/gtfs-zone-web-common#3afd040dc324719a7660bda8ef1d6294c1b47994",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
