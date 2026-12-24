@@ -1,7 +1,9 @@
-// Worker threads rendering groups of pages, each thread with a heap cap. A
-// page that runs a thread out of memory or past the time cap is skipped and
-// reported; the thread is replaced and the rest of its group goes on.
-import { Worker } from 'node:worker_threads';
+// Processes rendering groups of pages, each with a heap cap. A page that runs
+// one out of memory or past the time cap is skipped and reported; the process
+// is replaced and the rest of its group goes on. Not worker threads: V8 can
+// answer a thread's full heap by aborting the whole process.
+import { type ChildProcess, fork } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 export interface Job {
   path: string;
@@ -20,7 +22,7 @@ export interface Done {
   written: boolean;
   bytes: number;
   ms: number;
-  /** The thread's committed heap after the render, in MB. */
+  /** The process's committed heap after the render, in MB. */
   heapMb: number;
 }
 
@@ -43,7 +45,7 @@ export interface PoolOptions {
   /** The worker module (render/worker.ts). */
   worker: URL;
   workerData: unknown;
-  threads: number;
+  processes: number;
   heapMb: number;
   timeoutMs: number;
   onOutcome: (outcome: Outcome) => void;
@@ -51,29 +53,29 @@ export interface PoolOptions {
 
 type FromWorker = { type: 'start'; path: string } | Done | Failed | { type: 'group' };
 
-/** Renders every group, `threads` at a time, and resolves once each page has an outcome. */
+/** Renders every group, `processes` at a time, and resolves once each page has an outcome. */
 export async function runPool(groups: Job[][], options: PoolOptions): Promise<void> {
   const queue = groups.filter((group) => group.length).map((group) => [...group]);
-  const threads = Math.max(1, Math.min(options.threads, queue.length));
-  await Promise.all(Array.from({ length: threads }, () => lane(queue, options)));
+  const processes = Math.max(1, Math.min(options.processes, queue.length));
+  await Promise.all(Array.from({ length: processes }, () => lane(queue, options)));
 }
 
 async function lane(queue: Job[][], options: PoolOptions): Promise<void> {
-  let thread: Thread | undefined;
+  let renderer: Renderer | undefined;
   try {
     for (;;) {
       const group = queue.shift();
       if (!group) return;
       let rest = group;
       while (rest.length) {
-        thread ??= new Thread(options);
-        const result = await thread.run(rest);
-        if (result.stopped) thread = undefined;
+        renderer ??= new Renderer(options);
+        const result = await renderer.run(rest);
+        if (result.stopped) renderer = undefined;
         rest = result.left;
       }
     }
   } finally {
-    await thread?.close();
+    await renderer?.close();
   }
 }
 
@@ -83,38 +85,46 @@ interface Run {
   resolve: (result: { left: Job[]; stopped: boolean }) => void;
 }
 
-/** One render thread, kept across groups (loading the build takes a while) until it has to stop. */
-class Thread {
+/** One render process, kept across groups (loading the build takes a while) until it has to stop. */
+class Renderer {
   private options: PoolOptions;
-  private worker: Worker;
+  private child: ChildProcess;
   private run_?: Run;
   private stopped = false;
 
   constructor(options: PoolOptions) {
     this.options = options;
-    this.worker = new Worker(options.worker, {
-      workerData: options.workerData,
-      resourceLimits: { maxOldGenerationSizeMb: options.heapMb },
+    this.child = fork(fileURLToPath(options.worker), [JSON.stringify(options.workerData)], {
+      execArgv: [...process.execArgv, `--max-old-space-size=${options.heapMb}`],
     });
-    this.worker.on('message', (message: FromWorker) => this.message(message));
-    this.worker.on('error', (error: Error & { code?: string }) => {
-      this.stop(error.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'memory' : 'exit', error);
+    this.child.on('message', (message: FromWorker) => this.message(message));
+    this.child.on('error', (error) => this.stop('exit', error));
+    this.child.on('exit', (code, signal) => {
+      // V8 aborts on a full heap.
+      const reason = signal === 'SIGABRT' || code === 134 ? 'memory' : 'exit';
+      const stop = () => this.stop(reason, new Error(`the render process exited with ${signal ?? code}`));
+      // Messages sent before the exit are still delivered until the channel closes.
+      if (this.child.connected) this.child.once('disconnect', stop);
+      else stop();
     });
-    this.worker.on('exit', () => this.stop('exit'));
   }
 
-  /** Renders `group`; resolves with the pages left when the thread had to stop. */
+  /** Renders `group`; resolves with the pages left when the process had to stop. */
   run(group: Job[]): Promise<{ left: Job[]; stopped: boolean }> {
     if (this.stopped) return Promise.resolve({ left: group, stopped: true });
     return new Promise((resolve) => {
       this.run_ = { group, resolve };
-      this.worker.postMessage(group);
+      this.child.send(group);
     });
   }
 
-  close(): Promise<number> {
+  close(): Promise<void> {
     this.stopped = true;
-    return this.worker.terminate();
+    if (this.child.exitCode !== null || this.child.signalCode !== null) return Promise.resolve();
+    return new Promise((resolve) => {
+      this.child.once('exit', () => resolve());
+      this.child.kill('SIGKILL');
+    });
   }
 
   private message(message: FromWorker): void {
@@ -142,11 +152,11 @@ class Thread {
   private stop(reason: Skipped['reason'], error?: Error): void {
     if (this.stopped) return;
     this.stopped = true;
-    void this.worker.terminate();
+    this.child.kill('SIGKILL');
     const run = this.run_;
     if (!run) return;
     if (!run.current) {
-      // The thread stopped before its first page: nothing in the group can render on it.
+      // The process stopped before its first page: nothing in the group can render on it.
       for (const each of run.group) {
         this.options.onOutcome({ type: 'failed', path: each.path, error: String(error ?? reason) });
       }

@@ -54,7 +54,7 @@ the calling process, and `dist/build.json`, the build's hash. `render/run.ts`
 plans a run against the last manifest (`src/render/plan.ts`: every page of
 pages.json, the sources and error pages and old slugs' redirect pages, each
 rendered again only when the build or something it read changed), renders on
-worker threads with a heap and a time cap per thread (`render/pool.ts`; a page
+processes with a heap and a time cap each (`render/pool.ts`; a page
 over either is skipped and reported) and leaves the changed pages, sitemaps,
 robots.txt, the IndexNow key file, the new manifest and a report under
 `--out`. The Dagster asset `site_pages` (`web/pipeline/`) runs it and uploads
@@ -67,10 +67,10 @@ manifest.
 | `DATA_HOST` | unset | Host header for a plain-HTTP `DATA_ORIGIN`: Garage's website endpoint reached by its service name |
 | `DATA_DIR` | `web/.data` | site data on disk, without `DATA_ORIGIN` |
 | `DATA_PUBLIC_BASE` | `/` | where pages send the browser for data (an origin or path ending in `/`) |
-| `DATA_CACHE_MB` | `64` | bound on the data documents each render thread keeps (their response bytes) |
+| `DATA_CACHE_MB` | `64` | bound on the data documents each render process keeps (their response bytes) |
 | `INDEXNOW_KEY` | the pipeline's default | the IndexNow key written at `/<key>.txt`; set it the same as the pipeline's |
-| `PAGES_WORKERS` | `4` | render threads |
-| `PAGES_WORKER_HEAP_MB` | `1024` | heap cap per render thread |
+| `PAGES_WORKERS` | `4` | render processes |
+| `PAGES_WORKER_HEAP_MB` | `1024` | heap cap per render process |
 | `PAGES_PAGE_TIMEOUT` | `300` | seconds a page may take |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION` | `S3_BUCKET` `globe.gtfs.zone`, `S3_REGION` `garage` | the website bucket `site_pages` writes |
 | `PAGES_PREFIX` | unset | key prefix for everything `site_pages` writes |

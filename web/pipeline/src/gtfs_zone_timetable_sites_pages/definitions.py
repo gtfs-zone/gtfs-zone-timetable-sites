@@ -33,7 +33,7 @@ WEB = Path(os.environ.get("PAGES_WEB_DIR", Path(__file__).resolve().parents[3]))
 SITE_INDEX = AssetKey("site_index")
 ROUTES_TILES = AssetKey("routes_tiles")
 # The instance runs one `gtfs.zone/memory: heavy` run at a time; the render
-# threads' heap caps add up to about what a data shard takes.
+# processes' heap caps add up to about what a data shard takes.
 HEAVY = {"gtfs.zone/memory": "heavy"}
 
 

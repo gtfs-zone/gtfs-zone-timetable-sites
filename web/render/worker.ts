@@ -1,10 +1,9 @@
-// A render thread: renders each page of a group in turn with the built
+// A render process: renders each page of a group in turn with the built
 // entry and writes the HTML of a page whose bytes changed under `out`.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { getHeapStatistics } from 'node:v8';
-import { parentPort, workerData } from 'node:worker_threads';
 
 import type { Done, Job } from './pool.ts';
 
@@ -24,13 +23,14 @@ if (!process.env.ROUTE_SEQUENCE_WARNINGS) {
   };
 }
 
-const { entry, out } = workerData as { entry: string; out: string };
+const { entry, out } = JSON.parse(process.argv[2]) as { entry: string; out: string };
 const app = (await import(entry)) as Entry;
 app.setup();
 
-parentPort!.on('message', async (group: Job[]) => {
+process.on('disconnect', () => process.exit());
+process.on('message', async (group: Job[]) => {
   for (const job of group) {
-    parentPort!.postMessage({ type: 'start', path: job.path });
+    process.send!({ type: 'start', path: job.path });
     const started = performance.now();
     try {
       const page = await app.renderPage(job.path, job.fixed);
@@ -56,10 +56,10 @@ parentPort!.on('message', async (group: Job[]) => {
         ms: Math.round(performance.now() - started),
         heapMb: Math.round(getHeapStatistics().total_heap_size / 2 ** 20),
       };
-      parentPort!.postMessage(done);
+      process.send!(done);
     } catch (error) {
-      parentPort!.postMessage({ type: 'failed', path: job.path, error: String((error as Error)?.stack ?? error) });
+      process.send!({ type: 'failed', path: job.path, error: String((error as Error)?.stack ?? error) });
     }
   }
-  parentPort!.postMessage({ type: 'group' });
+  process.send!({ type: 'group' });
 });

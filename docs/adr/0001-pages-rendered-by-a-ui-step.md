@@ -55,7 +55,7 @@ without a server.
   through its published origin.
 - **`site_pages`** renders the pages with Astro in process (a server build
   with its own adapter, `web/render/integration.mjs`, no HTTP server), on
-  worker threads each capped in heap (`resourceLimits`) and time. A page
+  processes each capped in heap (`--max-old-space-size`) and time. A page
   over either cap is skipped and reported in the asset's metadata; its stored
   copy stays and it is tried again next run.
 - **Inputs by hash.** Each render records what it read: a site's files folded
