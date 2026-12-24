@@ -402,3 +402,24 @@ def test_unreadable_fare_field_empties_the_fares(value, error):
     fares = read_feed(make_zip(files)).fares
     assert fares.error == error
     assert not fares.attributes and not fares.rules
+
+
+def test_values_are_read_without_the_spaces_around_them():
+    files = {
+        "agency.txt": "agency_id,agency_name,agency_url,agency_timezone\n"
+        "a,A,https://a,America/Costa_Rica \n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nA,A,1,1\nB,B,1,2\n",
+        "routes.txt": "route_id,route_short_name,route_long_name,route_type\nR,1,,3\n",
+        "trips.txt": "route_id,service_id,trip_id,shape_id\nR,S,t, x\n",
+        "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+        "t,08:00:00,08:00:00,A,1\nt,08:10:00,08:10:00, B ,2\n",
+        "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,"
+        "saturday,sunday,start_date,end_date\nS,1,1,1,1,1,0,0,20260101,20261231\n",
+        "shapes.txt": "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n"
+        "x,1,1,1\nx,1,2,2\n",
+    }
+    feed = read_feed(make_zip(files))
+    assert feed.agencies["a"].timezone == "America/Costa_Rica"
+    assert feed.shapes == {"x": ((1.0, 1.0), (1.0, 2.0))}
+    assert feed.trips["t"].shape_id == "x"
+    assert [time.stop_id for time in feed.stop_times["t"]] == ["A", "B"]
