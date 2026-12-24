@@ -1,22 +1,21 @@
-// A stand-in render thread for render/pool.ts's tests: /oom/ runs out of
-// heap, /slow/ never finishes, /throw/ fails, anything else renders.
-import { parentPort } from 'node:worker_threads';
-
-parentPort.on('message', async (group) => {
+// A stand-in render process for render/pool.ts's tests: /oom/ runs out of
+// heap, /abort/ dies as V8 does on a full heap, /slow/ never finishes, /throw/ fails, anything else renders.
+process.on('message', async (group) => {
   for (const job of group) {
-    parentPort.postMessage({ type: 'start', path: job.path });
+    process.send({ type: 'start', path: job.path });
     if (job.path === '/oom/') {
       const hold = [];
       for (;;) hold.push(new Array(1e6).fill(hold.length));
     }
+    if (job.path === '/abort/') process.abort();
     if (job.path === '/slow/') await new Promise(() => {});
     if (job.path === '/throw/') {
-      parentPort.postMessage({ type: 'failed', path: job.path, error: 'boom' });
+      process.send({ type: 'failed', path: job.path, error: 'boom' });
       continue;
     }
-    parentPort.postMessage({
+    process.send({
       type: 'done', path: job.path, status: 200, inputs: {}, written: true, bytes: 1, ms: 0, heapMb: 0,
     });
   }
-  parentPort.postMessage({ type: 'group' });
+  process.send({ type: 'group' });
 });

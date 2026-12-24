@@ -1,12 +1,12 @@
 // The render step's runner: plans a run against the last manifest, renders
-// the pages whose inputs changed on worker threads, and leaves under --out
+// the pages whose inputs changed in render processes, and leaves under --out
 // what the caller uploads: the changed objects, the new manifest and a
 // report. It writes to no bucket itself.
 //
 //   node render/run.ts --out DIR [--manifest FILE] [--dist DIR] [--only slug,...]
 //
 // Data comes from DATA_ORIGIN (with DATA_HOST) or DATA_DIR, as in
-// src/render/config.ts. PAGES_WORKERS threads (default 4), each capped at
+// src/render/config.ts. PAGES_WORKERS processes (default 4), each capped at
 // PAGES_WORKER_HEAP_MB (default 1024) of heap and PAGES_PAGE_TIMEOUT seconds
 // (default 300) per page.
 import { createHash } from 'node:crypto';
@@ -175,7 +175,7 @@ async function main(): Promise<void> {
   await runPool([...groups.values()], {
     worker: new URL('./worker.ts', import.meta.url),
     workerData: { entry: entryUrl, out: objects },
-    threads: number(process.env.PAGES_WORKERS, 4),
+    processes: number(process.env.PAGES_WORKERS, 4),
     heapMb: number(process.env.PAGES_WORKER_HEAP_MB, 1024),
     timeoutMs: number(process.env.PAGES_PAGE_TIMEOUT, 300) * 1000,
     onOutcome,

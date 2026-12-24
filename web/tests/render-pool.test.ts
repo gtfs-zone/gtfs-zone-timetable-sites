@@ -15,7 +15,7 @@ async function run(groups: string[][], timeoutMs = 5_000): Promise<Map<string, O
     {
       worker: new URL('./fixtures/render/worker.mjs', import.meta.url),
       workerData: {},
-      threads: 2,
+      processes: 2,
       heapMb: 32,
       timeoutMs,
       onOutcome: (outcome) => outcomes.set(outcome.path, outcome),
@@ -37,6 +37,14 @@ describe('runPool', () => {
     expect(outcomes.get('/a/fr/')?.type).toBe('done');
     expect(outcomes.get('/b/')?.type).toBe('done');
   }, 30_000);
+
+  it('goes on when a page aborts its process', async () => {
+    const outcomes = await run([['/a/', '/abort/', '/a/fr/'], ['/b/']]);
+    expect(outcomes.get('/abort/')).toMatchObject({ type: 'skipped', reason: 'memory' });
+    expect(outcomes.get('/a/')?.type).toBe('done');
+    expect(outcomes.get('/a/fr/')?.type).toBe('done');
+    expect(outcomes.get('/b/')?.type).toBe('done');
+  });
 
   it('skips a page past the time cap and reports one that fails', async () => {
     const outcomes = await run([['/slow/', '/a/'], ['/throw/', '/b/']], 300);

@@ -41,7 +41,7 @@ old build renders every page again.
 (`web/render/`), as the `pages` user, serving gRPC on `0.0.0.0:4000`
 (`dagster api grpc`). With DefaultRunLauncher a run executes inside the pod,
 so its memory limit covers the code server, the runner and
-`PAGES_WORKERS` threads of up to `PAGES_WORKER_HEAP_MB` heap each.
+`PAGES_WORKERS` processes of up to `PAGES_WORKER_HEAP_MB` heap each.
 
 ## Settings
 
