@@ -73,6 +73,10 @@ function byPrice(a: Fare, b: Fare): number {
   );
 }
 
+// A feed with a product per pair of stops has up to 250,000: past this many a
+// group lists its prices alone.
+const MAX_PRODUCTS = 500;
+
 function byName(a: FareGroup, b: FareGroup): number {
   return compare(Number(a.name !== ''), Number(b.name !== '')) || compare(a.name, b.name);
 }
@@ -86,7 +90,9 @@ export function distinctPrices(fares: Fare[]): Fare[] {
   const byKey = new Map<string, Fare[]>();
   for (const f of fares) {
     const key = `${f.price}\u0000${f.currency}`;
-    byKey.set(key, [...(byKey.get(key) ?? []), f]);
+    const same = byKey.get(key);
+    if (same) same.push(f);
+    else byKey.set(key, [f]);
   }
   return [...byKey.values()]
     .map((same) => {
@@ -156,15 +162,16 @@ export function v1SiteFares(
     if (!agency && agencyIds.size === 1) {
       agency = [...agencyIds][0];
     }
-    byAgency.set(agency, [
-      ...(byAgency.get(agency) ?? []),
+    const listed = byAgency.get(agency) ?? [];
+    byAgency.set(agency, listed);
+    listed.push(
       fare({
         price: Number(a.price),
         currency: a.currency,
         paymentMethod: a.payment,
         transfers: { count: a.transfers, duration: a.transferDuration },
       }),
-    ]);
+    );
   }
   const groups = [...byAgency.entries()]
     .map(([agency, listed]) => ({ name: agencyNames.get(agency) ?? agency, fares: distinctPrices(listed) }))
@@ -262,19 +269,21 @@ export function v2SiteFares(v2: FaresV2, summary: FeedSummary, routes?: Routes):
       continue;
     }
     if (!network || networks.has(network)) {
-      byNetwork.set(network, [...(byNetwork.get(network) ?? []), rule]);
+      const listed = byNetwork.get(network);
+      if (listed) listed.push(rule);
+      else byNetwork.set(network, [rule]);
     }
   }
   const names = v2.networks ?? {};
   const groups = [...byNetwork.entries()]
-    .map(([network, rules]) => ({
-      name: names[network] || network,
-      fares: pricedProducts(
+    .map(([network, rules]) => {
+      const products = pricedProducts(
         v2,
         rules.map((rule) => [rule[6], ruleTimeframe(v2, rule)]),
         true,
-      ),
-    }))
+      );
+      return { name: names[network] || network, fares: products.length > MAX_PRODUCTS ? distinctPrices(products) : products };
+    })
     .sort(byName);
   return groups.length ? { groups, transfers: transferRules(v2) } : null;
 }

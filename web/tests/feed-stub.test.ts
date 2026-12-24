@@ -44,7 +44,7 @@ function stub(noSite: NoSite, index = true): CatalogView {
 
 const SET: PageSet = { lang: 'en', locale: 'en', prefix: '' };
 function page(catalog: CatalogView) {
-  return feedPage({ slug: 'test-transit', catalog, summary: null, routes: new Map() }, undefined, [SET], SET);
+  return feedPage({ slug: 'test-transit', catalog, summary: null, routes: new Map(), costs: new Map(), faresPage: false }, undefined, [SET], SET);
 }
 
 describe('a stub feed page', () => {

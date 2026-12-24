@@ -6,11 +6,8 @@ import type { SiteData } from '../data';
 import { countryName, FALLBACK, joinAnd, joinSentences, longDate, text as pageText, type Key, type Text } from '../i18n';
 import type { Crumb } from '../jsonld';
 import { BASE_URL, countryLanguages, countryPath, ROOT_PATHS, ROOT_TITLE, upToRoot, type Alternate } from '../paths';
-import { routeFares } from '../fares/route';
-import { FaresError } from '../fares/site';
 import { fareLines } from '../fares/text';
 import { capitalize } from '../text/days';
-import { faresPage } from './fares';
 import { dataset, feedView, kinds, overlapsView, type AgencyCard, type FeedView, type OverlapsView } from './catalog';
 import { MODE_ORDER, modeAnchor, modeLabel, modeName, type Mode } from './modes';
 import { routeSection, type RouteSection } from './route';
@@ -182,32 +179,23 @@ function fareLinesOf(text: Text, site: SiteData): Map<string, FareLine> {
   const summary = site.summary;
   if (!summary) return out;
   const { t } = text;
+  // One unreadable route makes every route's fares unreadable.
   let error = summary.fares.error ?? '';
-  const found = new Map<string, ReturnType<typeof routeFares>>();
-  if (!error && (summary.fares.v1 || summary.fares.v2)) {
-    try {
-      for (const route of summary.routes) {
-        const data = site.routes.get(route.key)!;
-        const agencies = new Set(data.routes.map((r) => r.agency));
-        found.set(route.key, routeFares(data, summary.fares.v2, route.network ?? '', agencies));
-      }
-    } catch (err) {
-      if (!(err instanceof FaresError)) throw err;
-      error = err.message;
-    }
+  for (const route of summary.routes) {
+    const cost = site.costs.get(route.key);
+    if (!error && cost?.kind === 'error') error = cost.error;
   }
   for (const route of summary.routes) {
     if (error) {
       out.set(route.key, { error: t('fares.unreadable', { error }) });
       continue;
     }
-    const fares = found.get(route.key);
-    if (fares?.kind === 'flat') {
-      const timeframes = site.routes.get(route.key)!.fares?.v2?.timeframes ?? {};
-      const lines = fareLines(text, fares.fares, timeframes, site.catalog.site.timeFormat);
+    const cost = site.costs.get(route.key);
+    if (cost?.kind === 'flat') {
+      const lines = fareLines(text, cost.fares, cost.timeframes, site.catalog.site.timeFormat);
       out.set(route.key, lines.length === 1 ? { one: t('fare.one', { fare: lines[0] }) } : { several: lines });
-    } else if (fares?.kind === 'zones') {
-      out.set(route.key, { chart: t(fares.byStop ? 'fare.by_stop' : 'fare.by_zone') });
+    } else if (cost?.kind === 'zones') {
+      out.set(route.key, { chart: t(cost.byStop ? 'fare.by_stop' : 'fare.by_zone') });
     }
   }
   return out;
@@ -319,7 +307,6 @@ export function feedPage(site: SiteData, country: RootCountry | undefined, sets:
   }
 
   const amenities = summary ? feedAmenities(text, site) : { notes: [], marked: [] };
-  const hasFaresPage = faresPage(text, site, set.lang) !== undefined;
 
   const agencies: AgencyCard[] = siteAgencies(summary, set.lang).map(({ name, url, phone }) => ({ name: tidy(name), url, phone }));
 
@@ -346,7 +333,7 @@ export function feedPage(site: SiteData, country: RootCountry | undefined, sets:
     built: summary !== null,
     groups,
     fares: fareLinesOf(text, site),
-    faresPage: hasFaresPage,
+    faresPage: site.faresPage,
     systemMap: options.map === 'maplibre' && sections.length > 0,
     agencies,
     notes: amenities.notes,
@@ -363,7 +350,7 @@ export function feedPage(site: SiteData, country: RootCountry | undefined, sets:
           tripUpdates: options.tripUpdatesUrl,
           vehicles: options.vehiclesUrl,
           fares: summary.fares.error ? '' : summary.fares.v2 ? 'v2' : summary.fares.v1 ? 'v1' : '',
-          faresPage: hasFaresPage,
+          faresPage: site.faresPage,
           map: options.map === 'maplibre',
         }
       : null,

@@ -49,6 +49,21 @@ describe('site fares', () => {
     expect(fares(fixture)!.groups[0].fares.map((f) => f.price)).toEqual([1.25]);
   });
 
+  it('lists only the prices of a network with a product per pair of stops', () => {
+    const fixture = structuredClone(v2);
+    const data = fixture.fares.v2!;
+    const rule = data.legRules.find((row) => row[1] === 'bus' && !row[8])!;
+    for (let i = 0; i < 501; i++) {
+      data.products[`p${i}`] = [[`p${i}`, '', String(3 + (i % 2)), 'USD']];
+      data.legRules.push(rule.with(6, `p${i}`) as typeof rule);
+    }
+    const bus = fares(fixture)!.groups.find((group) => group.name === 'Local Bus')!;
+    expect(bus.fares.filter((f) => f.price >= 3).map((f) => [f.price, f.product])).toEqual([
+      [3, ''],
+      [4, ''],
+    ]);
+  });
+
   it('lists each payment method of v1 zone fares', () => {
     const all = fares(zoneV1)!;
     expect(all.groups[0].fares.map((f) => [f.price, f.paymentMethod])).toEqual([

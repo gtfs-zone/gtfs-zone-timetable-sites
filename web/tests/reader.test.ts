@@ -187,10 +187,29 @@ describe('data', () => {
 
   const doc = (kind: string, rest: object = {}) => ({ body: JSON.stringify({ schema: DATA_SCHEMA, kind, ...rest }), etag: `"${kind}"` });
 
+  it('keeps what each route costs and not its fare tables', async () => {
+    const v1 = {
+      attributes: [{ id: 'f', agency: '', price: '2', currency: 'USD', payment: 0, transfers: 0, transferDuration: null }],
+      rules: [],
+    };
+    const route = { routes: [{ id: 'R', agency: 'a' }], stops: { id: ['A'] }, trips: { id: [], direction: [], pattern: [] }, patterns: [] };
+    const bucket = fakeBucket({
+      's/catalog.json': doc('catalog'),
+      's/summary.json': doc('summary', { agencies: [], fares: { v1: true, v2: false }, routes: [{ key: 'r', ids: ['R'], agency: 'a' }] }),
+      's/fares.json': doc('fares', { v1 }),
+      's/routes/r.json': doc('route', { ...route, fares: { v1 } }),
+    });
+    setDataReader(httpReader({ base: BASE, fetch: bucket.fetch }));
+    const site = await siteData('s');
+    expect(site!.faresPage).toBe(true);
+    expect(site!.costs.get('r')).toMatchObject({ kind: 'flat', fares: [{ price: 2, currency: 'USD' }], timeframes: {} });
+    expect(site!.routes.get('r')).not.toHaveProperty('fares');
+  });
+
   it('reads a site with its route files, and nothing for an unknown or unsafe slug', async () => {
     const bucket = fakeBucket({
       'mbta/catalog.json': doc('catalog'),
-      'mbta/summary.json': doc('summary', { routes: [{ key: 'red' }, { key: 'blue' }] }),
+      'mbta/summary.json': doc('summary', { fares: { v1: false, v2: false }, routes: [{ key: 'red' }, { key: 'blue' }] }),
       'mbta/routes/red.json': doc('route', { n: 1 }),
       'mbta/routes/blue.json': doc('route', { n: 2 }),
     });
@@ -198,7 +217,7 @@ describe('data', () => {
     const deps = new Map<string, string>();
     const site = await trackReads(deps, () => siteData('mbta'));
     expect([...site!.routes.keys()]).toEqual(['red', 'blue']);
-    expect(site!.fares).toBeUndefined();
+    expect(site!.faresPage).toBe(false);
     expect(deps.get('mbta/fares.json')).toBe('');
     expect(deps.get('mbta/routes/blue.json')).toBe('"route"');
     expect(await siteFiles('nope')).toBeUndefined();
