@@ -112,25 +112,23 @@ def segment_keys(lon_lat: np.ndarray) -> list[int]:
     return [a << 51 | b for a, b in zip(lo, hi, strict=True)]
 
 
-def feed_paths(lines: bytes, slug: str) -> list[tuple[np.ndarray, Tag]]:
+def feed_paths(lines: bytes, slug: str, today: int = 0) -> list[tuple[np.ndarray, Tag]]:
     """`feed_lines` output as simplified Mercator paths and their tags, split
     at vertices near 0,0 (`drawn_parts`), topmost then longest first, without the
     segments an earlier line with the same `s` already has. That line's tag
-    takes the dropped line's part, so its z is the latest of either."""
+    takes the dropped line's part, so its z is the latest of either. A line
+    last run before `today` (YYYYMMDD) has order 0, under every other: the
+    globe hides it by default, so it must not color a piece it shares."""
     rows = []
     for row in lines.splitlines():
         if not row:
             continue
         feature = json.loads(row)
         props = feature["properties"]
-        part = Part(
-            slug,
-            int(props.get("s", 0)),
-            props.get("z", NO_DATE),
-            props["c"],
-            # A site not rebuilt since lines have an order has none.
-            props.get("o", 0),
-        )
+        z = props.get("z", NO_DATE)
+        # A site not rebuilt since lines have an order has none.
+        order = props.get("o", 0) if z >= today else 0
+        part = Part(slug, int(props.get("s", 0)), z, props["c"], order)
         for drawn in drawn_parts(feature["geometry"]["coordinates"]):
             rows.append((np.array(drawn, dtype=np.float64), part))
     # Topmost first: a dropped line's part goes on the whole of the line that
@@ -424,10 +422,12 @@ def smooth(runs: list[list]) -> list[list]:
 type Item = tuple[tuple, np.ndarray, Tag]
 
 
-def feed_items(slug: str, lines: bytes) -> list[tuple[tuple[int, int], Item]]:
+def feed_items(
+    slug: str, lines: bytes, today: int = 0
+) -> list[tuple[tuple[int, int], Item]]:
     """A feed's paths cut into blocks, each with its block and the order it
     is drawn in."""
-    paths = feed_paths(lines, slug)
+    paths = feed_paths(lines, slug, today)
     if not paths:
         return []
     every = np.concatenate([path for path, _ in paths])
@@ -450,7 +450,7 @@ def draw_block(items: list[Item]) -> list[tuple[np.ndarray, Tag]]:
     return list(block.lines())
 
 
-def _feed_items(args: tuple[str, bytes]) -> list[tuple[tuple[int, int], Item]]:
+def _feed_items(args: tuple[str, bytes, int]) -> list[tuple[tuple[int, int], Item]]:
     return feed_items(*args)
 
 
@@ -537,17 +537,22 @@ class GlobeIndex:
 
 
 def globe_lines(
-    feeds: Iterable[tuple[str, bytes]], index: GlobeIndex, workers: int = 1
+    feeds: Iterable[tuple[str, bytes]],
+    index: GlobeIndex,
+    workers: int = 1,
+    today: int = 0,
 ) -> Iterator[bytes]:
     """GeoJSONSeq of every feed's lines, each piece drawn once and numbered
-    in `index`, the same for any number of `workers` processes."""
+    in `index`, the same for any number of `workers` processes; lines last run
+    before `today` (YYYYMMDD) go under the others."""
     with ExitStack() as stack:
         pool = None
         if workers > 1:
             context = multiprocessing.get_context("spawn")
             pool = stack.enter_context(ProcessPoolExecutor(workers, mp_context=context))
         blocks: dict[tuple[int, int], list[Item]] = {}
-        for items in in_order(pool, _feed_items, feeds, 2 * workers):
+        dated = ((slug, lines, today) for slug, lines in feeds)
+        for items in in_order(pool, _feed_items, dated, 2 * workers):
             for square, item in items:
                 blocks.setdefault(square, []).append(item)
         squares = sorted(blocks)
