@@ -16,6 +16,8 @@ from gtfs_zone_timetable_sites.data.globe import (
     globe_lines,
     lon_lat,
     mercator,
+    smooth,
+    topmost,
 )
 
 VALIDATOR = Draft202012Validator(
@@ -28,10 +30,12 @@ VALIDATOR = Draft202012Validator(
 M = 1 / 111_320
 
 
-def row(coords, s=1, z=20261231, c="#ff0000", feed="f-1"):
+def row(coords, s=1, z=20261231, c="#ff0000", feed="f-1", o=None):
     props = {"f": feed, "c": c, "s": s}
     if z is not None:
         props["z"] = z
+    if o is not None:
+        props["o"] = o
     feature = {
         "type": "Feature",
         "properties": props,
@@ -186,3 +190,77 @@ def test_the_same_lines_for_any_number_of_workers():
         ("c", lines(row([[10.0, 50.0], [12.0, 50.0]]))),
     ]
     assert drawn(feeds, 1) == drawn(feeds, 2)
+
+
+def shown(rows):
+    """Each row's extent in longitude, color and order, west to east."""
+    out = []
+    for r in rows:
+        lons = [lon for lon, _ in r["geometry"]["coordinates"]]
+        props = r["properties"]
+        out.append(
+            (round(min(lons), 3), round(max(lons), 3), props["c"], props.get("o"))
+        )
+    return sorted(out)
+
+
+def test_a_feeds_shared_stretch_takes_the_topmost_routes_color_and_order():
+    bus = row(east(), c="#0000bb", o=40030)
+    metro = row(east()[10:21], c="#aa0000", o=90030)
+    for body in (lines(bus, metro), lines(metro, bus)):
+        rows, _ = drawn([("a", body)])
+        assert shown(rows) == [
+            (10.0, 10.01, "#0000bb", 40030),
+            (10.01, 10.02, "#aa0000", 90030),
+            (10.02, 10.03, "#0000bb", 40030),
+        ]
+
+
+def test_another_feeds_topmost_route_colors_only_the_stretch_it_is_on():
+    small = lines(row(east(), c="#0000bb", o=40030))
+    wide = lines(
+        row(east(end=10.01, n=11), c="#aa0000", o=90030),
+        row(east(start=10.02, end=10.03, n=11), c="#00aa00", o=30030),
+        row(east(lat=50.5), o=40030),
+    )
+    rows, doc = drawn([("bus", small), ("metro", wide)])
+    rows = [r for r in rows if r["geometry"]["coordinates"][0][1] < 50.2]
+    extents = [(c, o) for _, _, c, o in shown(rows)]
+    assert extents == [("#aa0000", 90030), ("#0000bb", 40030), ("#0000bb", 40030)]
+    tags = [doc["tags"][r["properties"]["k"]] for r in rows]
+    names = [[doc["feeds"][doc["parts"][i][0]] for i in tag] for tag in tags]
+    # Topmost first
+    assert ["metro", "bus"] in names
+
+
+def test_a_stop_line_never_colors_a_shape_line():
+    rows, _ = drawn(
+        [
+            ("a", lines(row(east(), c="#0000bb", o=40030))),
+            ("b", lines(row(east(), s=0, c="#aa0000", o=70030))),
+        ]
+    )
+    assert shown(rows) == [(10.0, 10.03, "#0000bb", 40030)]
+
+
+def test_lines_stored_before_they_had_an_order_go_under_those_with_one():
+    rows, _ = drawn(
+        [
+            ("a", lines(row(east(), c="#0000bb"))),
+            ("b", lines(row(east(), c="#aa0000", o=40030))),
+            ("c", lines(row(east(lat=51.0), c="#00aa00"))),
+        ]
+    )
+    assert shown(rows) == [
+        (10.0, 10.03, "#00aa00", None),
+        (10.0, 10.03, "#aa0000", 40030),
+    ]
+
+
+def test_a_short_run_joined_to_its_neighbour_does_not_recolor_it():
+    a = Part("a", 1, 20260101, "#0000bb", 40030)
+    b = Part("b", 1, 20270101, "#aa0000", 90030)
+    ((first, last, tag),) = smooth([[0, 500, (a,)], [500, 505, (a, b)]])
+    assert (first, last) == (0, 505)
+    assert {p.feed for p in tag} == {"a", "b"}
+    assert topmost(tag) == a

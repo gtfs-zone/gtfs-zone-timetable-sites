@@ -59,6 +59,11 @@ describe('feedsOn', () => {
     expect(feedsOn(tags, shown(tags, want({})), 1)).toEqual(['a']);
     expect(feedsOn(tags, s, 99)).toEqual([]);
   });
+
+  it('names them in the order the table lists the parts, the topmost first', () => {
+    const t = readTags({ ...DOC, tags: [[1, 0]] });
+    expect(feedsOn(t, shown(t, want({ expired: true })), 0)).toEqual(['b', 'a']);
+  });
 });
 
 describe('propsFilter', () => {

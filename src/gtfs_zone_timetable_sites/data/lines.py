@@ -11,6 +11,7 @@ from datetime import date
 from itertools import pairwise
 
 from gtfs_zone_timetable_sites.gtfs.reader import Feed
+from gtfs_zone_timetable_sites.route_sort import route_sort_key
 
 # Douglas-Peucker tolerance in metres: a floor, and for the system map a
 # share of the map's extent with a higher floor.
@@ -368,8 +369,9 @@ def feed_lines(
     (`s` 1, or 0 for one in `feed.stop_shapes`), then the distinct stop
     sequences of its trips without one (`s` 0), as [lon, lat] at DIGITS
     places. Properties: `f` the feed id, `c` the #RRGGBB color, `z` the
-    route's last service date as an integer YYYYMMDD when it has one. A line
-    with fewer than two distinct points is left out."""
+    route's last service date as an integer YYYYMMDD when it has one, `o` the
+    route's paint order (`route_sort_key`). A line with fewer than two
+    distinct points is left out."""
     trips_by_route: dict[str, list[str]] = {}
     for trip in feed.trips.values():
         trips_by_route.setdefault(trip.route_id, []).append(trip.trip_id)
@@ -400,6 +402,7 @@ def feed_lines(
             )
             paths.append((path, 0))
         seen: set[tuple[Point, ...]] = set()
+        drawn: list[tuple[list[Point], int]] = []
         for path, shaped in paths:
             line: list[Point] = []
             for lat, lon in path:
@@ -410,6 +413,9 @@ def feed_lines(
             if len(line) < 2 or key in seen:
                 continue
             seen.add(key)
+            drawn.append((line, shaped))
+        properties["o"] = route_sort_key(feed.routes[route_id].route_type, len(drawn))
+        for line, shaped in drawn:
             feature = {
                 "type": "Feature",
                 "properties": {**properties, "s": shaped},

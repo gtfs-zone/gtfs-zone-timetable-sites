@@ -613,7 +613,7 @@ export interface PagesData extends DataFile<'pages'> {
  * file is what moves.
  */
 export interface GlobeData extends DataFile<'globe'> {
-  /** routes.pmtiles: layer `routes`, a line per piece of route drawn once, `k` its tag's number in `tags`, `c` its color, `z` the latest last service date (YYYYMMDD, 99999999 with none) of any part on it and `zs` of any shape part (absent with none). */
+  /** routes.pmtiles: layer `routes`, a line per piece of route drawn once, `k` its tag's number in `tags`, `c` the color and `o` the paint order of the topmost route on it (the GTFS editor's `routeSortKey`, higher on top; absent when not known), `z` the latest last service date (YYYYMMDD, 99999999 with none) of any part on it and `zs` of any shape part (absent with none). */
   tiles: string;
   /** The tag table, a GlobeTagsDoc. */
   tags: string;
@@ -625,7 +625,7 @@ export interface GlobeTagsDoc extends DataFile<'globe-tags'> {
   feeds: string[];
   /** [feed number, s (1 a line from shapes.txt, 0 from stop positions), latest last service date as YYYYMMDD or null with none]. */
   parts: [number, 0 | 1, number | null][];
-  /** Per `k`, its parts' numbers, ascending. */
+  /** Per `k`, its parts' numbers, topmost first. */
   tags: number[][];
 }
 

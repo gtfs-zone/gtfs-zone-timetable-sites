@@ -2135,7 +2135,7 @@
           "const": "globe"
         },
         "tiles": {
-          "description": "routes.pmtiles: layer routes, a line per piece of route drawn once, k its tag's number, c its color, z the latest last service date of any part on it (99999999 with none) and zs of any shape part (absent with none).",
+          "description": "routes.pmtiles: layer routes, a line per piece of route drawn once, k its tag's number, c the color and o the paint order of the topmost route on it (the GTFS editor's routeSortKey, higher on top; absent when not known), z the latest last service date of any part on it (99999999 with none) and zs of any shape part (absent with none).",
           "type": "string"
         },
         "tags": {
@@ -2196,7 +2196,7 @@
           }
         },
         "tags": {
-          "description": "Per k, its parts' numbers, ascending.",
+          "description": "Per k, its parts' numbers, topmost first.",
           "type": "array",
           "items": {
             "type": "array",

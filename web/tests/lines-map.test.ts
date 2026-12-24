@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { channel } from '../src/islands/channel';
+import { ORDER } from '../src/islands/globe-tags';
 import type { Items } from '../src/islands/lines-map';
 
 type Listener = (e?: unknown) => void;
@@ -8,7 +9,7 @@ type Listener = (e?: unknown) => void;
 // A map that records what the lines map asks of it
 function fakeMap() {
   const listeners: Record<string, Listener[]> = {};
-  const layers = new Map<string, { paint: Record<string, unknown>; filter?: unknown }>();
+  const layers = new Map<string, { paint: Record<string, unknown>; layout?: Record<string, unknown>; filter?: unknown }>();
   return {
     layers,
     under: [] as unknown[],
@@ -31,13 +32,14 @@ const VIEW = [
   { id: 1, properties: { items: ['a', 'b'] } },
 ];
 
-async function start(listed: string[] = []) {
+async function start(listed: string[] = [], sortKey?: unknown) {
   const { linesMap } = await import('../src/islands/lines-map');
   const view = channel<Items>(null);
   const lines = linesMap(map, {
     id: 'l',
     source: 's',
     color: 'red',
+    sortKey,
     itemsOf: (p) => p.items as string[],
     names: (ids) => ids,
     open: () => true,
@@ -81,6 +83,13 @@ describe('linesMap', () => {
     expect(states()).toEqual([[0, false], [1, false]]);
     expect(map.setFilter).not.toHaveBeenCalled();
     expect(map.setLayoutProperty).not.toHaveBeenCalled();
+  });
+
+  it('sorts every layer by the sort key, so the hovered line is the one seen on top', async () => {
+    await start([], ORDER);
+    for (const id of ['l-casing', 'l', 'l-hover', 'l-hit']) {
+      expect(map.layers.get(id)?.layout?.['line-sort-key'], id).toEqual(ORDER);
+    }
   });
 
   it('sets the states again on a new style', async () => {
