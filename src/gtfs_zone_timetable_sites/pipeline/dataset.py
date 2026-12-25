@@ -1,6 +1,7 @@
 """`dataset.json` at the bucket root: what the bucket publishes, for the index
-at gtfs.zone/data/. Written once the site-wide data and the globe's tiles are
-up, from what the bucket holds, so it never names a file that is not there.
+at gtfs.zone/data/, in the format of https://gtfs.zone/data/format/. Written
+once the site-wide data and the globe's tiles are up, from what the bucket
+holds, so it never names a file that is not there.
 
 `modified` is when the last run that changed the data wrote it. `timetables`
 has no `feed_url`: its paths take a slug, which `slugs.json` (its `index`)
@@ -25,7 +26,8 @@ from gtfs_zone_timetable_sites.pipeline.routes import GLOBE
 log = logging.getLogger(__name__)
 
 DATASET = "dataset.json"
-# The contract's version, shared with the other gtfs.zone buckets.
+# The format, shared with the other gtfs.zone buckets.
+SCHEMA = "https://gtfs.zone/data/dataset.schema.json"
 VERSION = 1
 SOURCE = "https://github.com/gtfs-zone/gtfs-zone-timetable-sites"
 
@@ -94,7 +96,11 @@ def route_lines(store: Store) -> dict | None:
 def publish_dataset(store: Store) -> dict:
     """Write DATASET from what the bucket holds and return it."""
     datasets = [timetables(store), route_lines(store)]
-    doc = {"version": VERSION, "datasets": [each for each in datasets if each]}
+    doc = {
+        "$schema": SCHEMA,
+        "version": VERSION,
+        "datasets": [each for each in datasets if each],
+    }
     put_json(store, DATASET, doc)
     log.info("%s: %s", DATASET, json.dumps(doc))
     return doc

@@ -79,6 +79,7 @@ def test_describes_both_datasets_from_what_the_bucket_holds(bucket, tmp_path):
     globe = json.loads(pointer)
     tiles, tags = data_path(globe["tiles"]), data_path(globe["tags"])
     assert json.loads(bucket.get(DATASET)) == {
+        "$schema": "https://gtfs.zone/data/dataset.schema.json",
         "version": 1,
         "datasets": [
             {
@@ -121,6 +122,11 @@ def test_describes_both_datasets_from_what_the_bucket_holds(bucket, tmp_path):
             },
         ],
     }
+
+
+def test_names_its_schema_first(bucket):
+    publish_dataset(bucket)
+    assert next(iter(json.loads(bucket.get(DATASET)))) == "$schema"
 
 
 def test_is_served_as_short_lived_json(bucket, store):

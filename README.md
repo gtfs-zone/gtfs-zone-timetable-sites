@@ -240,7 +240,9 @@ image builds tippecanoe from source.
 Once both are done, `dataset_descriptor` writes
 [`dataset.json`](https://globe.gtfs.zone/dataset.json) at the bucket root, the
 description <https://gtfs.zone/data/> lists the bucket's datasets from:
-`{"version": 1, "datasets": [...]}` with `timetables` and `route-lines`. Each
+`{"$schema": "...", "version": 1, "datasets": [...]}` with `timetables` and
+`route-lines`. The format is documented at <https://gtfs.zone/data/format/>, and
+`$schema` names its JSON Schema, <https://gtfs.zone/data/dataset.schema.json>. Each
 has its `id`, `modified` (UTC, when a run last changed the data; rendering the
 pages does not move it), `index`, `files` (path, type, bytes, and sha256 when
 known without a download) and `source`.
