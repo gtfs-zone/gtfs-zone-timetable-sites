@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import tempfile
 from contextlib import ExitStack
@@ -10,10 +11,13 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, BinaryIO
 
 import obstore
+from obstore.exceptions import GenericError
 
 if TYPE_CHECKING:
     from gtfs_zone_feed_fetch.localities import Localities
     from obstore.store import ObjectStore
+
+log = logging.getLogger(__name__)
 
 # Data refreshes daily, so browsers may keep it only briefly.
 CACHE_CONTROL = "public, max-age=600"
@@ -113,6 +117,12 @@ def attributes(key: str, cache_control: str = CACHE_CONTROL) -> dict[str, str]:
     }
 
 
+def no_such_key(error: GenericError) -> bool:
+    """Whether a bulk delete failed on a key that is not there. obstore gives
+    the S3 code only at the end of its message's first line."""
+    return str(error).partition("\n")[0].endswith("(code: NoSuchKey)")
+
+
 class Bucket:
     """list_keys / get / put / delete against one bucket, or against `store`."""
 
@@ -169,6 +179,23 @@ class Bucket:
         obstore.put(self._store, key, path, attributes=attributes(key, cache_control))
 
     def delete(self, keys: set[str]) -> None:
-        # obstore sends S3 bulk deletes of up to 1000 keys each.
-        if keys:
+        """Delete `keys`, skipping those already gone: Garage's bulk delete
+        gives NoSuchKey for them, where S3 reports success."""
+        if not keys:
+            return
+        try:
+            # obstore sends S3 bulk deletes of up to 1000 keys each.
             obstore.delete(self._store, sorted(keys))
+            return
+        except GenericError as error:
+            if not no_such_key(error):
+                raise
+        # The error names one key and hides any other key's, so each key is
+        # deleted alone to find them.
+        for key in sorted(keys):
+            try:
+                obstore.delete(self._store, [key])
+            except GenericError as error:
+                if not no_such_key(error):
+                    raise
+                log.info("delete: %s was already gone", key)
