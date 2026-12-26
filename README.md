@@ -237,25 +237,27 @@ content and immutable, then points `_data/v<DATA_SCHEMA>/globe.json` at them;
 the pair before is kept, older ones deleted. The
 image builds tippecanoe from source.
 
-Once both are done, `dataset_descriptor` writes
-[`dataset.json`](https://globe.gtfs.zone/dataset.json) at the bucket root, the
-description <https://gtfs.zone/data/> lists the bucket's datasets from:
-`{"$schema": "...", "version": 1, "datasets": [...]}` with `timetables` and
-`route-lines`. The format is documented at <https://gtfs.zone/data/format/>, and
-`$schema` names its JSON Schema, <https://gtfs.zone/data/dataset.schema.json>. Each
-has its `id`, `modified` (UTC, when a run last changed the data; rendering the
-pages does not move it), `index`, `files` (path, type, bytes, and sha256 when
-known without a download) and `source`.
+Once both are done, `dataset_descriptor` writes a
+[Data Package](https://datapackage.org/standard/data-package/) descriptor per
+dataset, which <https://gtfs.zone/data/> lists:
 
-- `timetables`: `index` is `slugs.json` (feed id to slug), and a feed's data is
-  at `_data/v<DATA_SCHEMA>/<slug>/index.json`. There is no `feed_url`, since no
-  path takes a feed id. The file listed is `root.json`.
-- `route-lines`: `index` is `globe.json`; the files are it and the tiles and
-  tag table it names. Left out until tiles have been published.
+- [`_data/timetables/datapackage.json`](https://globe.gtfs.zone/_data/timetables/datapackage.json):
+  `index` is `slugs.json` (feed id to slug), and a feed's data is at
+  `_data/v<DATA_SCHEMA>/<slug>/index.json`. There is no `feed_url`, since no
+  path takes a feed id. The resource listed is `root.json`.
+- [`_data/route-lines/datapackage.json`](https://globe.gtfs.zone/_data/route-lines/datapackage.json):
+  `index` is `globe.json`; the resources are it and the tiles and tag table it
+  names. Not written until tiles have been published.
 
-If `site_index` or `routes_tiles` fails, the previous `dataset.json` stays. The
-UI step deletes only pages, files and assets it wrote itself, so it never
-touches this file.
+`created` is when a run last changed the data (UTC); rendering the pages does
+not move it. A resource has a `hash` when it is known without a download.
+`gtfs_zone` holds what the standard has no field for: `index`,
+`documentation` and `generators`, the repo and the tools whose version changes
+the data, with the versions installed when the descriptor was written.
+
+If `site_index` or `routes_tiles` fails, the previous descriptors stay. They
+are outside `_data/v<DATA_SCHEMA>/`, where the data code location deletes stale
+files, and the UI step deletes only pages, files and assets it wrote itself.
 
 ```bash
 uv sync --extra pipeline
@@ -274,6 +276,61 @@ default 900), `TIMETABLE_SITES_LOCALITIES` (`<bucket>/<key>` of the
 locality file for municipality place tags, unset for none) read with
 `ZIPS_S3_ENDPOINT`, `ZIPS_S3_ACCESS_KEY`, `ZIPS_S3_SECRET_KEY` and
 `ZIPS_S3_REGION` (default `garage`).
+
+## Route lines data
+
+The `route-lines` dataset is every site's route lines, as a file per feed and
+as one set of tiles. Coordinates are WGS 84 `[lon, lat]`.
+
+### `_lines/<slug>.geojsonl.gz`
+
+Gzipped GeoJSON, one `LineString` feature per row (`data/lines.py`): each
+route's distinct shapes, and the distinct stop sequences of its trips that have
+no shape. `slugs.json` gives the slug for a feed id. Properties:
+
+| Property | Meaning |
+|---|---|
+| `f` | feed id |
+| `c` | route color, `#RRGGBB`; hashed from the `route_id` when the feed has none |
+| `z` | the route's last service date, an integer YYYYMMDD; absent when it has none |
+| `o` | the route's paint order, higher on top: by mode, then number of distinct lines (`route_sort.py`); absent in a file last built before lines had one |
+| `s` | `1` for a line from `shapes.txt`; `0` for one drawn from stop to stop, or a shape that only joins its stops |
+
+### `_data/v<DATA_SCHEMA>/globe.json`
+
+Names the current `tiles` and `tags` files, as paths from
+`_data/v<DATA_SCHEMA>/`. Both names carry a hash of the content, so a file never
+changes; read `globe.json` again for the current pair.
+
+### Tiles
+
+A [PMTiles](https://docs.protomaps.com/pmtiles/) archive of vector tiles, made
+by tippecanoe from z0, with one layer, `routes`. Where the lines of several
+routes or feeds run together, they are drawn once (`data/globe.py`), with the
+color of the topmost. The lines are simplified, and the shortest are left out of a tile
+that would be too large. Properties:
+
+| Property | Meaning |
+|---|---|
+| `k` | the line's number in the tag table's `tags` |
+| `c` | color of the topmost route, `#RRGGBB` |
+| `o` | paint order of the topmost route; absent when 0 |
+| `z` | the latest last service date of any route on the line, an integer YYYYMMDD; `99999999` when one has none |
+| `zs` | the same over the routes with a line from `shapes.txt` there; absent when there are none |
+
+### Tag table
+
+JSON that gives the feeds on each line of the tiles:
+
+| Property | Meaning |
+|---|---|
+| `feeds` | feed slugs |
+| `parts` | `[feed, s, z]`: an index into `feeds`, `s` as in the line files, and the latest last service date of that feed's routes there (YYYYMMDD, `null` when one has none) |
+| `tags` | by `k`, the line's indexes into `parts`, topmost first |
+
+`globe.json` and the tag table are also in
+[`schema/site-data.schema.json`](schema/site-data.schema.json) (`globe` and
+`globe-tags`).
 
 ## Boundary data
 

@@ -11,8 +11,8 @@ sources.json, search.json, regions, the content report index and pages.json,
 the Gatus heartbeat once nearly every site's data was made in the last day
 (not counting feeds known to be unusable), and tiles every site's route lines
 into the root globe's tiles and tag table, named in globe.json
-(`routes_tiles`). `dataset_descriptor` then describes both in dataset.json at
-the bucket root (`pipeline/dataset.py`).
+(`routes_tiles`). `dataset_descriptor` then describes both, each in a
+`_data/<dataset>/datapackage.json` (`pipeline/datapackage.py`).
 """
 
 import functools
@@ -71,7 +71,7 @@ from gtfs_zone_timetable_sites.pipeline.data import (
     publish_failed,
     run_data_shard,
 )
-from gtfs_zone_timetable_sites.pipeline.dataset import DATASET, publish_dataset
+from gtfs_zone_timetable_sites.pipeline.datapackage import publish_descriptors
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
 from gtfs_zone_timetable_sites.pipeline.index import (
     DATA_CONTENT_INDEX,
@@ -267,12 +267,13 @@ def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
 
 @asset(deps=[site_index, routes_tiles])
 def dataset_descriptor(context: AssetExecutionContext) -> MaterializeResult:
-    """Write dataset.json, the bucket's description for gtfs.zone/data/."""
-    doc = publish_dataset(Bucket(BucketSettings.from_env()))
-    return MaterializeResult(
-        metadata={each["id"]: each["modified"] for each in doc["datasets"]}
-        | {"dataset": MetadataValue.url(f"{BUCKET_URL}/{DATASET}")}
-    )
+    """Write each dataset's datapackage.json, for gtfs.zone/data/."""
+    written = publish_descriptors(Bucket(BucketSettings.from_env()))
+    metadata = {}
+    for key, doc in written.items():
+        metadata[doc["name"]] = MetadataValue.url(f"{BUCKET_URL}/{key}")
+        metadata[f"{doc['name']}_created"] = doc["created"]
+    return MaterializeResult(metadata=metadata)
 
 
 # The Dagster instance runs one `gtfs.zone/memory: heavy` run at a time, so a
