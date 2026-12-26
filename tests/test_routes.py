@@ -188,7 +188,9 @@ def test_index_job_is_heavy():
     assert definitions.index_job.tags == {"gtfs.zone/memory": "heavy"}
 
 
-def test_index_job_writes_the_site_index_and_tiles_the_routes():
-    assert definitions.index_job.selection.resolve(
-        definitions.defs.resolve_asset_graph()
-    ) == {definitions.site_index.key, definitions.routes_tiles.key}
+def test_index_job_describes_the_bucket_after_the_index_and_the_tiles():
+    graph = definitions.defs.resolve_asset_graph()
+    first = {definitions.site_index.key, definitions.routes_tiles.key}
+    last = definitions.dataset_descriptor.key
+    assert definitions.index_job.selection.resolve(graph) == first | {last}
+    assert graph.get(last).parent_keys == first

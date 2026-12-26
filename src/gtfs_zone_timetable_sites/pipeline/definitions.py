@@ -11,7 +11,8 @@ sources.json, search.json, regions, the content report index and pages.json,
 the Gatus heartbeat once nearly every site's data was made in the last day
 (not counting feeds known to be unusable), and tiles every site's route lines
 into the root globe's tiles and tag table, named in globe.json
-(`routes_tiles`).
+(`routes_tiles`). `dataset_descriptor` then describes both in dataset.json at
+the bucket root (`pipeline/dataset.py`).
 """
 
 import functools
@@ -70,6 +71,7 @@ from gtfs_zone_timetable_sites.pipeline.data import (
     publish_failed,
     run_data_shard,
 )
+from gtfs_zone_timetable_sites.pipeline.dataset import DATASET, publish_dataset
 from gtfs_zone_timetable_sites.pipeline.heartbeat import push_heartbeat
 from gtfs_zone_timetable_sites.pipeline.index import (
     DATA_CONTENT_INDEX,
@@ -263,6 +265,16 @@ def routes_tiles(context: AssetExecutionContext) -> MaterializeResult:
     )
 
 
+@asset(deps=[site_index, routes_tiles])
+def dataset_descriptor(context: AssetExecutionContext) -> MaterializeResult:
+    """Write dataset.json, the bucket's description for gtfs.zone/data/."""
+    doc = publish_dataset(Bucket(BucketSettings.from_env()))
+    return MaterializeResult(
+        metadata={each["id"]: each["modified"] for each in doc["datasets"]}
+        | {"dataset": MetadataValue.url(f"{BUCKET_URL}/{DATASET}")}
+    )
+
+
 # The Dagster instance runs one `gtfs.zone/memory: heavy` run at a time, so a
 # shard never overlaps a crimes run on the node.
 HEAVY = {"gtfs.zone/memory": "heavy"}
@@ -277,7 +289,9 @@ data_job = define_asset_job(
 
 # Heavy: tippecanoe peaks at about 1.3 GB beside the code server.
 index_job = define_asset_job(
-    "index_job", selection=[site_index, routes_tiles], tags=HEAVY
+    "index_job",
+    selection=[site_index, routes_tiles, dataset_descriptor],
+    tags=HEAVY,
 )
 
 
@@ -316,7 +330,7 @@ def after_shards(context: SensorEvaluationContext) -> RunRequest | SkipReason:
 
 
 defs = Definitions(
-    assets=[site_data, site_index, routes_tiles],
+    assets=[site_data, site_index, routes_tiles, dataset_descriptor],
     jobs=[data_job, index_job],
     sensors=[after_catalog_data, after_shards],
 )
