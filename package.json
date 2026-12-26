@@ -1,7 +1,7 @@
 {
   "name": "gtfs-zone-timetable-sites",
   "license": "AGPL-3.0-or-later",
-  "packageManager": "pnpm@11.20.0",
+  "packageManager": "pnpm@11.29.1",
   "private": true,
   "scripts": {
     "build:mo": "uv run pybabel compile -d src/gtfs_zone_timetable_sites/locales",
