@@ -9,6 +9,6 @@
     "vuln": "sh scripts/vuln-gate.sh"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "7.1.2"
   }
 }
