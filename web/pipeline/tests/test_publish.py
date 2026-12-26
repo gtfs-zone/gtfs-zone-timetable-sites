@@ -113,10 +113,15 @@ def test_assets_first_then_pages_then_files_and_a_rerun_writes_nothing(tmp_path)
     assert bucket.deletes == []
 
 
-def test_the_data_code_locations_root_files_are_left_alone(tmp_path):
-    """dataset.json, slugs.json and aliases.json share the bucket root with the
-    pages but belong to the data code location (README.md, Pipeline)."""
-    owned = {"dataset.json", "slugs.json", "aliases.json"}
+def test_the_data_code_locations_files_are_left_alone(tmp_path):
+    """The data code location's files share the bucket with the pages
+    (README.md, Pipeline)."""
+    owned = {
+        "_data/timetables/datapackage.json",
+        "_data/route-lines/datapackage.json",
+        "slugs.json",
+        "aliases.json",
+    }
     bucket = Recorder(MemoryStore())
     for key in owned:
         bucket.put(key, b"data")
