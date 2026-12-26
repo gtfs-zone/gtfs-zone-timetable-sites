@@ -291,7 +291,9 @@ def test_site_without_a_feed_id_has_no_lines():
 def test_run_data_shard_deletes_the_data_of_sites_that_left():
     store = FakeStore(
         {
-            data_state_key(0): json.dumps({"gone": {"key": {}}}).encode(),
+            data_state_key(0): json.dumps(
+                {"gone": {"key": {}, "lines": "abc"}}
+            ).encode(),
             "_data/v1/gone/index.json": b"{}",
             "_data/v1/gone/routes/a.json": b"{}",
             "_lines/gone.geojsonl.gz": b"x",
@@ -308,6 +310,44 @@ def test_run_data_shard_deletes_the_data_of_sites_that_left():
     assert not store.list_keys("_data/v1/gone/")
     assert "_lines/gone.geojsonl.gz" not in store.objects
     assert set(json.loads(store.objects[data_state_key(0)])) == {"s"}
+
+
+def built(site):
+    return {"entry": {"key": {}}, "content": {}}
+
+
+def test_a_site_that_left_without_lines_has_none_deleted(garage):
+    garage.put(data_state_key(0), json.dumps({"gone": {"stub": "abc"}}).encode())
+    garage.put("_data/v1/gone/index.json", b"{}")
+    run_data_shard(garage, 0, [SITE], built, TODAY, "1")
+    assert garage.requested == ["_data/v1/gone/index.json"]
+    assert not garage.list_keys("_data/v1/gone/")
+    assert set(json.loads(garage.get(data_state_key(0)))) == {"s"}
+
+
+def test_a_run_that_failed_after_deleting_succeeds_when_run_again(garage, monkeypatch):
+    old = {"a": {"lines": "abc"}, "b": {"stub": "abc"}}
+    garage.put(data_state_key(0), json.dumps(old).encode())
+    garage.put("_data/v1/a/index.json", b"{}")
+    garage.put("_data/v1/b/index.json", b"{}")
+    garage.put("_lines/a.geojsonl.gz", b"x")
+
+    sites = [SITE, SITE.model_copy(update={"slug": "t"})]
+
+    def run():
+        run_data_shard(garage, 0, sites, built, TODAY, "1")
+
+    def fail(store, key, value):
+        raise RuntimeError("state not saved")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(data, "put_json", fail)
+        with pytest.raises(RuntimeError, match="state not saved"):
+            run()
+    assert garage.list_keys() == {data_state_key(0)}
+    assert json.loads(garage.get(data_state_key(0))) == old
+    run()
+    assert set(json.loads(garage.get(data_state_key(0)))) == {"s", "t"}
 
 
 CATALOGED = SITE.model_copy(

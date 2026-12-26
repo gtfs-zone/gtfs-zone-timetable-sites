@@ -359,7 +359,8 @@ def run_data_shard(
     gone = set(old) - {site.slug for site in sites + pages}
     if gone and len(sites) + len(pages) >= PRUNE_RATIO * len(old):
         for slug in sorted(gone):
-            store.delete(store.list_keys(data_prefix(slug)) | {lines_key(slug)})
+            lines = {lines_key(slug)} if old[slug].get("lines") else set()
+            store.delete(store.list_keys(data_prefix(slug)) | lines)
     elif gone:
         state |= {slug: old[slug] for slug in gone}
     put_json(store, data_state_key(shard), state)

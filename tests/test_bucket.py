@@ -1,4 +1,8 @@
+import logging
+
 import obstore
+import pytest
+from obstore.exceptions import GenericError
 from obstore.store import MemoryStore
 
 from gtfs_zone_timetable_sites.pipeline.bucket import (
@@ -28,6 +32,26 @@ def test_put_get_list_delete():
     bucket.delete({"a/index.html", "a/style.css", "a/gone.html"})
     bucket.delete(set())
     assert bucket.list_keys() == {"b/index.html"}
+
+
+def test_delete_skips_and_logs_keys_already_gone(garage, caplog):
+    garage.put("a", b"x")
+    garage.put("c", b"x")
+    with caplog.at_level(logging.INFO):
+        garage.delete({"a", "b", "c"})
+        garage.delete({"b"})
+    assert garage.list_keys() == set()
+    assert "delete: b was already gone" in caplog.messages
+
+
+def test_delete_raises_any_other_error(garage):
+    garage.denied.add("c")
+    garage.put("c", b"x")
+    with pytest.raises(GenericError, match="AccessDenied"):
+        garage.delete({"c"})
+    # The missing key's error comes first and hides the other.
+    with pytest.raises(GenericError, match="AccessDenied"):
+        garage.delete({"b", "c"})
 
 
 def test_put_sets_content_type_and_cache_control():
