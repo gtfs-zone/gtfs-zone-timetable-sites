@@ -1,6 +1,8 @@
 ---
-// The root and country pages' credits: the generator, the catalogs, terms.
+// The root and country pages' credits: the generator, the catalogs, terms,
+// and the data index.
 import { Html, joinSentences, type Text } from '../i18n';
+import { DATA_INDEX } from '../paths';
 
 interface Props {
   text: Text;
@@ -22,3 +24,4 @@ const found = text.tHtml('root.found_through', {
 ---
 <p set:html={text.tHtml('root.generated', { link: link('https://github.com/gtfs-zone/gtfs-zone-timetable-sites', 'timetable-sites') })} />
 <p set:html={joinSentences([found, borders ?? '', text.tHtml('root.terms')].filter(Boolean), text.locale)} />
+<p><a class="link" href={DATA_INDEX} target="_blank" rel="noopener">{text.t('footer.data')}</a></p>

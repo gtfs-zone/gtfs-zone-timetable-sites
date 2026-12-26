@@ -3,7 +3,7 @@
 import type { CatalogView, FeedSummary, Translations } from '../../../schema/site-data';
 import { licenses } from './catalog';
 import { FALLBACK, isUiLocale, joinAnd, languageName, type Text, type UiLocale } from '../i18n';
-import { type Alternate, BASE_URL } from '../paths';
+import { type Alternate, BASE_URL, DATA_INDEX } from '../paths';
 
 // Agencies named in a site's title before "and N others".
 const TITLE_AGENCIES = 3;
@@ -123,6 +123,8 @@ export interface DataSource {
   downloadUrl: string;
   licenses: string[];
   catalogLinks: string[];
+  /** The feed's page in the data index, empty without a catalog feed. */
+  dataUrl: string;
 }
 
 /** Who published the feed, where it is downloaded, its licenses (else the catalog's) and catalog pages, for the footer. */
@@ -138,6 +140,7 @@ export function dataSource(summary: FeedSummary | null, catalog: CatalogView, la
     publisherUrl: publisherUrl || agency?.url || '',
     downloadUrl: catalog.site.downloadUrl,
     licenses: catalog.site.licenses.length ? catalog.site.licenses : feed ? licenses(feed) : [],
-    catalogLinks: catalog.feed?.catalogLinks ?? [],
+    catalogLinks: feed?.catalogLinks ?? [],
+    dataUrl: feed ? `${DATA_INDEX}feed/?id=${encodeURIComponent(feed.feedId)}` : '',
   };
 }

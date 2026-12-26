@@ -573,6 +573,12 @@ msgstr "Répertorié dans {catalogs}."
 msgid "footer.mobility_database"
 msgstr "la Mobility Database"
 
+msgid "footer.data"
+msgstr "Données"
+
+msgid "footer.feed_data"
+msgstr "Toutes les données de ce flux"
+
 msgid "footer.more"
 msgstr "Plus d'outils GTFS sur {link}"
 
@@ -1045,7 +1051,13 @@ msgid "sources.as_of"
 msgstr "Chiffres au {date}."
 
 msgid "sources.data"
-msgstr "Chiffres issus du fichier {link} du catalogue."
+msgstr "Chiffres issus du {catalog} (fichier brut : {link})."
+
+msgid "sources.catalog"
+msgstr "catalogue de flux"
+
+msgid "sources.timetables"
+msgstr "Les horaires tirés de ces flux, sous forme de données"
 
 msgid "legend.window"
 msgstr "Deux heures : prise en charge ou dépose à tout moment entre les deux."

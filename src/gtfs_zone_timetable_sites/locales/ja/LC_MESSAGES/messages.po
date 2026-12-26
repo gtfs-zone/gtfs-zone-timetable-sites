@@ -557,6 +557,12 @@ msgstr "{catalogs}に掲載。"
 msgid "footer.mobility_database"
 msgstr "Mobility Database"
 
+msgid "footer.data"
+msgstr "データ"
+
+msgid "footer.feed_data"
+msgstr "このフィードの全データ"
+
 msgid "footer.more"
 msgstr "その他のGTFSツール：{link}"
 
@@ -1005,7 +1011,13 @@ msgid "sources.as_of"
 msgstr "{date}時点の数値。"
 
 msgid "sources.data"
-msgstr "カタログの{link}による数値。"
+msgstr "数値の出典：{catalog}（元ファイル：{link}）。"
+
+msgid "sources.catalog"
+msgstr "フィードカタログ"
+
+msgid "sources.timetables"
+msgstr "これらのフィードから作成した時刻表のデータ"
 
 msgid "legend.window"
 msgstr "2つの時刻：その間のいつでも乗車・降車できます。"

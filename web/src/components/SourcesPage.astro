@@ -6,7 +6,7 @@ import logo from '../assets/logo.svg';
 import { sourcesData } from '../data';
 import { escapeHtml, Html, joinSentences, type Key, longDate, text, type UiLocale, UI_LOCALES } from '../i18n';
 import Base from '../layouts/Base.astro';
-import { BASE_URL, picker, ROOT_PATHS, ROOT_TITLE, upToRoot } from '../paths';
+import { BASE_URL, DATA_INDEX, picker, ROOT_PATHS, ROOT_TITLE, upToRoot } from '../paths';
 import { DATA_SCHEMA } from '../../../schema/site-data';
 import { GROUPS, LEVELS, sourcesView } from '../views/sources';
 import CatalogFooter from './CatalogFooter.astro';
@@ -37,6 +37,9 @@ const asOf = stats.generated
   : '';
 const rules = new Html(
   `<a class="link" href="https://github.com/gtfs-zone/gtfs-zone-feed-catalog/blob/main/docs/architecture.md#logical-feeds" target="_blank" rel="noopener">${escapeHtml(t('sources.feed_rules'))}</a>`,
+);
+const catalog = new Html(
+  `<a class="link" href="${DATA_INDEX}feed-catalog/" target="_blank" rel="noopener">${escapeHtml(t('sources.catalog'))}</a>`,
 );
 const sourceStats = new Html(
   '<a class="link" href="https://data.gtfs.zone/source-stats.json" target="_blank" rel="noopener">source-stats.json</a>',
@@ -155,7 +158,8 @@ const sourceStats = new Html(
 </section>
 )}
 <Fragment slot="footer">
-<p set:html={page.tHtml('sources.data', { link: sourceStats })} />
+<p set:html={page.tHtml('sources.data', { catalog, link: sourceStats })} />
+<p><a class="link" href={`${DATA_INDEX}timetables/`} target="_blank" rel="noopener">{t('sources.timetables')}</a></p>
 <CatalogFooter text={page} />
 </Fragment>
 </Base>

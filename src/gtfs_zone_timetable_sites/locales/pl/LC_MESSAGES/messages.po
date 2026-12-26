@@ -585,6 +585,12 @@ msgstr "Wymieniony w: {catalogs}."
 msgid "footer.mobility_database"
 msgstr "Mobility Database"
 
+msgid "footer.data"
+msgstr "Dane"
+
+msgid "footer.feed_data"
+msgstr "Wszystkie dane tego feedu"
+
 msgid "footer.more"
 msgstr "Więcej narzędzi GTFS: {link}"
 
@@ -1067,7 +1073,13 @@ msgid "sources.as_of"
 msgstr "Dane na {date}."
 
 msgid "sources.data"
-msgstr "Dane z pliku {link} katalogu."
+msgstr "Dane z {catalog} (surowy plik: {link})."
+
+msgid "sources.catalog"
+msgstr "katalogu feedów"
+
+msgid "sources.timetables"
+msgstr "Rozkłady utworzone z tych feedów jako dane"
 
 msgid "legend.window"
 msgstr "Dwie godziny: wsiadanie lub wysiadanie w dowolnej chwili pomiędzy nimi."

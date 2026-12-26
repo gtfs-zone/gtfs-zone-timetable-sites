@@ -96,6 +96,13 @@ describe('site views', () => {
       downloadUrl: 'https://example.org/gtfs.zip',
       licenses: [],
       catalogLinks: [],
+      dataUrl: '',
     });
+  });
+
+  it('links the data index page of a catalog feed', () => {
+    const view = catalog();
+    view.feed = { feedId: 'f-a b', name: '', urls: {}, roleState: {}, state: 'up', rows: [] };
+    expect(dataSource(summary(), view, 'en').dataUrl).toBe('https://gtfs.zone/data/feed/?id=f-a%20b');
   });
 });

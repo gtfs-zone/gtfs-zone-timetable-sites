@@ -585,6 +585,12 @@ msgstr "Incluido en {catalogs}."
 msgid "footer.mobility_database"
 msgstr "Mobility Database"
 
+msgid "footer.data"
+msgstr "Datos"
+
+msgid "footer.feed_data"
+msgstr "Todos los datos de este feed"
+
 msgid "footer.more"
 msgstr "Más herramientas GTFS en {link}"
 
@@ -1056,7 +1062,13 @@ msgid "sources.as_of"
 msgstr "Cifras al {date}."
 
 msgid "sources.data"
-msgstr "Cifras del archivo {link} del catálogo."
+msgstr "Cifras del {catalog} (archivo sin procesar: {link})."
+
+msgid "sources.catalog"
+msgstr "catálogo de feeds"
+
+msgid "sources.timetables"
+msgstr "Los horarios creados a partir de estos feeds, como datos"
 
 msgid "legend.window"
 msgstr "Dos horas: subida o bajada en cualquier momento entre ellas."

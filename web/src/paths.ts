@@ -6,6 +6,8 @@ import { FALLBACK, isUiLocale, languageName, type UiLocale, UI_LOCALES } from '.
 
 export const BASE_URL = 'https://globe.gtfs.zone';
 export const ROOT_TITLE = 'globe.gtfs.zone';
+/** The data index: a page per dataset and per catalog feed. */
+export const DATA_INDEX = 'https://gtfs.zone/data/';
 
 /** The root page's directory in `locale`. */
 export function rootPath(locale: UiLocale): string {
