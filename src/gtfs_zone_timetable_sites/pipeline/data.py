@@ -102,7 +102,7 @@ def data_prefix(slug: str) -> str:
 
 # Raised when the same zip gives different site data in the same
 # DATA_SCHEMA, so every site is built again.
-DATA_REVISION = 1
+DATA_REVISION = 2
 
 
 def skip_key(site: Site, sha256: str) -> dict:
