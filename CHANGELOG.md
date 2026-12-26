@@ -1,3 +1,9 @@
+## v0.40.0 (2026-12-26)
+
+### Feat
+
+- **pipeline**: describe each dataset with a Data Package descriptor
+
 ## v0.39.0 (2026-12-26)
 
 ### Feat
