@@ -39,8 +39,8 @@ importers:
         specifier: github:gtfs-zone/gtfs-zone-vocab#v0.2.0
         version: https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc
       gtfs-zone-web-common:
-        specifier: github:gtfs-zone/gtfs-zone-web-common#8f928266f686b962519b589decde8b97d78e7556
-        version: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/8f928266f686b962519b589decde8b97d78e7556(@leeoniya/ufuzzy@1.0.19)(gtfs-zone-vocab@https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7)
+        specifier: github:gtfs-zone/gtfs-zone-web-common#3afd040dc324719a7660bda8ef1d6294c1b47994
+        version: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3afd040dc324719a7660bda8ef1d6294c1b47994(@leeoniya/ufuzzy@1.0.19)(gtfs-zone-vocab@https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7)
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -1135,12 +1135,12 @@ packages:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
   gtfs-zone-vocab@https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc:
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc}
+    resolution: {gitHosted: true, integrity: sha512-JEkNUo2gp/v6c6XkbygHQpYmeTuxxio+61Af54lIkJ520E0woqB7Q/SZ4Coanylz1WNUfJZOTknrKPj5jRhLTw==, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc}
     version: 0.2.0
 
-  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/8f928266f686b962519b589decde8b97d78e7556:
-    resolution: {gitHosted: true, integrity: sha512-YT7c1ZDaj7GmVV5zhj//MbCyw8DPLcwT/Lwsk24K8g1gpsfeMqgCyTcKxsKUs7XdgvzcMSqiLvSl/kcRy35wuQ==, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/8f928266f686b962519b589decde8b97d78e7556}
-    version: 10.1.0
+  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3afd040dc324719a7660bda8ef1d6294c1b47994:
+    resolution: {gitHosted: true, integrity: sha512-EBMvdxzTZ5lgsRN2UuNsnftIZUf6wwuVPL1BRx5Qlk3nImIjEyhNrIIujYvUE8gtm9Q+5d9AMiCxAFY8twJNrA==, tarball: https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3afd040dc324719a7660bda8ef1d6294c1b47994}
+    version: 14.1.0
     peerDependencies:
       '@argos-ci/playwright': '*'
       '@leeoniya/ufuzzy': '*'
@@ -3008,7 +3008,7 @@ snapshots:
 
   gtfs-zone-vocab@https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc: {}
 
-  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/8f928266f686b962519b589decde8b97d78e7556(@leeoniya/ufuzzy@1.0.19)(gtfs-zone-vocab@https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7):
+  gtfs-zone-web-common@https://codeload.github.com/gtfs-zone/gtfs-zone-web-common/tar.gz/3afd040dc324719a7660bda8ef1d6294c1b47994(@leeoniya/ufuzzy@1.0.19)(gtfs-zone-vocab@https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc)(vitest@5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8)(jiti@2.7.0)(yaml@2.9.1)))(zod@4.6.7):
     dependencies:
       '@leeoniya/ufuzzy': 1.0.19
       gtfs-zone-vocab: https://codeload.github.com/gtfs-zone/gtfs-zone-vocab/tar.gz/a7147fcfb69f6076b636a1ac287f1d86ebdce2bc
