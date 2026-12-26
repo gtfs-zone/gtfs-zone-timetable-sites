@@ -6,3 +6,10 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "Max Katz-Christy and gtfs.zone contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
+# Copy of https://datapackage.org/profiles/2.0/datapackage.json, which the
+# tests validate the published descriptors against.
+[[annotations]]
+path = "tests/profiles/datapackage-2.0.json"
+precedence = "override"
+SPDX-FileCopyrightText = "Data Package contributors"
+SPDX-License-Identifier = "Unlicense"
