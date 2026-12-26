@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import FIXTURES, fixture_zip, make_zip
+from conftest import FIXTURES, fixture_files, fixture_zip, make_zip
 from freezegun import freeze_time
 from jsonschema import Draft202012Validator
 
@@ -281,3 +281,41 @@ def test_a_routes_leg_rules_are_those_its_stops_can_match():
     legs = [*here, *away, *network, *priority]
     kept = reachable_legs(fares, legs, ["A", "B"])
     assert [rule.fare_product_id for rule in kept] == ["p1", "p2", "p3", "p5", "p7"]
+
+
+STOPS = "stop_id,stop_name,stop_lat,stop_lon,parent_station,location_type\n"
+
+
+@pytest.mark.parametrize(
+    ("rows", "parents"),
+    [
+        # An unquoted carriage return ends Bravo's name: the rest of its row
+        # is a row with no stop_id.
+        (
+            "A,Alpha,42,-73,,\r\nB,Bravo\r,42,-73,,\r\nS1,One,42,-73,,\r\n",
+            {"A": None, "B": None, "S1": None},
+        ),
+        ("A,Alpha,42,-73,A,0\nB,Bravo,42,-73,,0\n", {"A": None, "B": None}),
+        (
+            "S1,One,42,-73,S,0\nS,Central,42,-73,T,1\nT,Main,42,-73,S,1\n",
+            {"S1": "S", "S": None},
+        ),
+    ],
+    ids=["no-stop-id", "own-parent", "two-stop-loop"],
+)
+def test_parent_stations_that_lead_back_to_themselves(rows, parents):
+    zipped = make_zip(fixture_files("blocks") | {"stops.txt": STOPS + rows})
+    files = site_data(zipped, site())
+    assert [e for path, body in files.items() for e in errors(path, body)] == []
+    found = {}
+    for path, body in files.items():
+        if path.startswith("routes/"):
+            stops = json.loads(body)["stops"]
+            ids = stops["id"]
+            links = stops.get("parent") or [None] * len(ids)
+            found |= {
+                stop_id: None if parent is None else ids[parent]
+                for stop_id, parent in zip(ids, links, strict=True)
+            }
+    assert parents.items() <= found.items()
+    assert "" not in found

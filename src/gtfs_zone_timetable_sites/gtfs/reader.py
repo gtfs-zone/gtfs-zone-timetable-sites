@@ -1016,6 +1016,27 @@ def read_flex(archive: Archive) -> Flex:
     )
 
 
+def read_station_tree(archive: Archive) -> dict[str, Stop]:
+    """The feed's stops, whose parent_station links never lead back to a stop
+    already passed, so that they can be followed to the end."""
+    stops = read_stops(archive)
+    # A line break inside a value splits its row in two, the second with no
+    # stop_id: "" would then be the parent of every stop that names none, and
+    # of itself.
+    if stops.pop("", None):
+        log.warning("stops.txt has a row with no stop_id, dropped")
+    for stop_id, stop in stops.items():
+        passed = {stop_id}
+        parent = stop.parent_station
+        while parent in stops and parent not in passed:
+            passed.add(parent)
+            parent = stops[parent].parent_station
+        if parent == stop_id:
+            log.warning("stop %s is its own parent station, link dropped", stop_id)
+            stops[stop_id] = replace(stop, parent_station="")
+    return stops
+
+
 def read_feed(
     source: ZipSource,
     keep_route: Callable[[Route], bool] | None = None,
@@ -1058,7 +1079,7 @@ def read_feed(
         feed = Feed(
             agencies=read_agencies(archive),
             routes=routes,
-            stops=read_stops(archive),
+            stops=read_station_tree(archive),
             trips={},
             stop_times={},
             calendars=read_calendars(archive, service_ids),
