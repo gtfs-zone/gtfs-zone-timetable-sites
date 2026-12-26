@@ -1,3 +1,39 @@
+## v0.39.0 (2026-12-26)
+
+### Feat
+
+- name the schema in dataset.json
+- **pipeline**: describe the bucket in dataset.json
+- draw the globe's lines in the GTFS editor's order
+- **web**: draw a feed's routes, labels and stops in the GTFS editor's order
+- default the data bucket to globe.gtfs.zone
+- **web**: add the UI code location rendering site_pages into the website bucket
+- **web**: render pages in process from published data
+
+### Fix
+
+- **pipeline**: tolerate keys already gone when deleting a site
+- **globe**: draw expired lines under the ones still running
+- **data**: trim the spaces around GTFS values
+- **data**: keep only the leg rules a route's stops can match in its file
+- **web**: render feeds with very large fare tables
+- **web**: pull preview data from globe.gtfs.zone
+- **web**: render pages in processes, so a page that fills its heap cannot abort the whole run
+- count every flight's shape as no shape
+- **deps**: hold the UI step's SQLAlchemy under 2.1, whose Postgres default needs a driver the image lacks
+- **release**: lock the UI pipeline in the web bump, so its commit hook passes
+- exempt air service from the stop-to-stop shape rule
+- rebuild every site once for the new shape rules
+- drop spike vertices from shapes and draw stop-to-stop shapes as stops
+- **web**: fall back to globe.json when the page's globe tiles are gone
+- **web**: write the pipeline's IndexNow key and list only rendered pages in the sitemap
+- **web**: render old slugs' redirect pages on request
+
+### Perf
+
+- **web**: widen hovered map lines by feature state and read the lines in view only after the map changes
+- **web**: keep render threads across sites
+
 ## v0.38.0 (2026-12-22)
 
 ### Feat
