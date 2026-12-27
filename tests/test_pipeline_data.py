@@ -117,6 +117,29 @@ def test_a_key_of_another_data_revision_rebuilds_the_site_once():
     assert not publish(store, zips, previous=rebuilt["entry"])["parsed"]
 
 
+def test_data_built_before_values_were_trimmed_is_built_again():
+    padded = fixture_files("blocks")
+    padded["stops.txt"] = (
+        "stop_id,stop_name,stop_lat,stop_lon,stop_timezone\n"
+        "A,Alpha,42.0,-73.0,America/Costa_Rica \n"
+    )
+    store = FakeStore()
+    zips = FakeZips({"gtfs/abc.zip": make_zip(padded)})
+    entry = publish(store, zips)["entry"]
+    route, index = "_data/v1/s/routes/1.json", "_data/v1/s/index.json"
+    trimmed = store.objects[route]
+    # What revision 1 left in the bucket for the same zip.
+    untrimmed = trimmed.replace(b"America/Costa_Rica", b"America/Costa_Rica ")
+    assert untrimmed != trimmed
+    store.objects[route] = untrimmed
+    store.objects[index] = store.objects[index].replace(
+        sha256_of(trimmed).encode(), sha256_of(untrimmed).encode()
+    )
+    stale = entry | {"key": entry["key"] | {"revision": 1}}
+    publish(store, zips, previous=stale)
+    assert store.objects[route] == trimmed
+
+
 def test_route_filter_change_deletes_dropped_routes():
     store = FakeStore()
     zips = FakeZips({"gtfs/abc.zip": fixture_zip("blocks")})
