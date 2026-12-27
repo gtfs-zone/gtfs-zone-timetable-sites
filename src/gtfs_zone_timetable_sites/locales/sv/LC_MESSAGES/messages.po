@@ -576,6 +576,12 @@ msgstr "Listad i {catalogs}."
 msgid "footer.mobility_database"
 msgstr "Mobility Database"
 
+msgid "footer.data"
+msgstr "Data"
+
+msgid "footer.feed_data"
+msgstr "Alla data för det här flödet"
+
 msgid "footer.more"
 msgstr "Fler GTFS-verktyg på {link}"
 
@@ -1045,7 +1051,13 @@ msgid "sources.as_of"
 msgstr "Siffror per {date}."
 
 msgid "sources.data"
-msgstr "Siffror från katalogens fil {link}."
+msgstr "Siffror från {catalog} (råfil: {link})."
+
+msgid "sources.catalog"
+msgstr "flödeskatalogen"
+
+msgid "sources.timetables"
+msgstr "Tidtabellerna från dessa flöden som data"
 
 msgid "legend.window"
 msgstr "Två tider: påstigning eller avstigning när som helst mellan dem."

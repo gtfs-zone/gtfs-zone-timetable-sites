@@ -575,6 +575,12 @@ msgstr "Listed in {catalogs}."
 msgid "footer.mobility_database"
 msgstr "the Mobility Database"
 
+msgid "footer.data"
+msgstr "Data"
+
+msgid "footer.feed_data"
+msgstr "All data for this feed"
+
 msgid "footer.more"
 msgstr "More GTFS tools at {link}"
 
@@ -1043,7 +1049,13 @@ msgid "sources.as_of"
 msgstr "Counts as of {date}."
 
 msgid "sources.data"
-msgstr "Counts from the catalog's {link}."
+msgstr "Counts from the {catalog} (raw file: {link})."
+
+msgid "sources.catalog"
+msgstr "feed catalog"
+
+msgid "sources.timetables"
+msgstr "The timetables made from these feeds, as data"
 
 msgid "legend.window"
 msgstr "Two times: pick up or drop off at any time between them."

@@ -1,7 +1,9 @@
 ---
 // A site page's footer: what it is generated from, who published the feed,
-// its download link and license, the catalogs listing it, and the root.
+// its download link and license, the catalogs listing it, its data and all
+// data in the data index, and the root.
 import { escapeHtml, Html, type Text } from '../i18n';
+import { DATA_INDEX } from '../paths';
 import type { DataSource } from '../views/site';
 
 interface Props {
@@ -36,4 +38,6 @@ const catalogs = source.catalogLinks
 <p>{catalogOnly ? t('page.generated_catalog') : t('page.generated')}</p>
 {!catalogOnly && <p set:html={text.tHtml('footer.source', { publisher: new Html(publisher), feed: new Html(feed), terms: new Html(terms) })} />}
 {catalogs && listed && <p set:html={text.tHtml('footer.listed', { catalogs: new Html(catalogs) })} />}
+{source.dataUrl && <p><a class="link" href={source.dataUrl} target="_blank" rel="noopener">{t('footer.feed_data')}</a></p>}
+<p><a class="link" href={DATA_INDEX} target="_blank" rel="noopener">{t('footer.data')}</a></p>
 <p><a class="link" href={root || '/'}>globe.gtfs.zone</a></p>

@@ -572,6 +572,12 @@ msgstr "Mukana: {catalogs}."
 msgid "footer.mobility_database"
 msgstr "Mobility Database"
 
+msgid "footer.data"
+msgstr "Aineistot"
+
+msgid "footer.feed_data"
+msgstr "Kaikki tämän syötteen aineistot"
+
 msgid "footer.more"
 msgstr "Lisää GTFS-työkaluja: {link}"
 
@@ -1041,7 +1047,13 @@ msgid "sources.as_of"
 msgstr "Luvut {date}."
 
 msgid "sources.data"
-msgstr "Luvut luettelon tiedostosta {link}."
+msgstr "Lukujen lähde: {catalog} (raakatiedosto: {link})."
+
+msgid "sources.catalog"
+msgstr "syöteluettelo"
+
+msgid "sources.timetables"
+msgstr "Näistä syötteistä tehdyt aikataulut aineistona"
 
 msgid "legend.window"
 msgstr "Kaksi aikaa: nousu tai poistuminen milloin tahansa niiden välillä."

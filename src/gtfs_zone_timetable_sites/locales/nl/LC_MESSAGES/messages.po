@@ -576,6 +576,12 @@ msgstr "Opgenomen in {catalogs}."
 msgid "footer.mobility_database"
 msgstr "de Mobility Database"
 
+msgid "footer.data"
+msgstr "Gegevens"
+
+msgid "footer.feed_data"
+msgstr "Alle gegevens van deze feed"
+
 msgid "footer.more"
 msgstr "Meer GTFS-tools op {link}"
 
@@ -1047,7 +1053,13 @@ msgid "sources.as_of"
 msgstr "Cijfers per {date}."
 
 msgid "sources.data"
-msgstr "Cijfers uit het bestand {link} van de catalogus."
+msgstr "Cijfers uit de {catalog} (ruw bestand: {link})."
+
+msgid "sources.catalog"
+msgstr "feedcatalogus"
+
+msgid "sources.timetables"
+msgstr "De dienstregelingen uit deze feeds als gegevens"
 
 msgid "legend.window"
 msgstr "Twee tijden: in- of uitstappen op elk moment daartussen."
