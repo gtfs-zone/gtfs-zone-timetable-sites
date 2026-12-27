@@ -1,3 +1,14 @@
+## v0.41.0 (2026-12-27)
+
+### Feat
+
+- **web**: link the pages to the data index
+
+### Fix
+
+- **data**: keep a stop from being its own parent station
+- **pipeline**: build every site again now that values are trimmed
+
 ## v0.40.0 (2026-12-26)
 
 ### Feat
