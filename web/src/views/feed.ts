@@ -140,6 +140,19 @@ function factsText(text: Text, summary: FeedSummary, place: string, translate: T
   return joinSentences(sentences, locale);
 }
 
+// Google rejects a Dataset whose description is shorter.
+const DATASET_DESCRIPTION_MIN = 50;
+
+/** `description` with as many of `extras` after it as it takes to reach DATASET_DESCRIPTION_MIN characters. */
+export function datasetDescription(description: string, extras: string[], locale: string): string {
+  let out = description;
+  for (const extra of extras.filter(Boolean)) {
+    if ([...out].length >= DATASET_DESCRIPTION_MIN) break;
+    out = joinSentences([out, extra], locale);
+  }
+  return out;
+}
+
 /**
  * Feed notes, amenities all trips or stops share and why GTFS-Flex could not
  * be read, and the amenities the timetables mark with icons: those some
@@ -289,10 +302,15 @@ export function feedPage(site: SiteData, country: RootCountry | undefined, sets:
 
   const source = dataSource(summary, catalog, set.lang);
 
+  const facts = summary ? factsText(text, summary, place, translate) : '';
+  const view = feed ? feedView(text, feed, summary !== null, summary?.sha256 ?? '', options.noSite) : null;
+  const extras = summary ? [facts] : view ? [view.reason, `${t('field.feed_id')}: ${feed!.feedId}`] : [];
+  const about = datasetDescription(description, extras, locale);
+
   // The catalog's Dataset, with the zip's facts.
   const ld = feed
-    ? dataset(feed, summary ? `${title} GTFS` : `${feed.name} ${kinds(pageText('en'), feed)}`, canonical, description)
-    : { '@context': 'https://schema.org', '@type': 'Dataset', '@id': canonical, url: canonical, name: `${title} GTFS`, description, isAccessibleForFree: true };
+    ? dataset(feed, summary ? `${title} GTFS` : `${feed.name} ${kinds(pageText('en'), feed)}`, canonical, about)
+    : { '@context': 'https://schema.org', '@type': 'Dataset', '@id': canonical, url: canonical, name: `${title} GTFS`, description: about, isAccessibleForFree: true };
   if (summary) {
     ld.creator = { '@type': 'Organization', name: source.publisher, ...(source.publisherUrl ? { url: source.publisherUrl } : {}) };
     if (source.licenses.length) ld.license = source.licenses[0];
@@ -329,7 +347,7 @@ export function feedPage(site: SiteData, country: RootCountry | undefined, sets:
     jsonld: [ld, ...placeJsonld(summary?.place ?? null, place, canonical)],
     siteTitle: title,
     h1Sub: place ? t('page.h1_sub', { place }) : t('page.h1_sub_noplace'),
-    facts: summary ? factsText(text, summary, place, translate) : '',
+    facts,
     built: summary !== null,
     groups,
     fares: fareLinesOf(text, site),
@@ -355,7 +373,7 @@ export function feedPage(site: SiteData, country: RootCountry | undefined, sets:
         }
       : null,
     unknownLanguages: summary?.languages.unknown ?? [],
-    feed: feed ? feedView(text, feed, summary !== null, summary?.sha256 ?? '', options.noSite) : null,
+    feed: view,
     overlaps: overlapsView(text, catalog.overlaps, agencies, feed?.agencyCount ?? 0),
     catalogOnly: summary === null,
     source,
